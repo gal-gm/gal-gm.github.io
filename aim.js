@@ -521,6 +521,24 @@
     $('#pauseText').textContent = state === 'paused' ? 'המשך' : 'השהה';
   }
   pauseBtn.addEventListener('click', togglePause);
+
+  /* ───── הנשק במצב FPS: אפשר לכבות אותו (נשמר בדפדפן) ───── */
+  var gunBtn = $('#gunBtn'), gunOn = store('gmAimGun') !== '0';
+  function paintGun() {
+    var f = mode === 'fps';
+    gunBtn.hidden = !f;
+    $('#gunText').textContent = gunOn ? 'נשק: פועל' : 'נשק: כבוי';
+    gunBtn.setAttribute('aria-pressed', gunOn ? 'true' : 'false');
+    if (f && gunOn) gun.removeAttribute('hidden'); else gun.setAttribute('hidden', '');   // אלמנט SVG: אין לו המאפיין hidden של HTML
+  }
+  function toggleGun() {
+    if (mode !== 'fps') return;
+    gunOn = !gunOn;
+    store('gmAimGun', gunOn ? '1' : '0');
+    paintGun();
+    sfx.ui();
+  }
+  gunBtn.addEventListener('click', toggleGun);
   function isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
   function toggleFull() {
     try {
@@ -547,7 +565,7 @@
     $$('.aim-mode').forEach(function (b) { b.classList.toggle('is-on', b.getAttribute('data-mode') === mode); });
     var f = mode === 'fps';
     scene.hidden = !f; crosshair.hidden = !f; sensBox.hidden = !f; $('#fpsHint').hidden = !f;
-    if (f) gun.removeAttribute('hidden'); else gun.setAttribute('hidden', '');   // אלמנט SVG: אין לו המאפיין hidden של HTML
+    paintGun();
     arena.classList.toggle('is-fps', f);
     clearTargets();
     hudBest.textContent = getBest();
@@ -782,7 +800,7 @@
   $('#startBtn').addEventListener('click', begin);
   $('#againBtn').addEventListener('click', begin);
   restartBtn.addEventListener('click', restart);
-  // קיצורי מקלדת (לא בזמן הקלדה בשדות): R מתחיל מחדש, P משהה / ממשיך, F מסך מלא.
+  // קיצורי מקלדת (לא בזמן הקלדה בשדות): R מתחיל מחדש, P משהה / ממשיך, F מסך מלא, G מסתיר / מחזיר את הנשק.
   // לפי מיקום המקש ולא לפי האות, כדי שיעבוד גם כשהמקלדת בעברית.
   document.addEventListener('keydown', function (e) {
     var tag = e.target && e.target.tagName;
@@ -790,6 +808,7 @@
     if (e.code === 'KeyR') restart();
     else if (e.code === 'KeyP') togglePause();
     else if (e.code === 'KeyF' && !fsBtn.hidden) toggleFull();
+    else if (e.code === 'KeyG') toggleGun();
   });
   // אם הלשונית עוברת לרקע באמצע סיבוב – המשחק נכנס להפסקה
   document.addEventListener('visibilitychange', function () { if (document.hidden && state === 'play') pause(); });

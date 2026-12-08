@@ -73,6 +73,7 @@
 
   <div class="aim-actions">
     <button class="aim-chip" id="fsBtn" type="button"><span id="fsText">מסך מלא</span> <kbd>F</kbd></button>
+    <button class="aim-chip" id="gunBtn" type="button" aria-pressed="true" hidden><span id="gunText">נשק: פועל</span> <kbd>G</kbd></button>
     <button class="aim-chip is-off" id="pauseBtn" type="button"><span id="pauseText">השהה</span> <kbd>P</kbd></button>
     <button class="aim-chip is-off" id="restartBtn" type="button">התחל מחדש <kbd>R</kbd></button>
   </div>
@@ -151,7 +152,7 @@
         <li>פגיעה מהירה שווה יותר נקודות, ורצף פגיעות מוסיף בונוס.</li>
         <li>לחיצה שמפספסת מורידה נקודות ושוברת את הרצף.</li>
       </ul>
-      <p class="aim-hint" id="fpsHint" hidden>במצב FPS העכבר ננעל: מכוונים עם העכבר ויורים בלחיצה. P או Esc עוצרים את המשחק ומשחררים את העכבר.</p>
+      <p class="aim-hint" id="fpsHint" hidden>במצב FPS העכבר ננעל: מכוונים עם העכבר ויורים בלחיצה. P או Esc עוצרים את המשחק ומשחררים את העכבר. G מסתיר או מחזיר את הנשק.</p>
       <p class="aim-as">משחקים בשם <b id="asName"></b></p>
       <button class="aim-btn" id="startBtn" type="button">התחל</button>
       </div>
@@ -192,6 +193,6 @@
   </section>
 </main>
 
-<script src="aim.js?v=13"></script>
+<script src="aim.js?v=14"></script>
 </body>
 </html>
