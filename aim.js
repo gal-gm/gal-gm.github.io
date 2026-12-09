@@ -522,17 +522,21 @@
   }
   pauseBtn.addEventListener('click', togglePause);
 
-  /* ───── הנשק במצב FPS: אפשר לכבות אותו (נשמר בדפדפן) ───── */
-  var gunBtn = $('#gunBtn'), gunOn = store('gmAimGun') !== '0';
+  /* ───── הנשק במצב FPS: כפתור "נשק: פועל / כבוי" והמקש G מסתירים אותו (נשמר בדפדפן) ─────
+     כרגע האפשרות כבויה לבקשת GalGM (2026-12-09): הנשק תמיד מוצג, הכפתור וההסבר מוסתרים ו-G לא עושה כלום.
+     כדי להחזיר אותה: GUN_TOGGLE = true. */
+  var GUN_TOGGLE = false;
+  var gunBtn = $('#gunBtn'), gunOn = !GUN_TOGGLE || store('gmAimGun') !== '0';
+  $('#gunHint').hidden = !GUN_TOGGLE;
   function paintGun() {
     var f = mode === 'fps';
-    gunBtn.hidden = !f;
+    gunBtn.hidden = !(f && GUN_TOGGLE);
     $('#gunText').textContent = gunOn ? 'נשק: פועל' : 'נשק: כבוי';
     gunBtn.setAttribute('aria-pressed', gunOn ? 'true' : 'false');
     if (f && gunOn) gun.removeAttribute('hidden'); else gun.setAttribute('hidden', '');   // אלמנט SVG: אין לו המאפיין hidden של HTML
   }
   function toggleGun() {
-    if (mode !== 'fps') return;
+    if (mode !== 'fps' || !GUN_TOGGLE) return;
     gunOn = !gunOn;
     store('gmAimGun', gunOn ? '1' : '0');
     paintGun();
@@ -800,7 +804,7 @@
   $('#startBtn').addEventListener('click', begin);
   $('#againBtn').addEventListener('click', begin);
   restartBtn.addEventListener('click', restart);
-  // קיצורי מקלדת (לא בזמן הקלדה בשדות): R מתחיל מחדש, P משהה / ממשיך, F מסך מלא, G מסתיר / מחזיר את הנשק.
+  // קיצורי מקלדת (לא בזמן הקלדה בשדות): R מתחיל מחדש, P משהה / ממשיך, F מסך מלא, G מסתיר / מחזיר את הנשק (רק כש-GUN_TOGGLE פועל).
   // לפי מיקום המקש ולא לפי האות, כדי שיעבוד גם כשהמקלדת בעברית.
   document.addEventListener('keydown', function (e) {
     var tag = e.target && e.target.tagName;
