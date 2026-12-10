@@ -59,7 +59,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&family=Unbounded:wght@200..900&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
 
@@ -109,9 +109,12 @@
   <a class="brand" href="#top" aria-label="GalGM – חזרה לראש הדף" data-magnet>
     <svg viewBox="0 0 126 64" aria-hidden="true"><path d="M9 0H73L93 30L113 0H126V55L117 64H113V24L93 54L73 24V64H60V13H13V51H39V40H26V27H52V64H0V9Z"/></svg>
   </a>
+  <div class="bar-side">
+  <div class="acct" id="kickAccount"></div>
   <a id="kickStatusBadge" class="live-chip offline" data-live-badge href="https://kick.com/galgm" target="_blank" rel="noopener noreferrer" aria-label="Kick Live Status" title="GalGM is OFFLINE">
     <span class="dot"></span><span data-live-text>OFFLINE</span>
   </a>
+  </div>
 </header>
 
 <main id="top">
@@ -511,6 +514,8 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="auth.js?v=2"></script>
+<script src="account.js?v=1"></script>
 <script src="fx.js?v=5"></script>
 <script src="app.js?v=14"></script>
 <script src="hanukkah.js?v=1"></script>
