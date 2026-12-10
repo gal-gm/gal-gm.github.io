@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cfdHA4onga3Hr6CSVkmrmo2WtlmT9x0Iob6Y/zd8VHo='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://galgm-leaderboards.gal-m1521.workers.dev; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>GALGAIM – Aim Trainer | GalGM</title>
 <meta name="description" content="משחק אימון כיוון של GalGM: כמה מטרות תצליחו לפגוע ב-30 שניות?">
 <meta name="theme-color" content="#060607">
@@ -19,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&family=Unbounded:wght@200..900&display=swap">
-<link rel="stylesheet" href="aim.css?v=10">
+<link rel="stylesheet" href="aim.css?v=11">
 </head>
 <body>
 
@@ -29,6 +31,7 @@
   </a>
   <div class="aim-bar-side">
     <button class="aim-chip" id="nameBtn" type="button" hidden>שם</button>
+    <button class="aim-chip is-kick" id="kickBtn" type="button">התחברות עם קיק</button>
     <button class="aim-chip" id="themeBtn" type="button" aria-haspopup="true">צבע</button>
     <button class="aim-chip" id="soundBtn" type="button" aria-pressed="true">צליל: פועל</button>
     <a class="aim-chip" href="index.html">חזרה לאתר</a>
@@ -143,6 +146,9 @@
         </div>
         <p class="aim-msg" id="nameMsg" role="status"></p>
         <p class="aim-hint">אותיות, ספרות, מקף וקו תחתון, בלי רווחים. את השם אפשר להחליף פעם בשבוע.</p>
+        <div class="aim-or"><span>או</span></div>
+        <button class="aim-btn is-kick" id="kickLogin" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2h6v6h2V6h2V4h2V2h6v6h-2v2h-2v4h2v2h2v6h-6v-2h-2v-2h-2v-2H9v6H3z"/></svg>התחברות עם קיק</button>
+        <p class="aim-hint">השם יהיה שם המשתמש שלכם בקיק, והשיא נשמר בחשבון ועובר איתכם בין מכשירים.</p>
         <button class="aim-link" id="nameCancel" type="button" hidden>ביטול</button>
       </div>
       <div class="aim-ready" id="readyBox">
@@ -193,6 +199,7 @@
   </section>
 </main>
 
-<script src="aim.js?v=15"></script>
+<script src="auth.js?v=2"></script>
+<script src="aim.js?v=16"></script>
 </body>
 </html>

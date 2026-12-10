@@ -268,3 +268,13 @@ html.aim-lock, html.aim-lock body { overflow: hidden; overscroll-behavior: none;
 .theme-dot.is-on { border-color: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25); }
 .aim-bar-side { position: relative; }
 .aim-bar-side .theme-pop { position: absolute; top: calc(100% + 10px); left: 0; z-index: 60; }
+
+/* ───── כניסה עם קיק ───── */
+.aim-chip.is-kick { color: #53fc18; border-color: rgba(83, 252, 24, 0.35); }
+.aim-chip.is-kick:hover { color: #060607; background: #53fc18; border-color: #53fc18; }
+.aim-chip.is-kick.is-on { color: var(--ink); }
+.aim-chip.is-kick.is-sure { color: #fff; background: #e11d48; border-color: #e11d48; }
+.aim-btn.is-kick { display: inline-flex; align-items: center; justify-content: center; gap: 10px; margin-top: 0; background: #53fc18; color: #060607; }
+.aim-btn.is-kick svg { width: 20px; height: 20px; fill: currentColor; }
+.aim-or { display: flex; align-items: center; gap: 12px; width: min(440px, 100%); color: var(--mute); font-size: 0.85rem; }
+.aim-or::before, .aim-or::after { content: ""; flex: 1; height: 1px; background: rgba(255, 255, 255, 0.12); }

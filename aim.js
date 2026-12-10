@@ -15,7 +15,7 @@
 (function () {
   'use strict';
 
-  var API = 'https://galgm-leaderboards.gal-m1521.workers.dev/aim';
+  var API = (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? location.origin : 'https://galgm-leaderboards.gal-m1521.workers.dev') + '/aim';   // במחשב: שרת הבדיקה
   var DURATION = 30000;     // אורך סיבוב (אלפיות שנייה)
   var TARGETS = 3;          // כמה מטרות בו-זמנית
   var MISS_PENALTY = 50;
@@ -176,7 +176,7 @@
   })();
 
   /* ══════════════ שם שחקן ══════════════ */
-  var player = { id: '', name: '', changedAt: 0, verified: false };
+  var player = { id: '', name: '', changedAt: 0, verified: false, kick: false };
   (function loadPlayer() {
     try { var p = JSON.parse(store('gmAimPlayer') || 'null'); if (p && p.id) player = p; } catch (e) {}
     if (!player.id) {
@@ -204,8 +204,9 @@
   }
   function paintPlayer() {
     var has = !!player.name;
-    nameBtn.hidden = !has;
+    nameBtn.hidden = !has || player.kick;
     nameBtn.textContent = has ? 'שם: ' + player.name : 'שם';
+    paintKick();
     $('#asName').textContent = player.name;
     if (state === 'idle' || state === 'end') {
       nameBox.hidden = has; readyBox.hidden = !has;
@@ -236,7 +237,8 @@
       if (j && !j.ok) {
         nameMsg.textContent = j.error === 'taken' ? 'השם הזה כבר תפוס. נסו שם אחר.' :
           j.error === 'wait' ? 'אפשר להחליף שם שוב בעוד ' + (j.days || 1) + ' ימים.' :
-          j.error === 'reserved' ? 'השם הזה שמור. נסו שם אחר.' : 'השם לא התקבל. נסו שם אחר.';
+          j.error === 'reserved' ? 'השם הזה שמור. נסו שם אחר.' :
+          j.error === 'linked' ? 'השם מחובר לחשבון הקיק שלכם.' : 'השם לא התקבל. נסו שם אחר.';
         return;
       }
       player.name = j ? j.name : name;
@@ -259,6 +261,63 @@
     openNameForm(true);
     if (left > 0) nameMsg.textContent = 'החלפתם שם לאחרונה. אפשר להחליף שוב בעוד ' + left + ' ימים.';
   });
+
+  /* ══════════════ כניסה עם קיק ══════════════ */
+  // מתחברים: השיאים מהדפדפן עוברים לחשבון, השם מתחלף לשם בקיק, ומכאן משתמשים במזהה של החשבון (אותו שיא בכל המכשירים).
+  var kickBtn = $('#kickBtn'), kickSure = 0;
+  function paintKick() {
+    var sure = Date.now() - kickSure < 5000;
+    kickBtn.classList.toggle('is-on', !!player.kick);
+    kickBtn.classList.toggle('is-sure', !!player.kick && sure);
+    kickBtn.textContent = player.kick ? (sure ? 'לצאת מקיק? לחצו שוב' : 'קיק: ' + player.name) : 'התחברות עם קיק';
+  }
+  function busy() { return state === 'play' || state === 'count' || state === 'paused'; }
+  function startKickLogin() { if (!busy()) GMAuth.login(); }
+  kickBtn.addEventListener('click', function () {
+    if (busy()) return;
+    if (!player.kick) { startKickLogin(); return; }
+    if (Date.now() - kickSure > 5000) { kickSure = Date.now(); paintKick(); setTimeout(paintKick, 5100); return; }
+    kickSure = 0; GMAuth.logout(); kickLogout();
+  });
+  $('#kickLogin').addEventListener('click', startKickLogin);
+
+  // יציאה: הדפדפן חוזר להיות שחקן חדש בלי שם. השיאים נשארים בחשבון, וחוזרים בכניסה הבאה.
+  function kickLogout() {
+    var bytes = new Uint8Array(16);
+    (window.crypto || window.msCrypto).getRandomValues(bytes);
+    player = { id: Array.prototype.map.call(bytes, function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''), name: '', changedAt: 0, verified: false, kick: false };
+    savePlayer();
+    ['fps', 'mouse', 'touch'].forEach(function (k) { store('gmAimBest_' + k, null); store('gmAimSent_' + k, null); store('gmAimBestHits_' + k, null); });
+    hudBest.textContent = getBest();
+    paintPlayer(); loadTop();
+    if (state === 'idle' || state === 'end') openNameForm(false);
+  }
+  function kickLink() {
+    var session = GMAuth.session();
+    if (!session) return;
+    var bests = {};
+    ['fps', 'mouse', 'touch'].forEach(function (k) {
+      var b = parseInt(store('gmAimBest_' + k), 10) || 0;
+      if (b) bests[k] = { score: b, hits: parseInt(store('gmAimBestHits_' + k), 10) || Math.ceil(b / 250) };
+    });
+    api('/link', { id: player.id, session: session, bests: bests }).then(function (j) {
+      if (!j) return;
+      if (!j.ok) {
+        if (j.error === 'login') { GMAuth.logout(); if (player.kick) kickLogout(); }
+        return;
+      }
+      player = { id: j.id, name: j.name, changedAt: Date.now(), verified: true, kick: true };
+      savePlayer();
+      ['fps', 'mouse', 'touch'].forEach(function (k) {
+        var b = (j.bests && j.bests[k]) || 0;
+        store('gmAimBest_' + k, b ? String(b) : null); store('gmAimSent_' + k, b ? String(b) : null);
+      });
+      hudBest.textContent = getBest();
+      if (state === 'idle' || state === 'end') closeNameForm();
+      paintPlayer();
+      if (j.tops && j.tops[topInput]) renderTop(j.tops[topInput]); else loadTop();
+    });
+  }
 
   /* ══════════════ טבלת הטופ (רק כשהשרת זמין) ══════════════ */
   function paintTabs() { $$('.aim-tab').forEach(function (t) { t.classList.toggle('is-on', t.getAttribute('data-input') === topInput); }); }
@@ -822,8 +881,15 @@
   paintPlayer();
   setMode(canFps ? (store('gmAimMode') || 'fps') : 'classic');
   hudBest.textContent = getBest();
+  // כניסה עם קיק: חזרנו עכשיו מקיק, או שיש כניסה והמשחק עוד לא מחובר אליה. יצאו מקיק בדף אחר: חוזרים לשחקן חדש.
+  var linking = !!GMAuth.session() && (GMAuth.result === 'ok' || !player.kick);
+  if (linking) kickLink();
+  else if (player.kick && !GMAuth.session()) kickLogout();
+  else if (GMAuth.resultText() && state === 'idle') { openNameForm(false); nameMsg.textContent = GMAuth.resultText(); }
   // שם שנשמר רק מקומית (לפני שהשרת היה זמין): מנסים לרשום אותו עכשיו; אם הוא תפוס – מבקשים שם אחר
-  if (player.name && !player.verified) {
+  if (linking) { /* kickLink מסדר את השם והשיאים */ }
+  else if (player.kick) syncBests();
+  else if (player.name && !player.verified) {
     api('/name', { id: player.id, name: player.name }).then(function (j) {
       if (!j) return;
       if (j.ok) { player.name = j.name; player.changedAt = j.changedAt; player.verified = true; savePlayer(); paintPlayer(); syncBests(); }
