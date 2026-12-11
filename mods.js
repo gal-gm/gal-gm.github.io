@@ -104,10 +104,10 @@
   function renderStore(s) {
     var st = s.store || {}, html;
     if (!st.connected) {
-      html = '<p class="muted" style="margin-top:0">מחברים פעם אחת את הערוץ, ואז נוצר בחנות הנקודות שלך פריט "שיר בסטרים". הצופה מדביק בו קישור מיוטיוב כשהוא קונה, והבקשה מגיעה לכאן לבד עם "קנה ✓". אישור כאן מאשר גם בקיק, וביטול כאן דוחה בקיק ומחזיר לו את הנקודות.</p>' +
+      html = '<p class="muted" style="margin-top:0">מחברים פעם אחת את הערוץ, ואז נוצר בחנות הנקודות שלך פריט לבקשת שירים (אחר כך אפשר לשנות לו את השם בקיק, למשל ל"לבחור שיר"). הצופה מדביק בו קישור מיוטיוב כשהוא קונה, והבקשה מגיעה לכאן לבד עם "קנה ✓". אישור כאן מאשר גם בקיק, וביטול כאן דוחה בקיק ומחזיר לו את הנקודות.</p>' +
         '<button class="btn is-kick" type="button" id="storeConnect"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2h6v6h2V6h2V4h2V2h6v6h-2v2h-2v4h2v2h2v6h-6v-2h-2v-2h-2v-2H9v6H3z"/></svg>חיבור החנות של קיק</button>';
     } else if (!st.reward || st.reward.missing) {
-      html = '<p class="muted" style="margin-top:0">' + (st.reward && st.reward.missing ? 'הפריט "שיר בסטרים" נמחק בקיק. ' : 'החנות מחוברת. ') + 'עכשיו יוצרים את הפריט "שיר בסטרים". קיק מרשה לנהל מכאן רק פריט שנוצר מכאן, אז את הפריט הישן שיצרת ידנית כדאי לכבות בקיק.</p>' +
+      html = '<p class="muted" style="margin-top:0">' + (st.reward && st.reward.missing ? 'פריט השירים נמחק בקיק. ' : 'החנות מחוברת. ') + 'עכשיו יוצרים את הפריט "שיר בסטרים". קיק מרשה לנהל מכאן רק פריט שנוצר מכאן, אז את הפריט הישן שיצרת ידנית כדאי לכבות בקיק.</p>' +
         '<div class="store-row"><label class="muted">מחיר בנקודות</label><input class="input" id="storeCost" type="number" min="1" step="1" value="1000"><button class="btn" type="button" id="storeCreate">יצירת הפריט</button></div>';
     } else {
       var rw = st.reward;
@@ -220,7 +220,7 @@
   $('#storeBody').addEventListener('click', function (e) {
     var t = e.target.closest('button'); if (!t || !t.id) return;
     if (t.id === 'storeConnect') { t.disabled = true; location.href = GMAuth.base + '/auth/kick/start?store=1&ret=' + encodeURIComponent(location.origin + location.pathname); }
-    else if (t.id === 'storeCreate') { t.disabled = true; act('/owner/store/create', { cost: +$('#storeCost').value }, 'הפריט "שיר בסטרים" נוצר בחנות'); }
+    else if (t.id === 'storeCreate') { t.disabled = true; act('/owner/store/create', { cost: +$('#storeCost').value }, 'הפריט נוצר בחנות'); }
     else if (t.id === 'storeSaveCost') act('/owner/store/update', { cost: +$('#storeCost').value }, 'המחיר עודכן בקיק');
     else if (t.id === 'storePause') act('/owner/store/update', { paused: !(state.store.reward && state.store.reward.paused) }, 'עודכן בקיק');
   });

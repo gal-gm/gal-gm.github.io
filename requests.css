@@ -199,3 +199,25 @@ details.card[open] > summary { margin-bottom: 14px; }
 .store-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
 .store-row .input { max-width: 160px; }
 .input-note { font-family: monospace; direction: ltr; unicode-bidi: isolate; color: var(--mute); word-break: break-all; }
+
+/* ───── LIVE ZONE: אריחים ───── */
+.zone-acct .who { margin: 0; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.tile {
+  display: flex; flex-direction: column; gap: 8px; padding: 22px; border-radius: 24px; text-decoration: none;
+  background: var(--card); border: 1px solid var(--line); min-height: 230px;
+  transition: transform 0.35s var(--spring), border-color 0.25s ease, box-shadow 0.3s ease;
+}
+a.tile:hover, a.tile:focus-visible { transform: translateY(-4px); border-color: rgba(var(--acc-rgb), 0.6); box-shadow: 0 22px 60px -30px rgba(var(--glow-rgb), 0.9); }
+.tile-ico { width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center; font-size: 1.7rem; background: rgba(var(--acc-rgb), 0.16); }
+.tile-name { font-family: var(--display); font-weight: 800; font-size: 1.25rem; margin-top: 6px; }
+.tile-desc { color: var(--mute); font-size: 0.95rem; }
+.tile-live { font-size: 0.88rem; color: var(--mute); min-height: 1.4em; }
+.tile-live b { color: var(--ink); }
+.tile-live .eq { margin-inline-end: 4px; }
+.tile-go { margin-top: auto; padding-top: 6px; font-weight: 800; color: var(--acc); }
+.tile.is-soon { border-style: dashed; background: transparent; opacity: 0.7; }
+.zone-acct .who { background: none; border: 0; padding: 0; }
+.zone-acct .who-btns { margin-inline-start: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+a.btn { text-decoration: none; }
+@media (max-width: 760px) { .tile { min-height: 0; } }

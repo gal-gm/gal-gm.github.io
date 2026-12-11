@@ -22,7 +22,8 @@
     box.innerHTML =
       '<button class="acct-btn is-in" type="button" id="acctMe" aria-haspopup="true" aria-expanded="false">' + pic + '<span>' + esc(u.name) + '</span></button>' +
       '<div class="acct-menu" id="acctMenu" role="menu" hidden>' +
-        '<a role="menuitem" href="songs.html">בקשת שיר</a>' +
+        '<a role="menuitem" href="zone.html">LIVE ZONE</a>' +
+        '<a role="menuitem" href="songs.html">לבחור שיר</a>' +
         (staff ? '<a role="menuitem" href="mods.html">דף המודים</a>' : '') +
         '<a role="menuitem" href="aim.html">GALGAIM</a>' +
         '<button role="menuitem" type="button" id="acctOut">יציאה</button>' +
