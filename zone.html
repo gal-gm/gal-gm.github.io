@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&family=Unbounded:wght@200..900&display=swap">
-<link rel="stylesheet" href="requests.css?v=5">
+<link rel="stylesheet" href="requests.css?v=6">
 </head>
 <body>
 
@@ -89,9 +89,26 @@
         </span>
       </span>
     </a>
-    <div class="zt is-soon" style="--d:180">
+    <a class="zt" href="voice.html" style="--d:180">
+      <span class="zt-flood" aria-hidden="true"></span>
+      <svg class="zt-ghost" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3.5 3.5 0 0 0-3.5 3.5v6a3.5 3.5 0 0 0 7 0v-6A3.5 3.5 0 0 0 12 2zM5.5 11h2a4.5 4.5 0 0 0 9 0h2a6.5 6.5 0 0 1-5.5 6.42V21h-2v-3.58A6.5 6.5 0 0 1 5.5 11z"/></svg>
       <span class="zt-top">
         <span class="zt-idx">03</span>
+        <span class="zt-state" id="ttsState"></span>
+        <span class="zt-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </span>
+      <span class="zt-body">
+        <span class="zt-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2a3.5 3.5 0 0 0-3.5 3.5v6a3.5 3.5 0 0 0 7 0v-6A3.5 3.5 0 0 0 12 2zM5.5 11h2a4.5 4.5 0 0 0 9 0h2a6.5 6.5 0 0 1-5.5 6.42V21h-2v-3.58A6.5 6.5 0 0 1 5.5 11z"/></svg></span>
+        <span class="zt-txt">
+          <span class="zt-name">TTS</span>
+          <span class="zt-sub">הודעה בצ'אט שמתחילה בנקודה מוקראת בסטרים, בקול שבחרתם.</span>
+          <span class="zt-live" id="ttsLive"></span>
+        </span>
+      </span>
+    </a>
+    <div class="zt is-soon" style="--d:260">
+      <span class="zt-top">
+        <span class="zt-idx">04</span>
         <span class="zt-state"><span class="zt-dot"></span>SOON</span>
         <span class="zt-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
       </span>
@@ -106,6 +123,6 @@
 </main>
 
 <script src="auth.js?v=2"></script>
-<script src="zone.js?v=2"></script>
+<script src="zone.js?v=3"></script>
 </body>
 </html>

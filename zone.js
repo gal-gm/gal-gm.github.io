@@ -70,6 +70,20 @@
     }).catch(function () {});
   }
 
-  songs(); aim();
+  // ───── כרטיס: TTS (רק מי שיש לו גישה רואה "הקול שלך") ─────
+  function tts() {
+    var el = $('#ttsLive'), st = $('#ttsState');
+    if (!GMAuth.session()) { el.textContent = 'רק למי ש-GalGM נתן גישה.'; return; }
+    fetch(BASE + '/tts/me', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify({ session: GMAuth.session() }) })
+      .then(function (r) { return r.json(); }).then(function (j) {
+        if (!j || !j.ok) return;
+        if (!j.access) { el.textContent = 'רק למי ש-GalGM נתן גישה.'; return; }
+        var v = (j.voices || []).find(function (x) { return x.id === j.voice; });
+        state(st, j.on, j.on ? 'ON' : 'OFF');
+        el.innerHTML = v ? 'הקול שלך: <b>' + esc(v.label) + '</b>' : 'עוד לא בחרתם קול';
+      }).catch(function () {});
+  }
+
+  songs(); aim(); tts();
   setInterval(function () { if (!document.hidden) songs(); }, 20000);
 })();
