@@ -415,25 +415,19 @@ html.is-live .avatar::after {
   font-family: var(--display); font-weight: 700; font-size: 0.76rem; letter-spacing: 0.14em; text-transform: uppercase;
   white-space: nowrap;
   overflow: hidden; isolation: isolate;
-  transform: translate(var(--mgx, 0px), var(--mgy, 0px)) scale(var(--sc, 1));
-  transition: transform 0.4s var(--spring), box-shadow 0.35s ease, color 0.3s ease, border-color 0.3s ease;
+  transform: translateY(var(--lift, 0px)) scale(var(--sc, 1));
+  transition: transform 0.25s var(--ease), box-shadow 0.3s ease, color 0.3s ease, border-color 0.3s ease, background-color 0.3s ease, filter 0.3s ease;
   -webkit-tap-highlight-color: transparent;
 }
 .btn i { font-size: 1.05em; }
 .btn .go { transform: rotate(-45deg); transition: transform 0.4s var(--ease); }
 .btn:hover .go { transform: rotate(0deg) translateX(3px); }
+/* ריחוף: הכפתור רק עולה מעט ומתבהר. בלי מילוי לבן ובלי לרדוף אחרי העכבר, כדי שיהיה קל ללחוץ */
 .btn-primary { background: var(--acc-fill); color: var(--on-acc); box-shadow: 0 14px 44px -14px rgba(var(--acc-rgb), 0.75); }
-.btn-primary::before {
-  content: ''; position: absolute; inset: 0; z-index: -1;
-  border-radius: inherit; background: #fff;
-  transform: translateY(102%);
-  transition: transform 0.5s var(--expo);
-}
-.btn-primary:hover { --sc: 1.04; }
-.btn-primary:hover::before { transform: translateY(0); }
+.btn-primary:hover { --lift: -3px; filter: brightness(1.12); box-shadow: 0 20px 54px -14px rgba(var(--acc-rgb), 0.95); }
 .btn-ghost { border: 1px solid var(--line); background: rgba(20, 20, 24, 0.55); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
-.btn-ghost:hover { border-color: var(--ink); --sc: 1.03; }
-.btn:active { --sc: 0.96; }
+.btn-ghost:hover { --lift: -3px; border-color: rgba(var(--acc-rgb), 0.7); background: rgba(var(--acc-rgb), 0.1); }
+.btn:active { --sc: 0.97; --lift: 0px; }
 
 /* תג עגול מסתובב – "WATCH LIVE ON KICK" */
 .spin-badge {

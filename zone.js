@@ -17,45 +17,56 @@
     var who = $('#who'); who.hidden = !u;
     if (!u) return;
     var pic = /^https:\/\//.test(u.pic || '') ? ' style="background-image:url(\'' + esc(u.pic) + '\')"' : '';
-    var role = u.role === 'owner' ? 'מנהל' : u.role === 'mod' ? 'מוד' : 'צופה';
-    who.innerHTML = '<span class="avatar"' + pic + '>' + (pic ? '' : esc(u.name.charAt(0).toUpperCase())) + '</span>' +
-      '<span><span class="who-name">' + esc(u.name) + '</span><br><span class="who-sub">מחוברים עם קיק · ' + role + '</span></span>' +
-      '<span class="who-btns">' + ((u.role === 'owner' || u.role === 'mod') ? '<a class="btn is-ghost is-sm" href="mods.html">דף המודים</a>' : '') +
-      '<button class="btn is-ghost is-sm" type="button" id="logoutBtn">יציאה</button></span>';
+    var role = u.role === 'owner' ? 'OWNER' : u.role === 'mod' ? 'MOD' : 'VIEWER';
+    who.innerHTML = '<span class="za-me"><span><span class="za-name">' + esc(u.name) + '</span><span class="za-role">' + role + '</span></span>' +
+      '<span class="za-pic"' + pic + '>' + (pic ? '' : esc(u.name.charAt(0).toUpperCase())) + '</span></span>' +
+      ((u.role === 'owner' || u.role === 'mod') ? '<a class="za-link" href="mods.html">דף המודים</a>' : '') +
+      '<button class="za-link" type="button" id="logoutBtn">יציאה</button>';
   }
   $('#loginBtn').addEventListener('click', function () { this.disabled = true; this.lastChild.textContent = 'עובר לקיק…'; GMAuth.login(); });
   document.addEventListener('click', function (e) {
     if (e.target && e.target.id === 'logoutBtn') { GMAuth.logout(); paint(null); }
   });
-  if (GMAuth.resultText()) { var lm = $('#loginMsg'); lm.hidden = false; lm.textContent = GMAuth.resultText(); }
+  if (GMAuth.resultText()) $('#loginMsg').textContent = GMAuth.resultText();
   paint(GMAuth.session() ? GMAuth.cached() : null);
   GMAuth.me().then(paint);
 
-  // ───── אריח: לבחור שיר ─────
+  // הצבע "נשפך" מהנקודה שבה העכבר נכנס לכרטיס, כמו בדף הבית
+  Array.prototype.forEach.call(document.querySelectorAll('a.zt'), function (t) {
+    t.addEventListener('pointerenter', function (e) {
+      var r = t.getBoundingClientRect();
+      t.style.setProperty('--fx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%');
+      t.style.setProperty('--fy', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%');
+    });
+  });
+  function state(el, on, text) { el.innerHTML = '<span class="zt-dot' + (on ? ' is-on' : '') + '"></span>' + text; }
+
+  // ───── כרטיס: לבחור שיר ─────
   function songs() {
     get('/songs/status').then(function (s) {
-      var el = $('#songLive');
-      if (!s || !s.ok) { el.textContent = ''; return; }
+      var el = $('#songLive'), st = $('#songState');
+      if (!s || !s.ok) { el.textContent = ''; st.textContent = ''; return; }
+      state(st, s.open, s.now ? 'NOW PLAYING' : s.open ? 'OPEN' : 'CLOSED');
       var parts = [];
-      if (s.now) parts.push('<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span> מתנגן: <b>' + esc(s.now.title || 'שיר מיוטיוב') + '</b>');
-      parts.push(s.open ? (s.queued ? s.queued + ' בתור' : 'התור ריק – זה הזמן') : 'הבקשות סגורות כרגע');
+      if (s.now) parts.push('<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span> <b>' + esc(s.now.title || 'שיר מיוטיוב') + '</b>');
+      parts.push(s.open ? (s.queued ? s.queued + ' בתור' : 'התור ריק, זה הזמן') : 'הבקשות סגורות כרגע');
       el.innerHTML = parts.join(' · ');
-    }).catch(function () { $('#songLive').textContent = ''; });
+    }).catch(function () {});
   }
 
-  // ───── אריח: GALGAIM ─────
+  // ───── כרטיס: GALGAIM ─────
   function aim() {
     var name = '', best = {};
     try { name = (JSON.parse(localStorage.getItem('gmAimPlayer') || 'null') || {}).name || ''; } catch (e) {}
     ['fps', 'mouse', 'touch'].forEach(function (k) { best[k] = +localStorage.getItem('gmAimBest_' + k) || 0; });
     var mode = ['fps', 'mouse', 'touch'].reduce(function (a, k) { return best[k] > best[a] ? k : a; }, 'mouse');
-    var el = $('#aimLive');
+    var el = $('#aimLive'), st = $('#aimState');
     if (!best[mode]) { el.textContent = 'עוד לא שיחקתם. כמה תעשו?'; return; }
     var label = { fps: 'FPS', mouse: 'עכבר', touch: 'מגע' }[mode];
-    el.innerHTML = 'השיא שלכם (' + label + '): <b>' + fmt(best[mode]) + '</b>';
+    el.innerHTML = 'השיא שלכם ב-' + label + ': <b>' + fmt(best[mode]) + '</b>';
     get('/aim/top?input=' + mode).then(function (j) {
       var i = (j.top || []).findIndex(function (r) { return r.name === name && r.score === best[mode]; });
-      if (i >= 0) el.innerHTML += ' · מקום <b>' + (i + 1) + '</b> בטבלה';
+      if (i >= 0) state(st, true, 'RANK #' + (i + 1));
     }).catch(function () {});
   }
 

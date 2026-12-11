@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&family=Unbounded:wght@200..900&display=swap">
-<link rel="stylesheet" href="requests.css?v=4">
+<link rel="stylesheet" href="requests.css?v=5">
 </head>
 <body>
 
@@ -36,48 +36,76 @@
   </div>
 </header>
 
-<main class="rq-wrap">
-  <div class="rq-head">
-    <div class="rq-label">GALGM · VIEWERS</div>
-    <h1 class="rq-title"><span>LIVE</span> ZONE</h1>
-    <p class="rq-sub">אזור הצופים – משפיעים על הסטרים</p>
+<main class="rq-wrap zone">
+  <div class="zone-head">
+    <div class="zone-idx">GALGM · VIEWERS</div>
+    <h1 class="zone-title">Live <span class="o">Zone</span></h1>
+    <div class="zone-row">
+      <!-- החשבון -->
+      <div class="zone-acct" aria-live="polite">
+        <div class="za-out" id="acctOut">
+          <button class="za-kick" id="loginBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2h6v6h2V6h2V4h2V2h6v6h-2v2h-2v4h2v2h2v6h-6v-2h-2v-2h-2v-2H9v6H3z"/></svg>התחברות עם קיק</button>
+          <span class="za-hint" id="loginMsg">מתחברים פעם אחת, וכל מה שכאן יודע מי אתם.</span>
+        </div>
+        <div class="za-in" id="who" hidden></div>
+      </div>
+      <p class="zone-sub">אזור הצופים. מכאן משפיעים על הסטרים.</p>
+    </div>
   </div>
 
-  <!-- החשבון -->
-  <section class="card zone-acct" aria-live="polite">
-    <div id="acctOut">
-      <p class="muted" style="margin:0 0 14px">מתחברים פעם אחת עם קיק, וכל מה שכאן יודע מי אתם.</p>
-      <button class="btn is-big is-kick" id="loginBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2h6v6h2V6h2V4h2V2h6v6h-2v2h-2v4h2v2h2v6h-6v-2h-2v-2h-2v-2H9v6H3z"/></svg>התחברות עם קיק</button>
-      <p class="msg is-bad" id="loginMsg" hidden></p>
-    </div>
-    <div class="who" id="who" hidden></div>
-  </section>
-
-  <!-- מה אפשר לעשות. דבר חדש לצופים = עוד אריח כאן -->
-  <div class="tiles">
-    <a class="tile" href="songs.html">
-      <span class="tile-ico" aria-hidden="true">🎵</span>
-      <span class="tile-name">לבחור שיר</span>
-      <span class="tile-desc">קונים "לבחור שיר" בחנות הנקודות בקיק, והשיר מתנגן בסטרים.</span>
-      <span class="tile-live" id="songLive">טוען…</span>
-      <span class="tile-go">לבחירת שיר ←</span>
+  <!-- מה אפשר לעשות. דבר חדש לצופים = עוד כרטיס כאן -->
+  <div class="zgrid" id="zgrid">
+    <a class="zt zt-big" href="songs.html" style="--d:0">
+      <span class="zt-flood" aria-hidden="true"></span>
+      <svg class="zt-ghost" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v10.56A4 4 0 1 0 11 17V8h8v5.56A4 4 0 1 0 21 17V3z"/></svg>
+      <span class="zt-top">
+        <span class="zt-idx">01</span>
+        <span class="zt-state" id="songState"></span>
+        <span class="zt-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </span>
+      <span class="zt-body">
+        <span class="zt-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 3v10.56A4 4 0 1 0 11 17V8h8v5.56A4 4 0 1 0 21 17V3z"/></svg></span>
+        <span class="zt-txt">
+          <span class="zt-name">לבחור שיר</span>
+          <span class="zt-sub">קונים "לבחור שיר" בחנות הנקודות בקיק, והשיר מתנגן בסטרים.</span>
+          <span class="zt-live" id="songLive"></span>
+        </span>
+      </span>
     </a>
-    <a class="tile" href="aim.html">
-      <span class="tile-ico" aria-hidden="true">🎯</span>
-      <span class="tile-name">GALGAIM</span>
-      <span class="tile-desc">משחק אימון כיוון. השיאים נכנסים לטבלה, ועקיפה בטופ 10 קופצת בסטרים.</span>
-      <span class="tile-live" id="aimLive">טוען…</span>
-      <span class="tile-go">למשחק ←</span>
+    <a class="zt" href="aim.html" style="--d:90">
+      <span class="zt-flood" aria-hidden="true"></span>
+      <svg class="zt-ghost" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M11 1h2v3.07A8 8 0 0 1 19.93 11H23v2h-3.07A8 8 0 0 1 13 19.93V23h-2v-3.07A8 8 0 0 1 4.07 13H1v-2h3.07A8 8 0 0 1 11 4.07zm0 5.09A6 6 0 0 0 6.09 11H9v2H6.09A6 6 0 0 0 11 17.91V15h2v2.91A6 6 0 0 0 17.91 13H15v-2h2.91A6 6 0 0 0 13 6.09V9h-2zM12 10.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/></svg>
+      <span class="zt-top">
+        <span class="zt-idx">02</span>
+        <span class="zt-state" id="aimState"></span>
+        <span class="zt-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </span>
+      <span class="zt-body">
+        <span class="zt-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M11 1h2v3.07A8 8 0 0 1 19.93 11H23v2h-3.07A8 8 0 0 1 13 19.93V23h-2v-3.07A8 8 0 0 1 4.07 13H1v-2h3.07A8 8 0 0 1 11 4.07zm0 5.09A6 6 0 0 0 6.09 11H9v2H6.09A6 6 0 0 0 11 17.91V15h2v2.91A6 6 0 0 0 17.91 13H15v-2h2.91A6 6 0 0 0 13 6.09V9h-2zM12 10.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/></svg></span>
+        <span class="zt-txt">
+          <span class="zt-name">GALGAIM</span>
+          <span class="zt-sub">אימון כיוון. עקיפה בטופ 10 קופצת בסטרים.</span>
+          <span class="zt-live" id="aimLive"></span>
+        </span>
+      </span>
     </a>
-    <div class="tile is-soon" aria-label="בקרוב">
-      <span class="tile-ico" aria-hidden="true">✨</span>
-      <span class="tile-name">עוד בדרך</span>
-      <span class="tile-desc">עוד דברים שאפשר לעשות בסטרים יגיעו לכאן בקרוב.</span>
+    <div class="zt is-soon" style="--d:180">
+      <span class="zt-top">
+        <span class="zt-idx">03</span>
+        <span class="zt-state"><span class="zt-dot"></span>SOON</span>
+        <span class="zt-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
+      </span>
+      <span class="zt-body">
+        <span class="zt-txt">
+          <span class="zt-name">עוד בדרך</span>
+          <span class="zt-sub">עוד דברים שאפשר לעשות בסטרים יגיעו לכאן.</span>
+        </span>
+      </span>
     </div>
   </div>
 </main>
 
 <script src="auth.js?v=2"></script>
-<script src="zone.js?v=1"></script>
+<script src="zone.js?v=2"></script>
 </body>
 </html>
