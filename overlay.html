@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<title>GalGM – שכבת OBS</title>
+<!-- GalGM: שכבה אחת ל-OBS עם הכל ביחד: הנגן של השירים מהצופים (שומעים, לא רואים), הפס "מתנגן עכשיו",
+     הודעות TTS והתראות GALGAIM.
+     ב-OBS: מקור דפדפן אחד, URL = https://gal-gm.github.io/overlay.html, 1920 x 1080, "Control audio via OBS",
+     בכל הסצנות, בלי "Shutdown source when not visible". ב-Custom CSS מדביקים את השורה מדף המודים ("חיבור הנגן ב-OBS").
+     המיקום של כל דבר על המסך נקבע בדף המודים ("מיקום על המסך"), ומתעדכן כאן לבד תוך כמה שניות.
+     הקולות "מהמחשב" מגיעים מ-Voice Lab על אותו מחשב (http://127.0.0.1:8795). אחר: #lab=https://...
+     בדיקה מחוץ ל-OBS: overlay.html#key=KEY&api=http://127.0.0.1:8791 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@500;600;700;800;900&family=Unbounded:wght@700;900&display=swap">
+<style>
+  :root { --acc: #a877ff; --acc2: #e879f9; --gold: #ffd23f; }
+  html, body { margin: 0; background: transparent; overflow: hidden; width: 100%; height: 100%; }
+  body { font-family: 'Heebo', system-ui, sans-serif; color: #f5f5f0; }
+  #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+  .slot { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); }
+  .slot[hidden] { display: none; }
+  #yt, #yt iframe { position: absolute; left: 0; top: 0; width: 320px; height: 180px; opacity: 0; pointer-events: none; }   /* שומעים, לא רואים */
+
+  /* משותף: ברק שעובר פעם אחת */
+  .shine::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -50%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.13), transparent); transform: skewX(-18deg); }
+  .shine.flash::after { animation: shine 1.4s 0.45s ease-out; }
+  @keyframes shine { to { left: 120%; } }
+  .eq { display: inline-flex; gap: 3px; align-items: flex-end; height: 14px; }
+  .eq i { width: 4px; border-radius: 2px; background: var(--acc); animation: eq 0.9s ease-in-out infinite; }
+  .eq i:nth-child(2) { animation-delay: -0.3s; } .eq i:nth-child(3) { animation-delay: -0.6s; }
+  @keyframes eq { 0%, 100% { height: 4px; } 50% { height: 14px; } }
+
+  /* ── שיר מהצופים ── */
+  .np {
+    position: relative; display: flex; align-items: center; gap: 18px; width: 720px; height: 124px; padding: 0 18px 0 24px; box-sizing: border-box; direction: rtl;
+    border-radius: 26px; background: linear-gradient(120deg, rgba(14, 12, 22, 0.94), rgba(26, 16, 44, 0.94));
+    border: 1px solid rgba(168, 119, 255, 0.35);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.04) inset, 0 0 40px rgba(124, 58, 237, 0.25);
+    overflow: hidden; opacity: 0; transform: translateX(60px) scale(0.96); transition: opacity 0.45s ease, transform 0.6s cubic-bezier(.3, 1.4, .4, 1);
+  }
+  .np::before { content: ""; position: absolute; inset: 0 0 0 auto; width: 6px; background: linear-gradient(180deg, var(--acc), var(--acc2)); }
+  .np.on { opacity: 1; transform: none; }
+  .np-thumb { flex: none; width: 136px; height: 84px; border-radius: 16px; background: #222 center / cover no-repeat; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4); }
+  .np-main { flex: 1; min-width: 0; }
+  .np-label { display: flex; align-items: center; gap: 10px; font-family: 'Unbounded', 'Heebo', sans-serif; font-weight: 900; font-size: 13px; letter-spacing: 0.12em; color: var(--acc); }
+  .np-title { margin-top: 6px; font-weight: 800; font-size: 25px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; unicode-bidi: plaintext; text-align: right; }
+  .np-who { margin-top: 4px; font-weight: 600; font-size: 17px; color: rgba(245, 245, 240, 0.7); }
+  .np-who b { color: #fff; font-weight: 800; direction: ltr; unicode-bidi: isolate; }
+  .np-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: linear-gradient(90deg, var(--acc2), var(--acc)); transition: width 1s linear; }
+
+  /* ── TTS ── */
+  .tts {
+    position: relative; display: flex; gap: 18px; align-items: center; direction: rtl; width: 800px; box-sizing: border-box;
+    padding: 18px 22px; border-radius: 26px; background: linear-gradient(160deg, rgba(30, 30, 36, 0.94), rgba(10, 10, 13, 0.94));
+    border: 1px solid rgba(168, 119, 255, 0.45); box-shadow: 0 24px 60px -22px rgba(124, 58, 237, 0.85);
+    overflow: hidden; transform: translateY(40px) scale(0.96); opacity: 0; transition: transform 0.55s cubic-bezier(.2, .8, .2, 1), opacity 0.35s ease;
+  }
+  .tts.on { transform: none; opacity: 1; }
+  .tts-mic { flex: none; width: 64px; height: 64px; border-radius: 20px; display: grid; place-items: center; background: #7c3aed; }
+  .tts-mic svg { width: 32px; height: 32px; fill: #fff; }
+  .tts-main { min-width: 0; flex: 1; }
+  .tts-who { display: flex; align-items: center; gap: 10px; direction: ltr; justify-content: flex-end; }
+  .tts-name { font-family: 'Unbounded', sans-serif; font-weight: 900; font-size: 22px; color: #53fc18; }
+  .tts-voice { font-family: 'Unbounded', 'Heebo', sans-serif; font-weight: 700; font-size: 12px; letter-spacing: 0.12em; color: var(--acc); }
+  .tts-text { margin-top: 6px; font-size: 26px; font-weight: 800; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; unicode-bidi: plaintext; text-align: right; }
+
+  /* ── GALGAIM ── */
+  .aim {
+    position: relative; display: flex; align-items: center; gap: 20px; width: 760px; padding: 20px 26px; box-sizing: border-box; direction: rtl;
+    border-radius: 28px; background: linear-gradient(120deg, rgba(14, 12, 22, 0.95), rgba(30, 16, 50, 0.95));
+    border: 1px solid rgba(168, 119, 255, 0.4); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 50px rgba(124, 58, 237, 0.3);
+    opacity: 0; transform: translateY(-30px) scale(0.9); overflow: hidden; transition: opacity 0.4s ease, transform 0.6s cubic-bezier(.3, 1.5, .4, 1);
+  }
+  .aim.on { opacity: 1; transform: none; }
+  .aim.gold { border-color: rgba(255, 210, 63, 0.55); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 60px rgba(255, 190, 40, 0.35); }
+  .aim-rank { flex: none; display: grid; place-items: center; width: 96px; height: 96px; border-radius: 24px; background: linear-gradient(140deg, var(--acc), #6d28d9);
+    font-family: 'Unbounded', sans-serif; font-weight: 900; font-size: 38px; color: #fff; box-shadow: 0 8px 24px rgba(124, 58, 237, 0.45); }
+  .gold .aim-rank { background: linear-gradient(140deg, #ffe27a, #f59e0b); color: #1a1000; box-shadow: 0 8px 24px rgba(245, 158, 11, 0.45); }
+  .aim-rank small { display: block; font-size: 13px; margin-bottom: -10px; opacity: 0.8; }
+  .aim-main { flex: 1; min-width: 0; }
+  .aim-label { font-family: 'Unbounded', 'Heebo', sans-serif; font-weight: 900; font-size: 13px; letter-spacing: 0.12em; color: var(--acc); }
+  .gold .aim-label { color: var(--gold); }
+  .aim-line { margin-top: 6px; font-weight: 800; font-size: 28px; line-height: 1.2; }
+  .aim-line b { color: #fff; direction: ltr; unicode-bidi: isolate; }
+  .aim-line span { color: rgba(245, 245, 240, 0.75); direction: ltr; unicode-bidi: isolate; }
+  .aim-meta { margin-top: 6px; font-weight: 600; font-size: 17px; color: rgba(245, 245, 240, 0.7); }
+  .aim-meta b { color: #fff; font-weight: 800; font-family: 'Unbounded', sans-serif; font-size: 16px; }
+  .aim-meta i { font-style: normal; display: inline-block; padding: 2px 10px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); margin-inline-start: 8px; }
+</style>
+</head>
+<body>
+<div id="yt"></div>
+<div id="stage">
+  <div class="slot" id="slot-now">
+    <div class="np shine" id="np">
+      <div class="np-thumb" id="npThumb"></div>
+      <div class="np-main">
+        <div class="np-label"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>מתנגן עכשיו · שיר מהצופים</div>
+        <div class="np-title" id="npTitle"></div>
+        <div class="np-who">ביקש: <b id="npWho"></b></div>
+      </div>
+      <div class="np-bar" id="npBar"></div>
+    </div>
+  </div>
+  <div class="slot" id="slot-tts">
+    <div class="tts shine" id="tts">
+      <div class="tts-mic"><svg viewBox="0 0 24 24"><path d="M12 2a3.5 3.5 0 0 0-3.5 3.5v6a3.5 3.5 0 0 0 7 0v-6A3.5 3.5 0 0 0 12 2zM5.5 11h2a4.5 4.5 0 0 0 9 0h2a6.5 6.5 0 0 1-5.5 6.42V21h-2v-3.58A6.5 6.5 0 0 1 5.5 11z"/></svg></div>
+      <div class="tts-main">
+        <div class="tts-who"><span class="eq"><i></i><i></i><i></i></span><span class="tts-voice" id="ttsVoice"></span><span class="tts-name" id="ttsName"></span></div>
+        <div class="tts-text" id="ttsText"></div>
+      </div>
+    </div>
+  </div>
+  <div class="slot" id="slot-aim">
+    <div class="aim shine" id="aim">
+      <div class="aim-rank" id="aimRank"></div>
+      <div class="aim-main">
+        <div class="aim-label" id="aimLabel"></div>
+        <div class="aim-line"><b id="aimName"></b> עקף את <span id="aimPassed"></span></div>
+        <div class="aim-meta"><b id="aimScore"></b> נקודות<i id="aimMode"></i></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var BASE = 'https://galgm-leaderboards.gal-m1521.workers.dev';
+  var LAB = 'http://127.0.0.1:8795';             // Voice Lab (BlueTTS) על אותו מחשב: הקולות "מהמחשב"
+  var h = location.hash;
+  var a = (h.match(/api=([^&]+)/) || [])[1]; if (a) BASE = decodeURIComponent(a).replace(/\/+$/, '');
+  var lb = (h.match(/lab=([^&]+)/) || [])[1]; if (lb) LAB = decodeURIComponent(lb).replace(/\/+$/, '');
+  var KEY = '', log = [];
+  function $(id) { return document.getElementById(id); }
+  function L(s) { log.push(new Date().toISOString().slice(11, 19) + ' ' + s); if (log.length > 300) log.shift(); window.GM_OVERLAY_LOG = log; if (window.console) console.log('[gm] ' + s); }
+  function flash(el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+
+  // המסך: 1920x1080, מוקטן/מוגדל לגודל המקור ב-OBS
+  function fit() { $('stage').style.transform = 'scale(' + (window.innerWidth / 1920) + ',' + (window.innerHeight / 1080) + ')'; }
+  window.addEventListener('resize', fit); fit();
+
+  // ───── המיקום, הפס "מתנגן עכשיו" והדוגמה: /songs/status כל 3 שניות ─────
+  var layout = null, demo = false, nowSong = null, firstStatus = true, npTimer = 0;
+  function place(lay) {
+    layout = lay;
+    ['now', 'tts', 'aim'].forEach(function (k) {
+      var p = lay[k], el = $('slot-' + k); if (!p || !el) return;
+      el.hidden = !p.on;
+      el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
+      el.style.transform = 'translate(-50%, -50%) scale(' + p.s + ')';
+    });
+  }
+  function npShow(song, stay) {
+    $('npThumb').style.backgroundImage = "url('https://i.ytimg.com/vi/" + song.vid + "/mqdefault.jpg')";
+    $('npTitle').textContent = song.title || 'שיר מיוטיוב';
+    $('npWho').textContent = song.name || '';
+    var c = $('np'); c.classList.add('on'); flash(c);
+    clearTimeout(npTimer); npTimer = 0;
+    if (!stay) npTimer = setTimeout(npHide, 9000);
+  }
+  function npHide() { clearTimeout(npTimer); npTimer = 0; $('np').classList.remove('on'); $('npBar').style.width = '0'; }
+  function keep() { return !layout || !layout.now || layout.now.keep; }
+  function status() {
+    fetch(BASE + '/songs/status', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) {
+      if (!s || !s.ok) return;
+      if (s.layout) place(s.layout);
+      var d = s.demo > 0;
+      if (d !== demo) { demo = d; showDemo(d); }
+      if (demo) return;
+      var n = s.now, id = n ? n.id : null, was = nowSong ? nowSong.id : null;
+      if (id && id !== was) { if (!firstStatus || keep()) npShow(n, keep()); }
+      else if (!id && was) npHide();
+      else if (id && keep() && !$('np').classList.contains('on')) npShow(n, true);     // הדליקו את "להשאיר" באמצע שיר
+      else if (id && !keep() && $('np').classList.contains('on') && !npTimer) npTimer = setTimeout(npHide, 9000);   // כיבו אותו באמצע
+      nowSong = n; firstStatus = false;
+    }).catch(function () {}).then(function () { setTimeout(status, demo ? 1500 : 3000); });
+  }
+  // פס ההתקדמות של השיר (מהנגן שבדף הזה)
+  setInterval(function () {
+    if (!P || !cur || !started || !P.getCurrentTime || !P.getDuration) return;
+    var d = Math.min(P.getDuration() || 0, maxSec + (cur.start || 0)), t = P.getCurrentTime() - (cur.start || 0), len = d - (cur.start || 0);
+    if (len > 0) $('npBar').style.width = Math.max(0, Math.min(100, t / len * 100)) + '%';
+  }, 1000);
+
+  // דוגמה: מודים לוחצים בדף המודים, והכל מופיע כאן ל-15 שניות
+  function showDemo(on) {
+    if (on) {
+      npShow({ vid: 'kJQP7kiw5Fk', title: 'Luis Fonsi - Despacito ft. Daddy Yankee', name: 'viewer_name' }, true);
+      $('npBar').style.width = '40%';
+      if (!ttsCur) ttsShow({ name: 'viewer_name', voice: 'דוד', text: 'ככה תיראה הודעת TTS בסטרים' });
+      aimFill({ rank: 1, name: 'player_one', passed: 'GalGM', score: 27310, input: 'mouse' }); $('aim').classList.add('on'); flash($('aim'));
+    } else {
+      npHide(); nowSong = null; firstStatus = false;
+      if (!ttsCur) ttsHide();
+      if (!aimBusy) $('aim').classList.remove('on');
+      setTimeout(aimNext, 800);
+    }
+  }
+
+  // ───── המפתח: השורה מ-Custom CSS (OBS מוסיף אותה רגע אחרי שהדף נטען) ─────
+  function readKey() {
+    var k = (location.hash.match(/key=([^&]+)/) || [])[1];
+    if (k) return decodeURIComponent(k);
+    return getComputedStyle(document.documentElement).getPropertyValue('--gm-req').trim().replace(/^["']|["']$/g, '');
+  }
+  function waitKey(n) {
+    KEY = readKey();
+    if (KEY) { L('key found'); ytLoad(); songPoll(); ttsAsk('poll'); return; }
+    if (n > 100) { L('no key: paste the line from the mods page into Custom CSS'); return; }
+    setTimeout(function () { waitKey(n + 1); }, 50);
+  }
+
+  // ═════ הנגן של השירים (כמו player.html) ═════
+  var P = null, ready = false, cur = null, started = false, vol = 60, maxSec = 360, fresh = true;
+  var pendingEv = null, doneIds = {}, inflight = false, again = false, pollTimer = 0, lastPosSent = 0, fading = 0, retried = 0;
+  function songPoll() {
+    clearTimeout(pollTimer);
+    if (inflight) { again = true; return; }
+    var body = { key: KEY, ev: 'poll', id: cur ? cur.id : 0, fresh: fresh };
+    if (cur && started && P && P.getCurrentTime) {
+      body.pos = P.getCurrentTime(); body.dur = P.getDuration();
+      if (Date.now() - lastPosSent > 10000) { body.ev = 'pos'; lastPosSent = Date.now(); }
+    }
+    var sent = pendingEv;
+    if (sent) { body.ev = sent.ev; body.id = sent.id; body.pos = sent.pos; body.why = sent.why; body.err = sent.err; }
+    inflight = true;
+    fetch(BASE + '/songs/player', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j.ok) { L('songs: ' + j.error); return j.error === 'key' ? 30000 : 5000; }
+        if (sent && pendingEv === sent) pendingEv = null;
+        fresh = false; songHandle(j);
+        return j.poll || 2000;
+      }, function () { return 4000; })
+      .then(function (wait) { inflight = false; if (again) { again = false; wait = 0; } pollTimer = setTimeout(songPoll, wait); });
+  }
+  function songHandle(j) {
+    if (j.max_sec) maxSec = j.max_sec;
+    if (typeof j.vol === 'number' && j.vol !== vol) { vol = j.vol; if (P && ready && !fading) P.setVolume(vol); }
+    var n = j.now;
+    if (n && doneIds[n.id]) n = null;
+    if (n && (!cur || cur.id !== n.id)) songPlay(n);
+    else if (!n && cur) { L('song stopped from the site'); doneIds[cur.id] = 1; cur = null; fadeOut(800, stopVideo); }
+  }
+  function ytLoad() {
+    window.onYouTubeIframeAPIReady = function () {
+      P = new YT.Player('yt', { width: 320, height: 180, playerVars: { autoplay: 1, controls: 0, disablekb: 1, playsinline: 1, rel: 0 },
+        events: { onReady: function () { ready = true; if (cur) songLoad(); }, onStateChange: onState, onError: onError } });
+    };
+    var s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
+  }
+  function onError(e) {
+    L('YouTube error ' + e.data);
+    if (cur && (e.data === 5 || e.data === 2) && retried !== cur.id) {
+      retried = cur.id; var at = P && P.getCurrentTime ? P.getCurrentTime() : 0;
+      setTimeout(function () { if (cur && retried === cur.id) { cur.resume = at; songLoad(); } }, 1500);
+      return;
+    }
+    songFinish('error', e.data);
+  }
+  function songPlay(n) { cur = n; started = false; L('play #' + n.id + ' ' + n.vid); if (ready) songLoad(); }
+  function songLoad() {
+    var at = cur.resume && cur.resume > cur.start ? cur.resume : cur.start;
+    clearInterval(fading); fading = 0;
+    P.loadVideoById({ videoId: cur.vid, startSeconds: at || 0 }); P.unMute(); P.setVolume(vol);
+  }
+  function onState(e) {
+    if (!cur) return;
+    if (e.data === YT.PlayerState.PLAYING && !started && P.getDuration() > 0) {
+      started = true; lastPosSent = Date.now();
+      pendingEv = pendingEv || { ev: 'start', id: cur.id, pos: P.getCurrentTime() };
+      songPoll();
+    } else if (e.data === YT.PlayerState.ENDED) songFinish('ended', '');
+  }
+  function songFinish(ev, x) {
+    if (!cur) return;
+    var id = cur.id; doneIds[id] = 1;
+    pendingEv = { ev: ev, id: id, pos: P && P.getCurrentTime ? P.getCurrentTime() : 0, why: ev === 'ended' ? x : undefined, err: ev === 'error' ? x : undefined };
+    cur = null; started = false; stopVideo(); songPoll();
+  }
+  function stopVideo() { try { P.stopVideo(); } catch (e) {} if (P && P.setVolume) P.setVolume(vol); }
+  function fadeOut(ms, done) {
+    if (!P || !ready || !P.getVolume) { done(); return; }
+    clearInterval(fading);
+    var v0 = P.getVolume(), t0 = Date.now();
+    fading = setInterval(function () {
+      var k = Math.min(1, (Date.now() - t0) / ms); P.setVolume(Math.round(v0 * (1 - k)));
+      if (k >= 1) { clearInterval(fading); fading = 0; done(); }
+    }, 50);
+  }
+  setInterval(function () {                     // אורך מקסימלי לשיר
+    if (!cur || !started || fading || !P || !P.getCurrentTime) return;
+    if (P.getCurrentTime() - (cur.start || 0) >= maxSec) { var c = cur; fadeOut(2500, function () { if (cur === c) songFinish('ended', 'max'); }); }
+  }, 500);
+
+  // ═════ TTS (כמו tts.html) ═════
+  var ttsCur = null, ttsAudio = null, ttsVol = 0.8, ttsTimer = 0, ttsBusy = false;
+  function ttsShow(m) { $('ttsName').textContent = m.name; $('ttsVoice').textContent = m.voice || ''; $('ttsText').textContent = m.text; $('tts').classList.add('on'); flash($('tts')); }
+  function ttsHide() { if (!demo) $('tts').classList.remove('on'); }
+  function ttsStop() { if (ttsAudio) { ttsAudio.onended = ttsAudio.onerror = null; ttsAudio.pause(); ttsAudio.src = ''; ttsAudio = null; } }
+  function ttsFinish(ev) {
+    if (!ttsCur) return;
+    var id = ttsCur.id; L('tts ' + ev + ' #' + id);
+    ttsStop(); ttsHide(); ttsCur = null; clearTimeout(ttsTimer);
+    setTimeout(function () { ttsAsk(ev, id); }, 700);
+  }
+  function ttsPlay(m, src) {
+    if (ttsCur !== m) return;
+    ttsShow(m);
+    ttsAudio = new Audio(src); ttsAudio.volume = ttsVol;
+    ttsAudio.onended = function () { ttsFinish('ended'); };
+    ttsAudio.onerror = function () { ttsFinish('error'); };
+    var p = ttsAudio.play(); if (p && p.catch) p.catch(function (e) { L('tts play failed: ' + e); ttsFinish('error'); });
+  }
+  function labVoice(vid) { var n = String(vid).slice(6); return n.indexOf('stock-') === 0 ? 'stock:' + n.slice(6) : 'my:' + n; }
+  function ttsStart(m) {
+    ttsCur = m; L('tts #' + m.id + ' by ' + m.name);
+    if (!m.local) return ttsPlay(m, BASE + '/tts/player/audio?id=' + m.id + '&key=' + encodeURIComponent(KEY));
+    fetch(LAB + '/api/say', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify({ voice: labVoice(m.vid), text: m.text }) })
+      .then(function (r) { if (!r.ok) throw new Error('Voice Lab ' + r.status); return r.blob(); })
+      .then(function (b) { ttsPlay(m, URL.createObjectURL(b)); })
+      .catch(function (e) { L('Voice Lab failed (is it open?): ' + e); if (ttsCur === m) ttsFinish('error'); });
+  }
+  function ttsAsk(ev, id) {
+    clearTimeout(ttsTimer);
+    if (ttsBusy) { if (ev && ev !== 'poll') ttsTimer = setTimeout(function () { ttsAsk(ev, id); }, 300); return; }
+    ttsBusy = true;
+    var sent = id || (ttsCur ? ttsCur.id : 0);
+    fetch(BASE + '/tts/player', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify({ key: KEY, ev: ev || 'poll', id: sent }) })
+      .then(function (r) { return r.json(); }).then(function (j) {
+        ttsBusy = false;
+        if (!j.ok) { L('tts: ' + j.error); ttsTimer = setTimeout(function () { ttsAsk('poll'); }, j.error === 'key' ? 30000 : 5000); return; }
+        ttsVol = Math.max(0, Math.min(1, (j.vol || 0) / 100)); if (ttsAudio) ttsAudio.volume = ttsVol;
+        if (j.skip && ttsCur && ttsCur.id === sent) { L('tts skipped #' + ttsCur.id); ttsStop(); ttsHide(); ttsCur = null; }
+        if (j.now && !ttsCur) ttsStart(j.now);
+        ttsTimer = setTimeout(function () { ttsAsk('poll'); }, j.poll || 2000);
+      }).catch(function () { ttsBusy = false; ttsTimer = setTimeout(function () { ttsAsk('poll'); }, 5000); });
+  }
+
+  // ═════ התראות GALGAIM (כמו aim-alerts/alert.html) ═════
+  var MODES = { fps: 'מצב FPS', mouse: 'עכבר', touch: 'מגע' }, aimQ = [], aimBusy = false, aimLast = null;
+  function aimFill(e) {
+    $('aimRank').innerHTML = '<div><small>#</small>' + (+e.rank || 0) + '</div>';
+    $('aimName').textContent = e.name; $('aimPassed').textContent = e.passed;
+    $('aimScore').textContent = Number(e.score).toLocaleString('en-US'); $('aimMode').textContent = MODES[e.input] || '';
+    $('aimLabel').textContent = e.rank === 1 ? 'GALGAIM · מקום ראשון חדש!' : 'GALGAIM · שיא חדש בטופ 10';
+    $('aim').classList.toggle('gold', e.rank === 1);
+  }
+  function aimNext() {
+    if (aimBusy || !aimQ.length || demo) return;
+    var e = aimQ.shift(); aimBusy = true;
+    aimFill(e); $('aim').classList.add('on'); flash($('aim'));
+    setTimeout(function () { $('aim').classList.remove('on'); setTimeout(function () { aimBusy = false; aimNext(); }, 700); }, 7000);
+  }
+  function aimPoll() {
+    fetch(BASE + '/aim/events' + (aimLast === null ? '' : '?after=' + aimLast), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.ok) return;
+      (j.events || []).forEach(function (e) { aimQ.push(e); });
+      aimLast = j.last; aimNext();
+    }).catch(function () {}).then(function () { setTimeout(aimPoll, 4000); });
+  }
+
+  // מתחילים (בסוף, אחרי שכל המשתנים מוכנים)
+  waitKey(0); status(); aimPoll();
+})();
+</script>
+</body>
+</html>

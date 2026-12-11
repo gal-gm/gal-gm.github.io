@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&family=Unbounded:wght@200..900&display=swap">
-<link rel="stylesheet" href="requests.css?v=4">
+<link rel="stylesheet" href="requests.css?v=5">
 </head>
 <body>
 
@@ -110,6 +110,13 @@
       <div id="ttsBody"><p class="empty">טוען…</p></div>
     </details>
 
+    <!-- מיקום על המסך: גוררים כל דבר למקום שלו בשכבה של OBS (overlay.html) -->
+    <details class="card" id="layCard" style="margin-top:16px">
+      <summary>מיקום על המסך</summary>
+      <p class="muted small" style="margin-top:0">גוררים כל דבר למקום שרוצים. זה נשמר לבד ומתעדכן בסטרים תוך כמה שניות. "דוגמה ב-OBS" מראה את כולם בסטרים ל-15 שניות.</p>
+      <div id="layBody"><p class="empty">טוען…</p></div>
+    </details>
+
     <!-- רק ל-GalGM -->
     <div id="ownerArea" hidden>
       <details class="card" open>
@@ -160,5 +167,6 @@
 <script src="auth.js?v=2"></script>
 <script src="mods.js?v=4"></script>
 <script src="mods-tts.js?v=2"></script>
+<script src="mods-layout.js?v=1"></script>
 </body>
 </html>

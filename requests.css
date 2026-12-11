@@ -332,3 +332,23 @@ a.zt:hover .zt-icon { transform: scale(1.16) rotate(-9deg); }
 .vc-sel:hover { filter: brightness(1.1); transform: translateY(-2px); }
 .vc-sel.is-on { display: inline-flex; align-items: center; background: rgba(0, 0, 0, 0.18); color: inherit; cursor: default; transform: none; }
 @media (prefers-reduced-motion: reduce) { .vcard { animation: none; } }
+
+/* ===== מיקום על המסך (דף המודים): מסך קטן של OBS שבו גוררים כל דבר ===== */
+.lay-screen { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden; touch-action: none; user-select: none;
+  background: linear-gradient(135deg, #15121d, #0b0a10); border: 1px solid var(--line); }
+.lay-screen::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 6.25% 11.111%; }
+.lay-screen::after { content: '1920 × 1080'; position: absolute; left: 12px; bottom: 8px; font: 700 0.7rem 'Unbounded', sans-serif; letter-spacing: 0.1em; color: rgba(255, 255, 255, 0.22); pointer-events: none; }
+.lay-box { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box;
+  border-radius: 12px; border: 1.5px solid rgba(var(--acc-rgb), 0.85); background: rgba(var(--acc-rgb), 0.18); color: #fff; cursor: grab;
+  font-weight: 800; font-size: clamp(0.62rem, 1.3vw, 0.9rem); white-space: nowrap; box-shadow: 0 8px 24px -10px rgba(var(--glow-rgb), 0.9); transition: background-color 0.15s ease; }
+.lay-box:hover { background: rgba(var(--acc-rgb), 0.3); }
+.lay-box.is-drag { cursor: grabbing; background: rgba(var(--acc-rgb), 0.42); z-index: 2; }
+.lay-box.is-off { opacity: 0.28; border-style: dashed; }
+.lay-box svg { width: 1.2em; height: 1.2em; fill: currentColor; flex: none; }
+.lay-rows { display: grid; gap: 10px; margin-top: 14px; }
+.lay-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 16px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line); }
+.lay-row .lay-name { flex: 1 1 140px; font-weight: 800; display: inline-flex; align-items: center; gap: 8px; }
+.lay-row .lay-name svg { width: 18px; height: 18px; fill: var(--acc); }
+.lay-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; align-items: center; }
