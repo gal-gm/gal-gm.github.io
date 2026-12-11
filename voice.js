@@ -23,7 +23,7 @@
     var pic = /^https:\/\//.test(u.pic || '') ? ' style="background-image:url(\'' + esc(u.pic) + '\')"' : '';
     who.innerHTML = '<span class="za-me"><span><span class="za-name">' + esc(u.name) + '</span><span class="za-role">TTS</span></span>' +
       '<span class="za-pic"' + pic + '>' + (pic ? '' : esc(u.name.charAt(0).toUpperCase())) + '</span></span><button class="za-link" type="button" id="logoutBtn">יציאה</button>';
-    $('#howName').textContent = u.name;
+
   }
   function note(t) { var n = $('#note'); n.hidden = !t; n.textContent = t || ''; }
 
