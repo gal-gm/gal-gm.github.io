@@ -357,3 +357,5 @@ a.zt:hover .zt-icon { transform: scale(1.16) rotate(-9deg); }
 .lay-row .lay-name { flex: 1 1 140px; font-weight: 800; display: inline-flex; align-items: center; gap: 8px; }
 .lay-row .lay-name svg { width: 18px; height: 18px; fill: var(--acc); }
 .lay-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; align-items: center; }
+.js-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.js-list li { padding: 8px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line); font-size: 0.92rem; }

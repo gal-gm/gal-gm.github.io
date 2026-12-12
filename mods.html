@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&family=Unbounded:wght@200..900&display=swap">
-<link rel="stylesheet" href="requests.css?v=6">
+<link rel="stylesheet" href="requests.css?v=7">
 </head>
 <body>
 
@@ -110,6 +110,13 @@
       <div id="ttsBody"><p class="empty">טוען…</p></div>
     </details>
 
+    <!-- Jumpscare: צופים קונים בחנות של קיק, והסאונד מתנגן בסטרים מיד -->
+    <details class="card" id="jsCard" style="margin-top:16px">
+      <summary>Jumpscare</summary>
+      <p class="muted small" style="margin-top:0">צופה קונה "Jumpscare" בחנות של קיק, והסאונד מתנגן בסטרים מיד, בלי אישור. את הסאונד הצופה בוחר בדף jumpscare באתר (בלי בחירה: אקראי).</p>
+      <div id="jsBody"><p class="empty">טוען…</p></div>
+    </details>
+
     <!-- מיקום על המסך: גוררים כל דבר למקום שלו בשכבה של OBS (overlay.html) -->
     <details class="card" id="layCard" style="margin-top:16px">
       <summary>מיקום על המסך</summary>
@@ -168,5 +175,6 @@
 <script src="mods.js?v=4"></script>
 <script src="mods-tts.js?v=2"></script>
 <script src="mods-layout.js?v=2"></script>
+<script src="mods-js.js?v=1"></script>
 </body>
 </html>

@@ -171,6 +171,7 @@
     fetch(BASE + '/songs/status', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) {
       if (!s || !s.ok) return;
       if (s.layout) place(s.layout);
+      if (s.js) jsHandle(s.js);
       var d = s.demo > 0;
       if (d !== demo) { demo = d; showDemo(d); }
       if (demo) return;
@@ -342,6 +343,23 @@
         if (j.now && !ttsCur) ttsStart(j.now);
         ttsTimer = setTimeout(function () { ttsAsk('poll'); }, j.poll || 2000);
       }).catch(function () { ttsBusy = false; ttsTimer = setTimeout(function () { ttsAsk('poll'); }, 5000); });
+  }
+
+  // ═════ Jumpscare: צופה קנה בחנות של קיק, והסאונד מתנגן מיד (רק סאונד, בלי משהו על המסך) ═════
+  var jsTop = null, jsQ = [], jsBusy = false, jsVol = 0.7;
+  function jsHandle(j) {
+    jsVol = Math.max(0, Math.min(1, (+j.vol || 0) / 100));
+    if (jsTop === null) { jsTop = j.top || 0; return; }          // נפתחנו עכשיו: לא מנגנים קפיצות ישנות
+    (j.list || []).forEach(function (e) { if (e.id > jsTop) { jsQ.push(e); jsTop = e.id; } });
+    jsNext();
+  }
+  function jsNext() {
+    if (jsBusy || !jsQ.length) return;
+    var e = jsQ.shift(); jsBusy = true; L('jumpscare ' + e.sound + ' by ' + e.name);
+    var a = new Audio('sfx/jumpscare/' + encodeURIComponent(e.sound) + '.mp3'); a.volume = jsVol;
+    var done = function () { a.onended = a.onerror = null; setTimeout(function () { jsBusy = false; jsNext(); }, 1500); };
+    a.onended = done; a.onerror = done;
+    var p = a.play(); if (p && p.catch) p.catch(function (err) { L('jumpscare play failed: ' + err); done(); });
   }
 
   // ═════ התראות GALGAIM (כמו aim-alerts/alert.html) ═════
