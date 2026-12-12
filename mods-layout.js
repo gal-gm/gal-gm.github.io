@@ -15,9 +15,12 @@
   };
   // הגודל של כל דבר בשכבה (בפיקסלים של מסך 1920x1080), כדי שהקופסה כאן תהיה באותו גודל יחסי
   var ITEMS = [
-    { k: 'now', name: 'שיר מהצופים', w: 720, h: 124 },
-    { k: 'tts', name: 'הודעת TTS', w: 800, h: 104 },
-    { k: 'aim', name: 'התראת GALGAIM', w: 760, h: 136 },
+    { k: 'now', name: 'שיר מהצופים', w: 720, h: 124, desc: 'הכרטיס "מתנגן עכשיו" כשמתנגן שיר שצופה ביקש. השיר נשמע גם כשהוא כבוי.',
+      parts: [['keep', 'נשאר כל השיר (כבוי = רק 9 שניות)'], ['thumb', 'תמונת השיר'], ['who', 'מי ביקש'], ['bar', 'פס התקדמות']] },
+    { k: 'tts', name: 'הודעת TTS', w: 800, h: 104, desc: 'הכרטיס עם ההודעה שמוקראת. ההודעה נשמעת גם כשהוא כבוי.',
+      parts: [['name', 'מי כתב'], ['voice', 'שם הקול'], ['text', 'הטקסט של ההודעה']] },
+    { k: 'aim', name: 'התראת GALGAIM', w: 760, h: 136, desc: 'מופיעה כשמישהו נכנס לטופ 10 במשחק GALGAIM.',
+      parts: [['score', 'ניקוד'], ['mode', 'סוג משחק (עכבר / מגע / FPS)']] },
   ];
   var lay = null, saveT = 0, drag = null, built = false;
 
@@ -30,12 +33,14 @@
   function build() {
     var h = '<div class="lay-screen" id="layScreen">';
     ITEMS.forEach(function (it) { h += '<div class="lay-box" data-k="' + it.k + '">' + ICON[it.k] + '<span>' + it.name + '</span></div>'; });
-    h += '</div><div class="lay-rows">';
+    h += '</div><h3 class="lay-title">מה מופיע על המסך</h3><div class="lay-rows">';
     ITEMS.forEach(function (it) {
-      h += '<div class="lay-row"><span class="lay-name">' + ICON[it.k] + it.name + '</span>' +
+      h += '<div class="lay-row" data-row="' + it.k + '"><div class="lay-head"><span class="lay-name">' + ICON[it.k] + it.name + '</span>' +
         '<label class="switch"><input type="checkbox" data-on="' + it.k + '">מופיע</label>' +
-        '<label class="vol">גודל <input type="range" min="40" max="250" step="5" data-s="' + it.k + '"><output data-so="' + it.k + '"></output></label>' +
-        (it.k === 'now' ? '<label class="switch"><input type="checkbox" data-keep="now">נשאר כל השיר</label>' : '') + '</div>';
+        '<label class="vol">גודל <input type="range" min="40" max="250" step="5" data-s="' + it.k + '"><output data-so="' + it.k + '"></output></label></div>' +
+        '<p class="muted small lay-desc">' + it.desc + '</p><div class="switches lay-parts">';
+      it.parts.forEach(function (pt) { h += '<label class="switch"><input type="checkbox" data-part="' + it.k + '.' + pt[0] + '">' + pt[1] + '</label>'; });
+      h += '</div></div>';
     });
     h += '</div><div class="lay-actions"><button class="btn" type="button" id="layDemo">דוגמה ב-OBS</button>' +
       '<button class="btn is-ghost is-sm" type="button" id="layReset">החזרה למיקום הרגיל</button><span class="muted small" id="layState"></span></div>';
@@ -57,7 +62,10 @@
       $('[data-s="' + it.k + '"]').value = Math.round(p.s * 100);
       $('[data-so="' + it.k + '"]').textContent = Math.round(p.s * 100) + '%';
     });
-    $('[data-keep="now"]').checked = !!lay.now.keep;
+    [].forEach.call(document.querySelectorAll('#layBody [data-part]'), function (el) {
+      var w = el.dataset.part.split('.'); el.checked = lay[w[0]][w[1]] !== false;
+    });
+    [].forEach.call(document.querySelectorAll('#layBody [data-row]'), function (el) { el.classList.toggle('is-off', !lay[el.dataset.row].on); });
   }
 
   function save() {
@@ -105,7 +113,7 @@
     $('#layBody').addEventListener('change', function (e) {
       var t = e.target;
       if (t.dataset.on) { lay[t.dataset.on].on = t.checked; render(); save(); }
-      if (t.dataset.keep) { lay.now.keep = t.checked; save(); }
+      if (t.dataset.part) { var w = t.dataset.part.split('.'); lay[w[0]][w[1]] = t.checked; render(); save(); }
     });
     $('#layDemo').addEventListener('click', function () {
       call('/staff/demo', {}).then(function (j) { toast(j && j.ok ? 'מוצג בסטרים ל-15 שניות' : 'לא הצליח'); });

@@ -348,7 +348,12 @@ a.zt:hover .zt-icon { transform: scale(1.16) rotate(-9deg); }
 .lay-box.is-off { opacity: 0.28; border-style: dashed; }
 .lay-box svg { width: 1.2em; height: 1.2em; fill: currentColor; flex: none; }
 .lay-rows { display: grid; gap: 10px; margin-top: 14px; }
-.lay-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 16px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line); }
+.lay-title { margin: 20px 0 0; font-size: 1.05rem; font-weight: 900; }
+.lay-row { padding: 12px 14px; border-radius: 16px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line); transition: opacity 0.2s ease; }
+.lay-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.lay-desc { margin: 8px 0 10px; }
+.lay-parts .switch { height: 38px; font-size: 0.85rem; }
+.lay-row.is-off .lay-parts, .lay-row.is-off .lay-desc { opacity: 0.4; }
 .lay-row .lay-name { flex: 1 1 140px; font-weight: 800; display: inline-flex; align-items: center; gap: 8px; }
 .lay-row .lay-name svg { width: 18px; height: 18px; fill: var(--acc); }
 .lay-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; align-items: center; }

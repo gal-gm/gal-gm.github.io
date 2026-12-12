@@ -20,7 +20,7 @@
   body { font-family: 'Heebo', system-ui, sans-serif; color: #f5f5f0; }
   #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
   .slot { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); }
-  .slot[hidden] { display: none; }
+  .slot[hidden], [data-part].part-off { display: none !important; }
   #yt, #yt iframe { position: absolute; left: 0; top: 0; width: 320px; height: 180px; opacity: 0; pointer-events: none; }   /* שומעים, לא רואים */
 
   /* משותף: ברק שעובר פעם אחת */
@@ -95,21 +95,21 @@
 <div id="stage">
   <div class="slot" id="slot-now">
     <div class="np shine" id="np">
-      <div class="np-thumb" id="npThumb"></div>
+      <div class="np-thumb" id="npThumb" data-part="now.thumb"></div>
       <div class="np-main">
         <div class="np-label"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>מתנגן עכשיו · שיר מהצופים</div>
         <div class="np-title" id="npTitle"></div>
-        <div class="np-who">ביקש: <b id="npWho"></b></div>
+        <div class="np-who" data-part="now.who">ביקש: <b id="npWho"></b></div>
       </div>
-      <div class="np-bar" id="npBar"></div>
+      <div class="np-bar" id="npBar" data-part="now.bar"></div>
     </div>
   </div>
   <div class="slot" id="slot-tts">
     <div class="tts shine" id="tts">
       <div class="tts-mic"><svg viewBox="0 0 24 24"><path d="M12 2a3.5 3.5 0 0 0-3.5 3.5v6a3.5 3.5 0 0 0 7 0v-6A3.5 3.5 0 0 0 12 2zM5.5 11h2a4.5 4.5 0 0 0 9 0h2a6.5 6.5 0 0 1-5.5 6.42V21h-2v-3.58A6.5 6.5 0 0 1 5.5 11z"/></svg></div>
       <div class="tts-main">
-        <div class="tts-who"><span class="eq"><i></i><i></i><i></i></span><span class="tts-voice" id="ttsVoice"></span><span class="tts-name" id="ttsName"></span></div>
-        <div class="tts-text" id="ttsText"></div>
+        <div class="tts-who"><span class="eq"><i></i><i></i><i></i></span><span class="tts-voice" id="ttsVoice" data-part="tts.voice"></span><span class="tts-name" id="ttsName" data-part="tts.name"></span></div>
+        <div class="tts-text" id="ttsText" data-part="tts.text"></div>
       </div>
     </div>
   </div>
@@ -119,7 +119,7 @@
       <div class="aim-main">
         <div class="aim-label" id="aimLabel"></div>
         <div class="aim-line"><b id="aimName"></b> עקף את <span id="aimPassed"></span></div>
-        <div class="aim-meta"><b id="aimScore"></b> נקודות<i id="aimMode"></i></div>
+        <div class="aim-meta" id="aimMeta"><span data-part="aim.score"><b id="aimScore"></b> נקודות</span><i id="aimMode" data-part="aim.mode"></i></div>
       </div>
     </div>
   </div>
@@ -151,6 +151,11 @@
       el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
       el.style.transform = 'translate(-50%, -50%) scale(' + p.s + ')';
     });
+    [].forEach.call(document.querySelectorAll('[data-part]'), function (el) {     // חלקים שכובו ברשימה בדף המודים
+      var w = el.getAttribute('data-part').split('.'), p = lay[w[0]];
+      el.classList.toggle('part-off', !!p && p[w[1]] === false);
+    });
+    $('aimMeta').hidden = lay.aim && lay.aim.score === false && lay.aim.mode === false;
   }
   function npShow(song, stay) {
     $('npThumb').style.backgroundImage = "url('https://i.ytimg.com/vi/" + song.vid + "/mqdefault.jpg')";
