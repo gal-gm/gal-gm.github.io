@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PHD684PK80X5XYVN+7drPpyPS1TSyb+pSzC6l+u2BxI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://galgm-leaderboards.gal-m1521.workers.dev; media-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>TOP CHAT | GalGM</title>
+<meta name="description" content="הצופים הכי פעילים בצ'אט בלייבים של GalGM.">
+<meta name="theme-color" content="#060607">
+<script>
+/* ערכת הצבע שנבחרה בדף הבית – נקבעת לפני הציור הראשון */
+(function () {
+  var t = 'purple';
+  try { var s = localStorage.getItem('gmTheme2'); if (/^(purple|pink|red|orange|yellow|lime|blue)$/.test(s)) t = s; } catch (e) {}
+  document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
+<link rel="icon" type="image/png" sizes="64x64" href="data:image/png;base64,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">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&family=Unbounded:wght@200..900&display=swap">
+<link rel="stylesheet" href="requests.css?v=8">
+</head>
+<body>
+
+<header class="rq-bar">
+  <a class="rq-brand" href="index.html" aria-label="GalGM – חזרה לדף הבית">
+    <svg viewBox="0 0 126 64" aria-hidden="true"><path d="M9 0H73L93 30L113 0H126V55L117 64H113V24L93 54L73 24V64H60V13H13V51H39V40H26V27H52V64H0V9Z"/></svg>
+  </a>
+  <div class="rq-bar-side">
+    <a class="chip" href="zone.html">LIVE ZONE</a>
+  </div>
+</header>
+
+<main class="rq-wrap zone">
+  <div class="zone-head">
+    <div class="zone-idx">LIVE ZONE · CHAT</div>
+    <h1 class="zone-title">Top <span class="o">Chat</span></h1>
+    <div class="zone-row">
+      <p class="zone-sub">מי כתב הכי הרבה בצ'אט בזמן הלייבים. נספרות רק הודעות בזמן שהלייב פועל, והודעה אחת כל 2 שניות.</p>
+    </div>
+  </div>
+
+
+  <div class="ct-tabs" role="tablist" aria-label="תקופה">
+    <button class="ct-tab is-on" type="button" role="tab" aria-selected="true" data-range="week">השבוע</button>
+    <button class="ct-tab" type="button" role="tab" aria-selected="false" data-range="month">החודש</button>
+    <button class="ct-tab" type="button" role="tab" aria-selected="false" data-range="all">כל הזמנים</button>
+  </div>
+  <p class="ct-sum" id="sum" aria-live="polite"></p>
+  <div class="ct-podium" id="podium"></div>
+  <ol class="ct-list" id="list"></ol>
+  <p class="vnote" id="note" hidden></p>
+</main>
+
+<script src="chat.js?v=1"></script>
+</body>
+</html>
