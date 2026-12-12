@@ -351,6 +351,13 @@
   });
   // שיא ששמור בדפדפן ועוד לא נשלח לטופ (למשל כי השרת עוד לא היה זמין כשהוא נעשה) נשלח כאן.
   // אם לא נשמר מספר הפגיעות של אותו סיבוב, נשלח המספר הקטן ביותר שמתאים לניקוד.
+  // השם שבשרת: אם GalGM שינה את השם (למשל שם פוגעני), גם המסך של השחקן מתעדכן
+  function useServerName(j) {
+    if (!j || !j.name || player.kick || j.name === player.name) return;
+    player.name = j.name; if (j.changedAt) player.changedAt = j.changedAt; player.verified = true;
+    savePlayer(); paintPlayer();
+  }
+  function checkName() { api('/me', { id: player.id }).then(function (j) { if (j && j.ok) useServerName(j); }); }
   function syncBests() {
     if (!player.name) return;
     ['fps', 'mouse', 'touch'].forEach(function (k) {
@@ -359,6 +366,7 @@
       var h = parseInt(store('gmAimBestHits_' + k), 10) || Math.ceil(best / 250);
       api('/score', { id: player.id, input: k, score: best, hits: h, misses: 0, combo: 0 }).then(function (j) {
         if (!j || !j.ok) return;
+        useServerName(j);
         store('gmAimSent_' + k, String(best));
         if (k === topInput) renderTop(j.top);
       });
@@ -830,6 +838,7 @@
       var sent = kind(), sentScore = score;
       api('/score', { id: player.id, input: sent, score: score, hits: hits, misses: misses, combo: bestCombo }).then(function (j) {
         if (j && j.ok) {
+          useServerName(j);
           store('gmAimSent_' + sent, String(Math.max(sentScore, parseInt(store('gmAimSent_' + sent), 10) || 0)));
           topInput = sent; paintTabs(); renderTop(j.top);
         } else syncBests();   // השרת לא קיבל (או לא זמין): ננסה שוב בכניסה הבאה
@@ -899,7 +908,7 @@
       }
     });
   }
-  else if (player.name) syncBests();
+  else if (player.name) { syncBests(); checkName(); }
   loadTop();
   // רענון אוטומטי של הטופ פעם בדקה (לא באמצע סיבוב, ורק כשהלשונית פתוחה והשרת זמין)
   setInterval(function () { if (!document.hidden && serverOk && state !== 'play' && state !== 'count') loadTop(); }, 60000);
