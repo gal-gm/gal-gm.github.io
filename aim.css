@@ -174,7 +174,7 @@ button { font: inherit; }
 .aim-top-list li { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.04); }
 .aim-top-list li.is-me { background: rgba(var(--acc-rgb), 0.2); box-shadow: inset 0 0 0 1px rgba(var(--acc-rgb), 0.6); }
 .aim-top-list li.is-empty { justify-content: center; direction: rtl; color: var(--mute); }
-.aim-top-list b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: plaintext; }
+.aim-top-list b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: plaintext; text-align: left; }
 .top-rank { font-family: var(--display); font-weight: 700; font-size: 0.8rem; color: var(--mute); }
 .top-score { font-family: var(--display); font-weight: 800; color: var(--acc); font-variant-numeric: tabular-nums; }
 
