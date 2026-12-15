@@ -74,12 +74,12 @@
 
     <!-- הוספת שיר לתור: למעלה, ליד מה שמתנגן -->
     <section class="card">
-      <h2>להוסיף שיר לתור</h2>
+      <h2>דק A · להוסיף שיר</h2>
       <form class="row" id="addForm" novalidate>
         <input class="input is-ltr" id="addUrl" placeholder="https://youtu.be/…" inputmode="url" autocomplete="off" spellcheck="false" aria-label="קישור לשיר ביוטיוב">
-        <button class="btn" type="submit" id="addBtn">הוספה לתור</button>
+        <button class="btn" type="submit" id="addBtn">הוספה לדק A</button>
       </form>
-      <p class="muted small" style="margin:10px 0 0">השיר נכנס לסוף התור בלי אישור. אפשר אחר כך להקפיץ אותו עם "הבא בתור".</p>
+      <p class="muted small" style="margin:10px 0 0">זה השיר הראשי. הוא נכנס לסוף התור בלי אישור, ואפשר להקפיץ אותו עם "הבא בתור". כשאין שיר מתנגן, הוא מתחיל מיד.</p>
     </section>
 
     <!-- שליטה בשיר שמתנגן -->
@@ -118,7 +118,7 @@
     <!-- דק B: שיר שני ביחד עם הראשי -->
     <section class="card">
       <h2>דק B · מאשאפ</h2>
-      <p class="muted small" style="margin-top:-6px">שיר שני שמתנגן ביחד עם השיר הראשי. עם הקרוספיידר מעבירים בין A ל-B או משאירים את שניהם.</p>
+      <p class="muted small" style="margin-top:-6px">שיר שני שמתנגן ביחד עם השיר של דק A. עם הקרוספיידר מעבירים בין A ל-B או משאירים את שניהם.</p>
       <form class="row" id="deckForm" novalidate>
         <input class="input is-ltr" id="deckUrl" placeholder="https://youtu.be/…" inputmode="url" autocomplete="off" spellcheck="false" aria-label="קישור לשיר לדק B">
         <button class="btn" type="submit" id="deckBtn">טעינה לדק B</button>
@@ -127,7 +127,7 @@
       <div class="xf">
         <b>A</b><input type="range" id="xfIn" min="0" max="100" step="1" aria-label="קרוספיידר"><b>B</b>
       </div>
-      <div class="xf-hint muted small"><span>רק השיר הראשי</span><span>שניהם</span><span>רק דק B</span></div>
+      <div class="xf-hint muted small"><span>רק דק A</span><span>שניהם</span><span>רק דק B</span></div>
     </section>
 
 
