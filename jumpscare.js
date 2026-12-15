@@ -62,7 +62,7 @@
     if (play) {
       if (playing === play) { stop(); return; }
       stop(); playing = play; render();
-      audio = new Audio('sfx/jumpscare/' + encodeURIComponent(play) + '.mp3'); audio.volume = 0.5;
+      audio = new Audio('sfx/jumpscare/' + encodeURIComponent(play) + '.mp3?v=2'); audio.volume = 0.5;
       audio.onended = function () { if (playing === play) stop(); };
       audio.play().catch(function () { stop(); note('הדפדפן לא נתן להשמיע. נסו ללחוץ שוב.'); });
     }

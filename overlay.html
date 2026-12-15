@@ -421,7 +421,7 @@
   function jsNext() {
     if (jsBusy || !jsQ.length) return;
     var e = jsQ.shift(); jsBusy = true; L('jumpscare ' + e.sound + ' by ' + e.name);
-    var a = new Audio('sfx/jumpscare/' + encodeURIComponent(e.sound) + '.mp3'); a.volume = jsVol;
+    var a = new Audio('sfx/jumpscare/' + encodeURIComponent(e.sound) + '.mp3?v=2'); a.volume = jsVol;
     var done = function () { a.onended = a.onerror = null; setTimeout(function () { jsBusy = false; jsNext(); }, 1500); };
     a.onended = done; a.onerror = done;
     var p = a.play(); if (p && p.catch) p.catch(function (err) { L('jumpscare play failed: ' + err); done(); });
