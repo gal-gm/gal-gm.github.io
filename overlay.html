@@ -123,7 +123,10 @@
       </div>
     </div>
   </div>
+  <div class="slot" id="slot-wheel"></div>
 </div>
+<script src="wheel.js?v=1"></script>
+<script src="wheel-overlay.js?v=1"></script>
 <script>
 (function () {
   'use strict';
@@ -145,7 +148,7 @@
   var layout = null, demo = false, nowSong = null, firstStatus = true, npTimer = 0;
   function place(lay) {
     layout = lay;
-    ['now', 'tts', 'aim'].forEach(function (k) {
+    ['now', 'tts', 'aim', 'wheel'].forEach(function (k) {
       var p = lay[k], el = $('slot-' + k); if (!p || !el) return;
       el.hidden = !p.on;
       el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
@@ -172,6 +175,7 @@
       if (!s || !s.ok) return;
       if (s.layout) place(s.layout);
       if (s.js) jsHandle(s.js);
+      if (window.GMWheelOverlay) window.GMWheelOverlay.handle(s.wheel || null, s.layout);   // גלגל מזל של המודים
       var d = s.demo > 0;
       if (d !== demo) { demo = d; showDemo(d); }
       if (demo) return;
@@ -197,11 +201,13 @@
       $('npBar').style.width = '40%';
       if (!ttsCur) ttsShow({ name: 'viewer_name', voice: 'דוד', text: 'ככה תיראה הודעת TTS בסטרים' });
       aimFill({ rank: 1, name: 'player_one', passed: 'GalGM', score: 27310, input: 'mouse' }); $('aim').classList.add('on'); flash($('aim'));
+      if (window.GMWheelOverlay) window.GMWheelOverlay.demo(true);
     } else {
       npHide(); nowSong = null; firstStatus = false;
       if (!ttsCur) ttsHide();
       if (!aimBusy) $('aim').classList.remove('on');
       setTimeout(aimNext, 800);
+      if (window.GMWheelOverlay) window.GMWheelOverlay.demo(false);
     }
   }
 

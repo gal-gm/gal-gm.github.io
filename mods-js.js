@@ -1,6 +1,6 @@
 /* ============================================================
-   Jumpscare בדף המודים: עוצמה, בדיקה ב-OBS, מי קנה לאחרונה.
-   GalGM (בעלים) גם יוצר את הפריט בחנות של קיק, קובע מחיר ומשהה מכירה.
+   Jumpscare בדף המודים: עוצמה ומי קנה לאחרונה.
+   GalGM (בעלים) גם בודק ב-OBS, יוצר את הפריט בחנות של קיק, קובע מחיר ומשהה מכירה.
    ============================================================ */
 (function () {
   'use strict';
@@ -32,7 +32,7 @@
         (rw.paused ? '<span class="tag is-no">מושהה</span>' : '<span class="tag is-good">נמכר עכשיו</span>') + '</div>';
     }
     h += '<div class="switches" style="margin-top:12px"><label class="vol">עוצמה <input type="range" id="jsVol" min="0" max="100" step="1" value="' + st.vol + '"><output id="jsVolOut">' + st.vol + '</output></label></div>';
-    h += '<p class="muted small" style="margin:14px 0 6px">בדיקה בסטרים (בלי קנייה):</p><div class="switches">' +
+    if (st.owner) h += '<p class="muted small" style="margin:14px 0 6px">בדיקה בסטרים (בלי קנייה, רק לך):</p><div class="switches">' +
       '<button class="btn is-ghost is-sm" type="button" data-test="random">אקראי</button>' +
       st.sounds.map(function (s) { return '<button class="btn is-ghost is-sm" type="button" data-test="' + esc(s.id) + '">' + esc(s.label) + '</button>'; }).join('') + '</div>';
     h += '<p class="muted small" style="margin:14px 0 6px">קנו לאחרונה:</p>' + (st.recent.length ? '<ul class="js-list">' + st.recent.map(function (r) {

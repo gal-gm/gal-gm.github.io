@@ -392,3 +392,38 @@ a.zt:hover .zt-icon { transform: scale(1.16) rotate(-9deg); }
   .ct-rank { font-size: 4.6rem; bottom: -12px; }
 }
 @media (prefers-reduced-motion: reduce) { .ct-p, .ct-row { animation: none; } }
+
+/* ───── גלגל מזל (דף המודים) ───── */
+.wh-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 22px; align-items: start; }
+@media (max-width: 860px) { .wh-grid { grid-template-columns: 1fr; } }
+.wh-stage { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px; border-radius: 22px;
+  background: radial-gradient(circle at 50% 42%, rgba(var(--acc-rgb), 0.16), transparent 65%), rgba(0, 0, 0, 0.25); border: 1px solid var(--line); }
+.wh-cv { width: 100%; max-width: 380px; aspect-ratio: 1; display: block; }
+.wh-cur { min-height: 46px; display: flex; align-items: center; justify-content: center; width: 100%; }
+.wh-pill { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; padding: 8px 20px; border-radius: 999px; background: rgba(0, 0, 0, 0.45); border: 1px solid var(--line);
+  font-weight: 800; font-size: 1.1rem; unicode-bidi: plaintext; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wh-pill.is-win { background: linear-gradient(135deg, #ffe27a, #f59e0b); color: #1a1000; border-color: transparent; box-shadow: 0 0 40px rgba(255, 190, 40, 0.4); font-size: 1.25rem; animation: whWin 0.6s cubic-bezier(.2, 1.4, .3, 1); }
+.wh-pill small { font: 900 0.7rem 'Unbounded', sans-serif; letter-spacing: 0.12em; opacity: 0.75; }
+@keyframes whWin { from { opacity: 0; transform: scale(0.6); } }
+.wh-top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.wh-spin { gap: 10px; font-size: 1.15rem; padding-inline: 40px; }
+.wh-spin svg { width: 22px; height: 22px; fill: currentColor; }
+.wh-after { margin-top: 12px; padding: 10px 14px; border-radius: 16px; background: rgba(255, 210, 63, 0.1); border: 1px solid rgba(255, 210, 63, 0.35); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.wh-after[hidden] { display: none; }
+.wh-after b { unicode-bidi: plaintext; }
+.wh-box { margin-top: 16px; padding: 16px; border-radius: 18px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.025); }
+.wh-box .row .input { flex: 1 1 220px; }
+.wh-box .btn svg { width: 18px; height: 18px; fill: currentColor; }
+.wh-live { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-weight: 700; }
+.wh-word { display: inline-block; padding: 4px 14px; border-radius: 12px; background: #fff; color: #14092b; font-weight: 900; direction: ltr; unicode-bidi: isolate; }
+.wh-ta { height: auto; min-height: 84px; padding: 12px 16px; resize: vertical; line-height: 1.5; font-family: inherit; }
+.wh-listhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 16px 0 10px; }
+.wh-listhead .count { min-width: 24px; height: 24px; padding: 0 8px; border-radius: 999px; display: inline-grid; place-items: center; background: rgba(var(--acc-rgb), 0.18); color: var(--acc); font-size: 0.8rem; }
+.wh-chips { display: flex; flex-wrap: wrap; gap: 8px; max-height: 260px; overflow: auto; }
+.wh-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 6px 5px 12px; border-radius: 999px; background: rgba(var(--acc-rgb), 0.14); border: 1px solid rgba(var(--acc-rgb), 0.3); font-weight: 700; font-size: 0.92rem; max-width: 100%; }
+.wh-chip span { unicode-bidi: plaintext; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wh-chip > svg { width: 14px; height: 14px; fill: var(--acc); flex: none; }
+.wh-chip.is-chat { background: rgba(255, 255, 255, 0.06); border-color: var(--line); }
+.wh-chip button { width: 24px; height: 24px; border-radius: 50%; border: 0; display: grid; place-items: center; background: rgba(0, 0, 0, 0.3); color: var(--ink); cursor: pointer; flex: none; transition: background-color 0.2s ease; }
+.wh-chip button:hover { background: #dc2626; }
+.wh-chip button svg { width: 12px; height: 12px; fill: currentColor; }

@@ -1,6 +1,7 @@
 /* ============================================================
    דף המודים (mods.html): אישור/ביטול של בקשות שירים, עצירת שיר, השהיית התור ועוצמה.
    GalGM (owner) רואה גם: ניהול מודים, שיר ישיר, חיבור הנגן ב-OBS והגדרות.
+   סופר מוד (GalGM נותן) רואה את כל זה גם, חוץ מהרשימה של הסופר מודים.
    כניסה עם קיק (auth.js). השרת בודק בכל בקשה שהחשבון ברשימת המודים, אז אי אפשר "לפתוח" את הלוח מהדפדפן.
    ============================================================ */
 (function () {
@@ -122,7 +123,7 @@
 
   function render(s) {
     state = s; clockSkew = s.now - Date.now();
-    $('#meName').textContent = s.me.name; $('#meRole').textContent = s.me.role === 'owner' ? 'מנהל' : 'מוד';
+    $('#meName').textContent = s.me.name; $('#meRole').textContent = s.me.super ? 'סופר מוד' : s.me.role === 'owner' ? 'מנהל' : 'מוד';
     if (s.me.pic && /^https:\/\//.test(s.me.pic)) $('#meName').title = s.me.name;
     $('#playerDot').classList.toggle('is-on', s.player);
     $('#playerText').textContent = s.player ? 'הנגן ב-OBS מחובר' : (s.player_set ? 'הנגן ב-OBS כבוי (OBS סגור?)' : 'הנגן ב-OBS עוד לא חובר');
@@ -184,12 +185,20 @@
     $('#ownerArea').hidden = !owner;
     if (owner) renderStore(s);
     if (owner) {
-      setHtml($('#staffList'), '<div class="staff-row"><div class="grow"><b class="ltr">' + esc(s.me.name) + '</b> <span class="tag is-play">מנהל</span><div class="muted small">בעל הערוץ</div></div></div>' +
-        (s.mods || []).map(function (m) {
+      var real = !s.me.super, regular = (s.mods || []).filter(function (m) { return !m.super; }), supers = (s.mods || []).filter(function (m) { return m.super; });
+      $('#superCard').hidden = !real;            // סופר מודים: רק GalGM עצמו
+      if (real) setHtml($('#superList'), supers.length ? supers.map(function (m) {
+        return '<div class="staff-row"><div class="grow"><b class="ltr">' + esc(m.name) + '</b> <span class="tag is-play">סופר מוד</span>' +
+          '<div class="muted small">' + (m.last_seen ? 'נכנס ' + ago(m.last_seen) : 'עוד לא נכנס') + '</div></div>' +
+          btn('is-bad', 'super-remove', esc(m.name), 'הורדה למוד רגיל', 'בטוח?') + '</div>';
+      }).join('') : '<p class="empty">עוד אין סופר מודים.</p>');
+      setHtml($('#staffList'), '<div class="staff-row"><div class="grow"><b class="ltr">GalGM</b> <span class="tag is-play">מנהל</span><div class="muted small">בעל הערוץ</div></div></div>' +
+        (real ? '' : supers.map(function (m) { return '<div class="staff-row"><div class="grow"><b class="ltr">' + esc(m.name) + '</b> <span class="tag is-play">סופר מוד</span></div></div>'; }).join('')) +
+        regular.map(function (m) {
           return '<div class="staff-row"><div class="grow"><b class="ltr">' + esc(m.name) + '</b> <span class="tag">מוד</span>' +
             '<div class="muted small">' + (m.last_seen ? 'נכנס ' + ago(m.last_seen) : 'עוד לא נכנס') + '</div></div>' +
             btn('is-bad', 'mod-remove', esc(m.name), 'הסרה', 'בטוח?') + '</div>';
-        }).join('') + ((s.mods || []).length ? '' : '<p class="empty">עוד אין מודים.</p>'));
+        }).join('') + (regular.length ? '' : '<p class="empty">עוד אין מודים.</p>'));
       if (document.activeElement !== $('#maxIn')) $('#maxIn').value = Math.round(s.max_sec / 60);
     }
   }
@@ -204,7 +213,7 @@
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]'); if (!b) return;
     var a = b.getAttribute('data-act'), id = b.getAttribute('data-id'), k = a + ':' + id;
-    var twoStep = { stop: 1, remove: 1, reject: 1, 'mod-remove': 1, 'redeem-reject': 1, 'store-off': 1 };
+    var twoStep = { stop: 1, remove: 1, reject: 1, 'mod-remove': 1, 'super-remove': 1, 'redeem-reject': 1, 'store-off': 1 };
     if (a === 'reject-back') { delete confirming['reject:' + id]; render(state); return; }
     if (twoStep[a] && !sure(k)) { confirming[k] = Date.now(); render(state); setTimeout(function () { if (state) render(state); }, 6100); return; }
     delete confirming[k];
@@ -214,6 +223,7 @@
     else if (a === 'stop') act('/staff/stop', { id: +id }, 'השיר נעצר');
     else if (a === 'remove') act('/staff/remove', { id: +id }, 'הוצא מהתור');
     else if (a === 'mod-remove') act('/owner/mods', { op: 'remove', name: id }, 'המוד הוסר');
+    else if (a === 'super-remove') act('/owner/mods', { op: 'super-remove', name: id }, 'עכשיו הוא מוד רגיל');
     else if (a === 'redeem-reject') act('/staff/redeem-reject', { id: id }, 'נדחה בקיק. הנקודות חזרו לצופה');
     else if (a === 'store-off') act('/owner/store/disconnect', {}, 'החנות נותקה');
   });
@@ -242,6 +252,15 @@
       if (!j.ok) { fail(j); return; }
       $('#modName').value = '';
       toast(j.name + ' נוסף. שלחו לו את הקישור לדף הזה, והוא יתחבר עם קיק.');
+      refresh();
+    });
+  });
+  $('#addSuperForm').addEventListener('submit', function (e) {
+    e.preventDefault(); var n = $('#superName').value.trim(); if (!n) return;
+    staff('/owner/mods', { op: 'super-add', name: n }).then(function (j) {
+      if (!j.ok) { toast(j.error === 'exists' ? 'הוא כבר סופר מוד.' : (ERR[j.error] || 'משהו השתבש. נסו שוב.')); return; }
+      $('#superName').value = '';
+      toast(j.name + ' עכשיו סופר מוד. הוא נכנס לדף הזה עם קיק.');
       refresh();
     });
   });

@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&family=Unbounded:wght@200..900&display=swap">
-<link rel="stylesheet" href="requests.css?v=9">
+<link rel="stylesheet" href="requests.css?v=11">
 </head>
 <body>
 
@@ -117,6 +117,11 @@
       <div id="jsBody"><p class="empty">טוען…</p></div>
     </details>
 
+    <!-- גלגל מזל: המודים מכניסים אפשרויות, או שהצופים נכנסים מהצ'אט עם מילה. מסתובב גם בסטרים (overlay.html) -->
+    <details class="card" id="whCard" style="margin-top:16px">
+      <summary>גלגל מזל</summary>
+      <div id="whBody"><p class="empty">טוען…</p></div>
+    </details>
     <!-- מיקום על המסך: גוררים כל דבר למקום שלו בשכבה של OBS (overlay.html) -->
     <details class="card" id="layCard" style="margin-top:16px">
       <summary>מיקום על המסך</summary>
@@ -133,6 +138,16 @@
         <form class="row" id="addModForm" style="margin-top:12px" novalidate>
           <input class="input is-ltr" id="modName" placeholder="שם המשתמש בקיק" maxlength="26" autocomplete="off" spellcheck="false" autocapitalize="off">
           <button class="btn" type="submit">הוספת מוד</button>
+        </form>
+      </details>
+      <!-- סופר מודים: רק GalGM רואה ומנהל -->
+      <details class="card" id="superCard" open hidden>
+        <summary>סופר מודים</summary>
+        <p class="muted small" style="margin-top:0">סופר מוד יכול לעשות בדף הזה כל מה שאתה יכול (כולל לנהל מודים רגילים). רק אתה רואה את הרשימה הזאת ומוסיף או מוריד ממנה. מורידים = הוא נשאר מוד רגיל.</p>
+        <div id="superList"></div>
+        <form class="row" id="addSuperForm" style="margin-top:12px" novalidate>
+          <input class="input is-ltr" id="superName" placeholder="שם המשתמש בקיק" maxlength="26" autocomplete="off" spellcheck="false" autocapitalize="off">
+          <button class="btn" type="submit">הוספת סופר מוד</button>
         </form>
       </details>
       <details class="card" id="storeCard" open>
@@ -172,9 +187,11 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="auth.js?v=2"></script>
-<script src="mods.js?v=4"></script>
+<script src="mods.js?v=5"></script>
 <script src="mods-tts.js?v=2"></script>
-<script src="mods-layout.js?v=2"></script>
-<script src="mods-js.js?v=1"></script>
+<script src="mods-layout.js?v=4"></script>
+<script src="mods-js.js?v=2"></script>
+<script src="wheel.js?v=1"></script>
+<script src="mods-wheel.js?v=1"></script>
 </body>
 </html>
