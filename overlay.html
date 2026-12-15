@@ -21,7 +21,7 @@
   #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
   .slot { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); }
   .slot[hidden], [data-part].part-off { display: none !important; }
-  #yt, #yt iframe { position: absolute; left: 0; top: 0; width: 320px; height: 180px; opacity: 0; pointer-events: none; }   /* שומעים, לא רואים */
+  #yt, #yt iframe, #yt2, #yt2 iframe { position: absolute; left: 0; top: 0; width: 320px; height: 180px; opacity: 0; pointer-events: none; }   /* שומעים, לא רואים */
 
   /* משותף: ברק שעובר פעם אחת */
   .shine::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -50%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.13), transparent); transform: skewX(-18deg); }
@@ -92,6 +92,7 @@
 </head>
 <body>
 <div id="yt"></div>
+<div id="yt2"></div>
 <div id="stage">
   <div class="slot" id="slot-now">
     <div class="np shine" id="np">
@@ -230,7 +231,7 @@
   function songPoll() {
     clearTimeout(pollTimer);
     if (inflight) { again = true; return; }
-    var body = { key: KEY, ev: 'poll', id: cur ? cur.id : 0, fresh: fresh };
+    var body = { key: KEY, ev: 'poll', id: cur ? cur.id : 0, fresh: fresh, djn: djn };
     if (cur && started && P && P.getCurrentTime) {
       body.pos = P.getCurrentTime(); body.dur = P.getDuration();
       if (Date.now() - lastPosSent > 10000) { body.ev = 'pos'; lastPosSent = Date.now(); }
@@ -250,7 +251,8 @@
   }
   function songHandle(j) {
     if (j.max_sec) maxSec = j.max_sec;
-    if (typeof j.vol === 'number' && j.vol !== vol) { vol = j.vol; if (P && ready && !fading) P.setVolume(vol); }
+    if (typeof j.vol === 'number' && j.vol !== vol) { vol = j.vol; applyVols(); }
+    djHandle(j.dj);
     var n = j.now;
     if (n && doneIds[n.id]) n = null;
     if (n && (!cur || cur.id !== n.id)) songPlay(n);
@@ -276,12 +278,12 @@
   function songLoad() {
     var at = cur.resume && cur.resume > cur.start ? cur.resume : cur.start;
     clearInterval(fading); fading = 0;
-    P.loadVideoById({ videoId: cur.vid, startSeconds: at || 0 }); P.unMute(); P.setVolume(vol);
+    P.loadVideoById({ videoId: cur.vid, startSeconds: at || 0 }); P.unMute(); P.setVolume(volA());
   }
   function onState(e) {
     if (!cur) return;
     if (e.data === YT.PlayerState.PLAYING && !started && P.getDuration() > 0) {
-      started = true; lastPosSent = Date.now();
+      started = true; lastPosSent = Date.now(); applyRate();
       pendingEv = pendingEv || { ev: 'start', id: cur.id, pos: P.getCurrentTime() };
       songPoll();
     } else if (e.data === YT.PlayerState.ENDED) songFinish('ended', '');
@@ -292,7 +294,7 @@
     pendingEv = { ev: ev, id: id, pos: P && P.getCurrentTime ? P.getCurrentTime() : 0, why: ev === 'ended' ? x : undefined, err: ev === 'error' ? x : undefined };
     cur = null; started = false; stopVideo(); songPoll();
   }
-  function stopVideo() { try { P.stopVideo(); } catch (e) {} if (P && P.setVolume) P.setVolume(vol); }
+  function stopVideo() { try { P.stopVideo(); } catch (e) {} if (P && P.setVolume) P.setVolume(volA()); }
   function fadeOut(ms, done) {
     if (!P || !ready || !P.getVolume) { done(); return; }
     clearInterval(fading);
@@ -306,6 +308,63 @@
     if (!cur || !started || fading || !P || !P.getCurrentTime) return;
     if (P.getCurrentTime() - (cur.start || 0) >= maxSec) { var c = cur; fadeOut(2500, function () { if (cur === c) songFinish('ended', 'max'); }); }
   }, 500);
+
+  // ═════ DJ (מדף ה-DJ): פלטה, קפיצה בשיר, מהירות, מעבר רך, ודק B שמתנגן ביחד עם הראשי (מאשאפ) ═════
+  var djn = -1, P2 = null, ready2 = false, bCur = null, bWant = null, djRate = 1, djRateId = 0, xf = 0, fxv = 0.8;
+  function gainA() { return xf <= 50 ? 1 : (100 - xf) / 50; }          // קרוספיידר: 0 = רק A, 50 = שניהם מלא, 100 = רק B
+  function gainB() { return xf >= 50 ? 1 : xf / 50; }
+  function volA() { return Math.round(vol * gainA()); }
+  function applyVols() {
+    if (P && ready && !fading && P.setVolume) P.setVolume(volA());
+    if (P2 && ready2 && P2.setVolume) P2.setVolume(Math.round(vol * gainB()));
+  }
+  function applyRate() {
+    if (!P || !ready || !P.setPlaybackRate || !cur || !started) return;
+    var want = cur.id === djRateId ? djRate : 1;
+    if (P.getPlaybackRate && P.getPlaybackRate() !== want) { P.setPlaybackRate(want); L('speed ' + want); }
+  }
+  function djHandle(d) {
+    if (!d) return;
+    xf = d.xf || 0; fxv = (d.fxv == null ? 80 : d.fxv) / 100;
+    djRate = d.rate || 1; djRateId = d.rate_id || 0;
+    if (!(djn >= 0)) djn = d.seq || 0;                              // תשובה ראשונה: לא מבצעים פקודות ישנות
+    else (d.cmds || []).forEach(function (c) { if (c.n > djn) { djn = c.n; djDo(c); } });
+    deckB(d.b || null);
+    applyRate(); applyVols();
+  }
+  function djDo(c) {
+    L('dj ' + c.t + ' ' + (c.id || (c.to != null ? c.to : c.by) || ''));
+    if (c.t === 'fx') {
+      var a = new Audio('sfx/dj/' + encodeURIComponent(c.id) + '.mp3?v=1'); a.volume = fxv;
+      var p = a.play(); if (p && p.catch) p.catch(function (e) { L('fx failed: ' + e); });
+    } else if (c.t === 'seek' && cur && cur.id === c.song && started && P && P.seekTo) {
+      P.seekTo(Math.max(0, c.to != null ? c.to : P.getCurrentTime() + (c.by || 0)), true);
+    } else if (c.t === 'fade' && cur && cur.id === c.song && started && !fading) {
+      var s = cur; fadeOut(c.ms || 4000, function () { if (cur === s) songFinish('ended', 'dj'); });
+    } else if (c.t === 'bseek' && P2 && ready2 && bCur && P2.seekTo) {
+      P2.seekTo(Math.max(0, P2.getCurrentTime() + (c.by || 0)), true);
+    }
+  }
+  function makeP2() {
+    if (P2 || !window.YT || !YT.Player) return;
+    P2 = new YT.Player('yt2', { width: 320, height: 180, playerVars: { autoplay: 1, controls: 0, disablekb: 1, playsinline: 1, rel: 0 },
+      events: {
+        onReady: function () { ready2 = true; if (bWant) { var w = bWant; bWant = null; deckB(w); } applyVols(); },
+        onError: function (e) { L('deck B YouTube error ' + e.data); },
+      } });
+  }
+  function deckB(b) {
+    if (!b) { bWant = null; if (bCur) { L('deck B cleared'); bCur = null; try { P2.stopVideo(); } catch (e) {} } return; }
+    if (!ready2) { bWant = b; makeP2(); return; }
+    if (!bCur || bCur.n !== b.n) {
+      bCur = { n: b.n, on: b.on }; L('deck B ' + b.vid);
+      P2.loadVideoById({ videoId: b.vid, startSeconds: b.start || 0 }); P2.unMute(); P2.setVolume(Math.round(vol * gainB()));
+      if (!b.on) setTimeout(function () { try { P2.pauseVideo(); } catch (e) {} }, 600);
+    } else if (b.on !== bCur.on) {
+      bCur.on = b.on;
+      if (b.on) P2.playVideo(); else P2.pauseVideo();
+    }
+  }
 
   // ═════ TTS (כמו tts.html) ═════
   var ttsCur = null, ttsAudio = null, ttsVol = 0.8, ttsTimer = 0, ttsBusy = false;

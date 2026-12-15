@@ -25,6 +25,7 @@
         '<a role="menuitem" href="zone.html">LIVE ZONE</a>' +
         '<a role="menuitem" href="songs.html">לבחור שיר</a>' +
         (staff ? '<a role="menuitem" href="mods.html">דף המודים</a>' : '') +
+        (u.dj && !staff ? '<a role="menuitem" href="dj.html">שליטה בשירים</a>' : '') +
         '<a role="menuitem" href="aim.html">GALGAIM</a>' +
         '<button role="menuitem" type="button" id="acctOut">יציאה</button>' +
       '</div>';
