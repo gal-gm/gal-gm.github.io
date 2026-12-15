@@ -72,8 +72,9 @@
       h += '<h3 class="sub-h">חיבור הצ\'אט של קיק</h3>';
       h += s.chat ? '<p class="small" style="margin:0"><span class="tag is-ok">מחובר</span> <span class="muted">קיק שולח לכאן את ההודעות מהצ\'אט.</span></p>'
         : '<p class="muted small" style="margin-top:0">פעם אחת: קיק צריך לשלוח לשרת את ההודעות מהצ\'אט. אם יבקש, מחברים קודם מחדש את החנות (בשביל הרשאה לצ\'אט).</p>';
+      if (s.chat && !s.chat_rd) h += '<p class="msg is-info">חדש: לחיצה על "חיבור מחדש" (פעם אחת) וקיק יודיע מיד על כל קנייה, כך שה-Jumpscare יקפוץ תוך שנייה-שתיים.</p>';
       if (s.chat_err) h += '<p class="small"><span class="tag is-no">שגיאה מקיק</span> <span class="muted">' + esc(s.chat_err) + '</span></p>';
-      h += '<button class="btn' + (s.chat ? ' is-ghost is-sm' : '') + '" type="button" data-tts="chat">' + (s.chat ? 'חיבור מחדש' : 'חיבור הצ\'אט ל-TTS') + '</button>';
+      h += '<button class="btn' + (s.chat && s.chat_rd ? ' is-ghost is-sm' : '') + '" type="button" data-tts="chat">' + (s.chat ? 'חיבור מחדש' : 'חיבור הצ\'אט ל-TTS') + '</button>';
     }
     var box = $('#ttsBody');
     var keep = document.activeElement && box.contains(document.activeElement) && /^(INPUT|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.type !== 'checkbox' && document.activeElement.type !== 'range';
