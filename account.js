@@ -25,7 +25,7 @@
         '<a role="menuitem" href="zone.html">LIVE ZONE</a>' +
         '<a role="menuitem" href="songs.html">לבחור שיר</a>' +
         (staff ? '<a role="menuitem" href="mods.html">דף המודים</a>' : '') +
-        (u.dj && !staff ? '<a role="menuitem" href="dj.html">שליטה בשירים</a>' : '') +
+        (u.dj || (u.role === 'owner' && !u.super) ? '<a role="menuitem" href="dj.html" style="color:#b98cff;font-weight:800;letter-spacing:.04em">DJ PANEL</a>' : '') +   // רק BenM570 ו-GalGM
         '<a role="menuitem" href="aim.html">GALGAIM</a>' +
         '<button role="menuitem" type="button" id="acctOut">יציאה</button>' +
       '</div>';

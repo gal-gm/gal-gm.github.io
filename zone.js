@@ -20,7 +20,8 @@
     var role = u.role === 'owner' ? 'OWNER' : u.role === 'mod' ? 'MOD' : 'VIEWER';
     who.innerHTML = '<span class="za-me"><span><span class="za-name">' + esc(u.name) + '</span><span class="za-role">' + role + '</span></span>' +
       '<span class="za-pic"' + pic + '>' + (pic ? '' : esc(u.name.charAt(0).toUpperCase())) + '</span></span>' +
-      ((u.role === 'owner' || u.role === 'mod') ? '<a class="za-link" href="mods.html">דף המודים</a>' : u.dj ? '<a class="za-link" href="dj.html">שליטה בשירים</a>' : '') +
+      ((u.role === 'owner' || u.role === 'mod') ? '<a class="za-link" href="mods.html">דף המודים</a>' : '') +
+      (u.dj || (u.role === 'owner' && !u.super) ? '<a class="za-link" href="dj.html">DJ PANEL</a>' : '') +   // רק BenM570 ו-GalGM
       '<button class="za-link" type="button" id="logoutBtn">יציאה</button>';
   }
   $('#loginBtn').addEventListener('click', function () { this.disabled = true; this.lastChild.textContent = 'עובר לקיק…'; GMAuth.login(); });
