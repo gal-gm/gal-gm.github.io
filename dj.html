@@ -72,6 +72,16 @@
 
     <section class="card is-accent" id="nowCard"></section>
 
+    <!-- הוספת שיר לתור: למעלה, ליד מה שמתנגן -->
+    <section class="card">
+      <h2>להוסיף שיר לתור</h2>
+      <form class="row" id="addForm" novalidate>
+        <input class="input is-ltr" id="addUrl" placeholder="https://youtu.be/…" inputmode="url" autocomplete="off" spellcheck="false" aria-label="קישור לשיר ביוטיוב">
+        <button class="btn" type="submit" id="addBtn">הוספה לתור</button>
+      </form>
+      <p class="muted small" style="margin:10px 0 0">השיר נכנס לסוף התור בלי אישור. אפשר אחר כך להקפיץ אותו עם "הבא בתור".</p>
+    </section>
+
     <!-- שליטה בשיר שמתנגן -->
     <section class="card" id="ctlCard">
       <h2>שליטה בשיר</h2>
@@ -120,14 +130,6 @@
       <div class="xf-hint muted small"><span>רק השיר הראשי</span><span>שניהם</span><span>רק דק B</span></div>
     </section>
 
-    <section class="card">
-      <h2>להוסיף שיר לתור</h2>
-      <form class="row" id="addForm" novalidate>
-        <input class="input is-ltr" id="addUrl" placeholder="https://youtu.be/…" inputmode="url" autocomplete="off" spellcheck="false" aria-label="קישור לשיר ביוטיוב">
-        <button class="btn" type="submit" id="addBtn">הוספה לתור</button>
-      </form>
-      <p class="muted small" style="margin:10px 0 0">השיר נכנס לסוף התור בלי אישור. אפשר אחר כך להקפיץ אותו עם "הבא בתור".</p>
-    </section>
 
     <div class="grid-2">
       <section class="card">
