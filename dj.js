@@ -98,13 +98,15 @@
 
     var p = s.playing, now = $('#nowCard');
     if (p) {
-      var el = Math.max(0, (s.now - p.started) / 1000), total = Math.min(p.dur ? p.dur - (p.start || 0) : s.max_sec, s.max_sec);
-      setHtml(now, '<div class="now">' + thumbLink(p) + '<div><div class="now-label"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>מתנגן עכשיו</div>' +
+      var pz = (s.dj && s.dj.pz) || {}, mine = pz.id === p.id, paused = mine && pz.at > 0;   // זמן שהשיר היה עצור לא נספר
+      var el = Math.max(0, ((paused ? pz.at : s.now) - p.started - (mine ? pz.ms : 0)) / 1000), total = Math.min(p.dur ? p.dur - (p.start || 0) : s.max_sec, s.max_sec);
+      setHtml(now, '<div class="now">' + thumbLink(p) + '<div><div class="now-label">' + (paused ? '<span class="tag">עצור</span> השיר עצור' : '<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>מתנגן עכשיו') + '</div>' +
         '<div class="song-title" style="font-size:1.2rem;margin-top:6px">' + esc(p.title || 'שיר מיוטיוב') + '</div>' +
         '<div class="song-meta">ביקש: <b class="ltr">' + esc(p.name) + '</b></div>' +
         '<div class="bar"><i id="nowBar"></i></div>' +
         '<div class="row" style="justify-content:space-between;margin-top:10px"><span class="muted small" id="nowTime" dir="ltr"></span>' +
-        (full ? btn('is-bad', 'skip', p.id, 'דילוג לשיר הבא', 'בטוח? לחצו שוב') : '') + '</div></div></div>');
+        (full ? '<span class="row" style="gap:8px">' + btn(paused ? 'is-good' : 'is-ghost', 'pause', paused ? 0 : 1, paused ? 'המשך' : 'עצירה') +
+          btn('is-bad', 'skip', p.id, 'דילוג לשיר הבא', 'בטוח? לחצו שוב') + '</span>' : '') + '</div></div></div>');
       $('#nowBar').style.width = (total ? Math.min(100, el / total * 100) : 0).toFixed(1) + '%';
       $('#nowTime').textContent = mmss(Math.min(el, total || el)) + (total ? ' / ' + mmss(total) : '');
     } else {
@@ -206,6 +208,7 @@
     }
     delete confirming[k];
     if (a === 'fade') { b.textContent = 'מעבר רך לשיר הבא'; act('/fade', { ms: 4000 }, 'השיר יורד בהדרגה…'); return; }
+    if (a === 'pause') { act('/pause', { on: !!id }, id ? 'השיר נעצר' : 'השיר ממשיך'); return; }
     if (a === 'deck-on') { act('/deck', { on: !!id }, id ? 'דק B מתנגן' : 'דק B נעצר'); return; }
     if (a === 'deck-seek') { act('/deck', { seek: id }); return; }
     if (a === 'deck-clear') { act('/deck', { clear: true }, 'דק B נוקה'); return; }

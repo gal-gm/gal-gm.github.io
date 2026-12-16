@@ -277,7 +277,7 @@
   function songPlay(n) { cur = n; started = false; L('play #' + n.id + ' ' + n.vid); if (ready) songLoad(); }
   function songLoad() {
     var at = cur.resume && cur.resume > cur.start ? cur.resume : cur.start;
-    clearInterval(fading); fading = 0; clearInterval(rising); rising = 0;
+    clearInterval(fading); fading = 0; clearInterval(rising); rising = 0; pausedNow = false;
     P.loadVideoById({ videoId: cur.vid, startSeconds: at || 0 }); P.unMute(); P.setVolume(af > 0 ? 0 : volA());   // פייד: מתחיל בשקט ועולה
   }
   function onState(e) {
@@ -285,6 +285,7 @@
     if (e.data === YT.PlayerState.PLAYING && !started && P.getDuration() > 0) {
       started = true; lastPosSent = Date.now(); applyRate();
       if (af > 0) fadeIn(af * 1000); else P.setVolume(volA());
+      applyPause();
       pendingEv = pendingEv || { ev: 'start', id: cur.id, pos: P.getCurrentTime() };
       songPoll();
     } else if (e.data === YT.PlayerState.ENDED) songFinish('ended', '');
@@ -315,7 +316,7 @@
     }, 50);
   }
   setInterval(function () {                     // אורך מקסימלי לשיר, ופייד אוטומטי לפני הסוף
-    if (!cur || !started || fading || !P || !P.getCurrentTime) return;
+    if (!cur || !started || fading || pausedNow || !P || !P.getCurrentTime) return;
     var c = cur, st = cur.start || 0, t = P.getCurrentTime();
     if (t - st >= maxSec) { fadeOut(2500, function () { if (cur === c) songFinish('ended', 'max'); }); return; }
     if (af > 0 && P.getDuration) {
@@ -325,7 +326,7 @@
   }, 500);
 
   // ═════ DJ (מדף ה-DJ): פייד בין שירים, קפיצה בשיר, מהירות, מעבר רך, ודק B שמתנגן ביחד עם הראשי (מאשאפ) ═════
-  var djn = -1, P2 = null, ready2 = false, bCur = null, bWant = null, djRate = 1, djRateId = 0, xf = 0, af = 5, rising = 0;
+  var djn = -1, P2 = null, ready2 = false, bCur = null, bWant = null, djRate = 1, djRateId = 0, xf = 0, af = 5, rising = 0, djPause = 0, pausedNow = false;
   function gainA() { return xf <= 50 ? 1 : (100 - xf) / 50; }          // קרוספיידר: 0 = רק A, 50 = שניהם מלא, 100 = רק B
   function gainB() { return xf >= 50 ? 1 : xf / 50; }
   function volA() { return Math.round(vol * gainA()); }
@@ -340,12 +341,24 @@
   }
   function djHandle(d) {
     if (!d) return;
-    xf = d.xf || 0; af = d.af == null ? 5 : d.af;
+    xf = d.xf || 0; af = d.af == null ? 5 : d.af; djPause = d.pause || 0;
     djRate = d.rate || 1; djRateId = d.rate_id || 0;
     if (!(djn >= 0)) djn = d.seq || 0;                              // תשובה ראשונה: לא מבצעים פקודות ישנות
     else (d.cmds || []).forEach(function (c) { if (c.n > djn) { djn = c.n; djDo(c); } });
     deckB(d.b || null);
-    applyRate(); applyVols();
+    applyRate(); applyVols(); applyPause();
+  }
+  function applyPause() {                       // עצירה מדף ה-DJ: יורד בשקט ונעצר; "המשך" ממשיך מאותה נקודה ועולה בהדרגה
+    if (!P || !ready || !cur || !started) return;
+    var want = cur.id === djPause;
+    if (want && !pausedNow) {
+      pausedNow = true; L('pause');
+      fadeOut(400, function () { if (pausedNow) { try { P.pauseVideo(); } catch (e) {} } });
+    } else if (!want && pausedNow) {
+      pausedNow = false; L('resume');
+      try { P.playVideo(); } catch (e) {}
+      fadeIn(400);
+    }
   }
   function djDo(c) {
     L('dj ' + c.t + ' ' + (c.id || (c.to != null ? c.to : c.by) || ''));
