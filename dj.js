@@ -107,7 +107,7 @@
         '<div class="song-meta">ביקש: <b class="ltr">' + esc(p.name) + '</b></div>' +
         '<div class="bar"><i id="nowBar"></i></div>' +
         '<div class="row" style="justify-content:space-between;margin-top:10px"><span class="muted small" id="nowTime" dir="ltr"></span>' +
-        '<span class="row" style="gap:8px">' + (full ? btn(paused ? 'is-good' : 'is-ghost', 'pause', paused ? 0 : 1, paused ? 'המשך' : 'עצירה') : '') +
+        '<span class="row" style="gap:8px">' + btn(paused ? 'is-good' : 'is-ghost', 'pause', paused ? 0 : 1, paused ? 'המשך' : 'עצירה') +
           btn('is-bad', 'skip', p.id, 'דילוג לשיר הבא', 'בטוח? לחצו שוב') + '</span></div></div></div>');   // דילוג: גם מוד רגיל
       $('#nowBar').style.width = (total ? Math.min(100, el / total * 100) : 0).toFixed(1) + '%';
       $('#nowTime').textContent = mmss(Math.min(el, total || el)) + (total ? ' / ' + mmss(total) : '');
