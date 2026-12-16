@@ -127,7 +127,7 @@
       return '<div class="song">' + thumbLink(r) + '<div class="song-main"><div class="song-title">' + esc(r.title || 'שיר מיוטיוב') + '</div>' +
         '<div class="song-meta"><span class="tag">#' + (n + 1) + '</span> ביקש: <b class="ltr">' + esc(r.name) + '</b></div></div>' +
         '<div class="song-actions">' + (n ? btn('is-ghost', 'up', r.id, 'למעלה') : '') + (n < s.queue.length - 1 ? btn('is-ghost', 'down', r.id, 'למטה') : '') +
-        (n > 1 ? btn('is-ghost', 'top', r.id, 'הבא בתור') : '') + (full ? btn('is-bad', 'remove', r.id, 'הוצאה', 'בטוח?') : '') + '</div></div>';   // סידור התור: גם מודים
+        (n > 1 ? btn('is-ghost', 'top', r.id, 'הבא בתור') : '') + btn('is-bad', 'remove', r.id, 'הוצאה', 'בטוח?') + '</div></div>';   // סידור התור והוצאה: גם מודים
     }).join('') : '<p class="empty">התור ריק.</p>');
 
     if (full) renderTools(s);
