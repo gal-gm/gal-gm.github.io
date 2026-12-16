@@ -60,14 +60,19 @@
   <div id="panel" hidden>
     <section class="card">
       <div class="row" style="justify-content:space-between">
-        <div><span class="muted">מחוברים בתור</span> <b id="meName" class="ltr"></b> <span class="tag is-play">DJ</span></div>
+        <div><span class="muted">מחוברים בתור</span> <b id="meName" class="ltr"></b> <span class="tag is-play" id="meTag">DJ</span></div>
         <div class="row small"><span class="dot" id="playerDot"></span><span id="playerText">הנגן ב-OBS כבוי</span></div>
       </div>
-      <div class="switches" style="margin-top:14px">
+      <div class="switches" id="ctlSw" style="margin-top:14px">
         <label class="switch"><input type="checkbox" id="runSw">התור מתנגן</label>
         <label class="vol">עוצמה <input type="range" id="volIn" min="0" max="100" step="1"><output id="volOut">–</output></label>
       </div>
-      <p class="muted small" style="margin:10px 0 0">"התור מתנגן" כבוי = השיר הנוכחי ממשיך, אבל שיר חדש לא יתחיל עד שמדליקים שוב.</p>
+      <p class="muted small" id="ctlNote" style="margin:10px 0 0">"התור מתנגן" כבוי = השיר הנוכחי ממשיך, אבל שיר חדש לא יתחיל עד שמדליקים שוב.</p>
+      <!-- רק GalGM וסופר מודים -->
+      <div id="modsBox" style="display:none;margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)">
+        <label class="switch"><input type="checkbox" id="modsSw">מודים יכולים להוסיף שירים</label>
+        <p class="muted small" style="margin:8px 0 0">כבוי = מודים רק מאשרים או מבטלים בקשות בדף המודים. דולק = הם נכנסים לכאן ויכולים גם להוסיף שירים לתור.</p>
+      </div>
     </section>
 
     <section class="card is-accent" id="nowCard"></section>
@@ -100,23 +105,20 @@
         </div>
       </div>
       <div class="dj-row">
+        <span class="muted small">פייד בין שירים</span>
+        <div class="seg" id="afSeg" role="group" aria-label="פייד בין שירים">
+          <button type="button" data-af="0">כבוי</button><button type="button" data-af="3">3 שנ׳</button><button type="button" data-af="5">5 שנ׳</button><button type="button" data-af="8">8 שנ׳</button>
+        </div>
+      </div>
+      <p class="muted small" style="margin:2px 0 14px">בסוף כל שיר הוא יורד בהדרגה, והשיר הבא עולה בהדרגה.</p>
+      <div class="dj-row">
         <button class="btn is-sm" type="button" data-act="fade">מעבר רך לשיר הבא</button>
-        <span class="muted small">השיר יורד בהדרגה במשך 4 שניות, ואז הבא בתור מתחיל.</span>
+        <span class="muted small">עכשיו, באמצע השיר: הוא יורד בהדרגה במשך 4 שניות, ואז הבא בתור מתחיל.</span>
       </div>
-    </section>
-
-    <!-- הפלטה -->
-    <section class="card">
-      <div class="row" style="justify-content:space-between">
-        <h2 style="margin:0">פלטה</h2>
-        <label class="vol">עוצמת הפלטה <input type="range" id="fxVol" min="0" max="100" step="1"><output id="fxVolOut">–</output></label>
-      </div>
-      <div class="pads" id="pads"></div>
-      <p class="muted small" style="margin:12px 0 0">במחשב אפשר גם עם המקשים 1 עד 8. הסאונד מתנגן בסטרים מעל השיר.</p>
     </section>
 
     <!-- דק B: שיר שני ביחד עם הראשי -->
-    <section class="card">
+    <section class="card" id="deckCard">
       <h2>דק B · מאשאפ</h2>
       <p class="muted small" style="margin-top:-6px">שיר שני שמתנגן ביחד עם השיר של דק A. עם הקרוספיידר מעבירים בין A ל-B או משאירים את שניהם.</p>
       <form class="row" id="deckForm" novalidate>
@@ -151,6 +153,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="auth.js?v=2"></script>
-<script src="dj.js?v=1"></script>
+<script src="dj.js?v=2"></script>
 </body>
 </html>

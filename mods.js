@@ -127,6 +127,8 @@
     if (s.me.pic && /^https:\/\//.test(s.me.pic)) $('#meName').title = s.me.name;
     $('#playerDot').classList.toggle('is-on', s.player);
     $('#playerText').textContent = s.player ? 'הנגן ב-OBS מחובר' : (s.player_set ? 'הנגן ב-OBS כבוי (OBS סגור?)' : 'הנגן ב-OBS עוד לא חובר');
+    var boss = s.me.role === 'owner';             // מוד רגיל: בשירים רק אישור או ביטול
+    var sw = $('#openSw').closest('.switches'); sw.style.display = boss ? '' : 'none'; sw.nextElementSibling.style.display = boss ? '' : 'none';
     $('#openSw').checked = s.open; $('#runSw').checked = !s.hold;
     if (!volDragging && Date.now() - volSentAt > 1500) { $('#volIn').value = s.vol; $('#volOut').textContent = s.vol; }
 
@@ -138,7 +140,7 @@
         '<div class="song-meta">ביקש: <b class="ltr">' + esc(p.name) + '</b>' + (p.decided_by && p.via !== 'owner' ? ' · אישר: <b>' + esc(p.decided_by) + '</b>' : '') + '</div>' +
         '<div class="bar"><i id="nowBar"></i></div>' +
         '<div class="row" style="justify-content:space-between;margin-top:10px"><span class="muted small" id="nowTime" dir="ltr"></span>' +
-        btn('is-bad', 'stop', p.id, 'עצירת השיר', 'בטוח? לחצו שוב') + '</div></div></div>';
+        (boss ? btn('is-bad', 'stop', p.id, 'עצירת השיר', 'בטוח? לחצו שוב') : '') + '</div></div></div>';
       setHtml(now, html);
       $('#nowBar').style.width = (total ? Math.min(100, el / total * 100) : 0).toFixed(1) + '%';
       $('#nowTime').textContent = mmss(Math.min(el, total || el)) + (total ? ' / ' + mmss(total) : '');
@@ -160,7 +162,7 @@
     setHtml($('#queue'), s.queue.length ? s.queue.map(function (r, n) {
       return '<div class="song">' + thumbLink(r) + '<div class="song-main"><div class="song-title">' + esc(r.title || 'שיר מיוטיוב') + '</div>' +
         '<div class="song-meta"><span class="tag">#' + (n + 1) + '</span> ביקש: <b class="ltr">' + esc(r.name) + '</b>' + (r.via === 'owner' ? '' : ' · אישר: ' + esc(r.decided_by || '')) + '</div></div>' +
-        '<div class="song-actions">' + btn('is-bad', 'remove', r.id, 'הוצאה מהתור', 'בטוח?') + '</div></div>';
+        '<div class="song-actions">' + (boss ? btn('is-bad', 'remove', r.id, 'הוצאה מהתור', 'בטוח?') : '') + '</div></div>';
     }).join('') : '<p class="empty">התור ריק.</p>');
 
     setHtml($('#history'), s.history.length ? s.history.map(function (r) {

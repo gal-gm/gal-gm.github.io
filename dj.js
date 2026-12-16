@@ -1,5 +1,6 @@
 /* ============================================================
-   דף ה-DJ (dj.html): שליטה בשירים בלבד, למי ש-GalGM נתן גישת DJ (וגם מודים ו-GalGM).
+   דף ה-DJ (dj.html): שליטה בשירים בלבד, למי ש-GalGM נתן גישת DJ, ל-GalGM ולסופר מודים.
+   מודים רגילים: רק כש-GalGM הדליק "מודים יכולים להוסיף שירים", ואז רק אישור/ביטול והוספת שיר.
    מה מתנגן (ודילוג), התור (הוצאה, "הבא בתור"), אישור/ביטול של בקשות, השהיית התור, עוצמה, ושיר ישיר לתור.
    השרת בודק בכל בקשה שלחשבון יש גישה, אז אי אפשר "לפתוח" את הדף מהדפדפן.
    ============================================================ */
@@ -35,8 +36,8 @@
     gone: 'מישהו אחר כבר טיפל בזה.', 'bad-link': 'זה לא קישור לסרטון ביוטיוב.', full: 'התור מלא.', 'same-song': 'השיר הזה כבר בתור.',
     'no-embed': 'יוטיוב לא מרשה לנגן את הסרטון הזה מחוץ לאתר שלו. נסו גרסה אחרת.', 'not-found': 'הסרטון לא נמצא ביוטיוב.',
     'slow-down': 'יותר מדי פעולות. חכו דקה.', 'nothing-playing': 'לא מתנגן שיר עכשיו.',
+    'dj-only': 'למודים יש כאן רק אישור, ביטול והוספת שיר.', 'owner-only': 'רק GalGM או סופר מוד יכולים לעשות את זה.',
   };
-  var FX_LABEL = { horn: 'צופר', siren: 'סירנה', riser: 'עלייה', boom: 'בום', laser: 'לייזר', scratch: 'סקראץ׳', rewind: 'ריוויינד', roll: 'תופים' };
   function fail(j) { toast(ERR[j && j.error] || 'משהו השתבש. נסו שוב.'); }
   var STATUS = {
     done: ['נוגן', 'is-ok'], stopped: ['דולג', ''], rejected: ['בוטל', 'is-no'], canceled: ['הצופה ביטל', ''],
@@ -59,7 +60,7 @@
     if (!GMAuth.session()) { showScreen('login'); return; }
     GMAuth.me(true).then(function (u) {
       if (!u) { showScreen('login'); return; }
-      if (u.role === 'viewer' && !u.dj) { noAccess(u.name); return; }
+      if (!u.dj) { noAccess(u.name); return; }
       showScreen('panel'); refresh();
     });
   }
@@ -85,6 +86,11 @@
   function render(s) {
     state = s; clockSkew = s.now - Date.now();
     $('#meName').textContent = s.me.name;
+    var full = s.full !== false;                   // מוד רגיל (כש-GalGM הדליק לו): רק אישור/ביטול והוספת שיר
+    $('#meTag').textContent = full ? 'DJ' : 'מוד';
+    ['#ctlSw', '#ctlNote', '#ctlCard', '#deckCard'].forEach(function (q) { $(q).style.display = full ? '' : 'none'; });
+    $('#modsBox').style.display = s.can_mods ? '' : 'none';
+    $('#modsSw').checked = !!s.mods_dj;
     $('#playerDot').classList.toggle('is-on', s.player);
     $('#playerText').textContent = s.player ? 'הנגן ב-OBS מחובר' : 'הנגן ב-OBS כבוי (OBS סגור?)';
     $('#runSw').checked = !s.hold;
@@ -98,7 +104,7 @@
         '<div class="song-meta">ביקש: <b class="ltr">' + esc(p.name) + '</b></div>' +
         '<div class="bar"><i id="nowBar"></i></div>' +
         '<div class="row" style="justify-content:space-between;margin-top:10px"><span class="muted small" id="nowTime" dir="ltr"></span>' +
-        btn('is-bad', 'skip', p.id, 'דילוג לשיר הבא', 'בטוח? לחצו שוב') + '</div></div></div>');
+        (full ? btn('is-bad', 'skip', p.id, 'דילוג לשיר הבא', 'בטוח? לחצו שוב') : '') + '</div></div></div>');
       $('#nowBar').style.width = (total ? Math.min(100, el / total * 100) : 0).toFixed(1) + '%';
       $('#nowTime').textContent = mmss(Math.min(el, total || el)) + (total ? ' / ' + mmss(total) : '');
     } else {
@@ -116,10 +122,10 @@
     setHtml($('#queue'), s.queue.length ? s.queue.map(function (r, n) {
       return '<div class="song">' + thumbLink(r) + '<div class="song-main"><div class="song-title">' + esc(r.title || 'שיר מיוטיוב') + '</div>' +
         '<div class="song-meta"><span class="tag">#' + (n + 1) + '</span> ביקש: <b class="ltr">' + esc(r.name) + '</b></div></div>' +
-        '<div class="song-actions">' + (n ? btn('is-ghost', 'top', r.id, 'הבא בתור') : '') + btn('is-bad', 'remove', r.id, 'הוצאה', 'בטוח?') + '</div></div>';
+        '<div class="song-actions">' + (full ? (n ? btn('is-ghost', 'top', r.id, 'הבא בתור') : '') + btn('is-bad', 'remove', r.id, 'הוצאה', 'בטוח?') : '') + '</div></div>';
     }).join('') : '<p class="empty">התור ריק.</p>');
 
-    renderTools(s);
+    if (full) renderTools(s);
 
     setHtml($('#history'), s.history.length ? s.history.map(function (r) {
       var st = STATUS[r.status] || [r.status, ''];
@@ -129,22 +135,15 @@
     }).join('') : '<p class="empty">עוד אין היסטוריה.</p>');
   }
 
-  // ───── כלי DJ: פלטה, מהירות, דק B ─────
-  var fxDragging = false, fxSentAt = 0, xfDragging = false, xfSentAt = 0, padsBuilt = '';
+  // ───── כלי DJ: פייד בין שירים, מהירות, דק B ─────
+  var xfDragging = false, xfSentAt = 0;
   function renderTools(s) {
     var d = s.dj || {}, p = s.playing;
-    var fx = (d.fx || []).join(',');
-    if (fx && fx !== padsBuilt) {
-      padsBuilt = fx;
-      $('#pads').innerHTML = d.fx.map(function (id, i) {
-        return '<button class="pad" type="button" data-fx="' + esc(id) + '">' + esc(FX_LABEL[id] || id) + '<small>' + (i + 1) + '</small></button>';
-      }).join('');
-    }
+    [].forEach.call(document.querySelectorAll('#afSeg button'), function (b) { b.classList.toggle('on', +b.getAttribute('data-af') === d.af); });
     var rate = p && d.rate_id === p.id ? d.rate : 1;
     [].forEach.call(document.querySelectorAll('#rateSeg button'), function (b) {
       b.classList.toggle('on', +b.getAttribute('data-rate') === rate); b.disabled = !p;
     });
-    if (!fxDragging && Date.now() - fxSentAt > 1500) { $('#fxVol').value = d.fxv; $('#fxVolOut').textContent = d.fxv; }
     if (!xfDragging && Date.now() - xfSentAt > 1500) $('#xfIn').value = d.xf || 0;
     var b = d.b;
     setHtml($('#deckNow'), b ? '<div class="song' + (b.on ? '' : ' deck-off') + '">' + thumbLink(b) + '<div class="song-main"><div class="song-title">' + esc(b.title || 'שיר מיוטיוב') + '</div>' +
@@ -153,16 +152,13 @@
       btn('is-ghost', 'deck-seek', -10, '10-') + btn('is-ghost', 'deck-seek', 10, '10+') + btn('is-bad', 'deck-clear', 0, 'ניקוי', 'בטוח?') + '</div></div>'
       : '<p class="empty" style="margin:0">דק B ריק. מדביקים קישור ולוחצים "טעינה לדק B".</p>');
   }
-  function fxHit(id) {
-    var pad = document.querySelector('.pad[data-fx="' + id + '"]');
-    if (pad) { pad.classList.remove('hit'); void pad.offsetWidth; pad.classList.add('hit'); setTimeout(function () { pad.classList.remove('hit'); }, 180); }
-    dj('/fx', { id: id }).then(function (j) { if (!j.ok) fail(j); }, function () { toast('אין חיבור לשרת.'); });
-  }
-  $('#pads').addEventListener('click', function (e) { var b = e.target.closest('[data-fx]'); if (b) fxHit(b.getAttribute('data-fx')); });
-  document.addEventListener('keydown', function (e) {
-    if (!signedIn || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA)$/.test((e.target || {}).tagName)) return;
-    var n = +e.key; if (!(n >= 1 && n <= 8)) return;
-    var pad = document.querySelectorAll('.pad')[n - 1]; if (pad) { e.preventDefault(); fxHit(pad.getAttribute('data-fx')); }
+  $('#afSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-af]'); if (!b) return;
+    var v = +b.getAttribute('data-af');
+    act('/autofade', { s: v }, v ? 'פייד של ' + v + ' שניות בין שירים' : 'בלי פייד בין שירים');
+  });
+  $('#modsSw').addEventListener('change', function () {
+    act('/mods', { on: this.checked }, this.checked ? 'מודים יכולים להוסיף שירים מדף ה-DJ' : 'מודים רק מאשרים או מבטלים');
   });
   $('#rateSeg').addEventListener('click', function (e) {
     var b = e.target.closest('[data-rate]'); if (!b || b.disabled) return;
@@ -184,18 +180,13 @@
     var b = $('#deckBtn'); b.disabled = true;
     act('/deck', { url: u }, 'נטען לדק B').then(function (j) { b.disabled = false; if (j && j.ok) $('#deckUrl').value = ''; });
   });
-  var fxTimer = 0, xfTimer = 0;
-  $('#fxVol').addEventListener('input', function () {
-    $('#fxVolOut').textContent = this.value; fxSentAt = Date.now(); clearTimeout(fxTimer); var v = +this.value;
-    fxTimer = setTimeout(function () { fxSentAt = Date.now(); dj('/fxvol', { v: v }); }, 250);
-  });
+  var xfTimer = 0;
   $('#xfIn').addEventListener('input', function () {
     xfSentAt = Date.now(); clearTimeout(xfTimer); var v = +this.value;
     xfTimer = setTimeout(function () { xfSentAt = Date.now(); dj('/deck', { xf: v }); }, 120);
   });
-  $('#fxVol').addEventListener('pointerdown', function () { fxDragging = true; });
   $('#xfIn').addEventListener('pointerdown', function () { xfDragging = true; });
-  window.addEventListener('pointerup', function () { fxDragging = false; xfDragging = false; });
+  window.addEventListener('pointerup', function () { xfDragging = false; });
 
   // ───── פעולות ─────
   function act(path, body, okText) {
