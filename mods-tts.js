@@ -19,6 +19,9 @@
     kick: 'קיק לא אישר.', 'owner-only': 'רק GalGM.',
   };
   var STATUS = { queued: ['מחכה', 'is-wait'], playing: ['מוקרא עכשיו', 'is-play'], done: ['הוקרא', ''], skipped: ['דולג', 'is-no'], failed: ['לא הצליח', 'is-no'], expired: ['פג', ''] };
+  var CMD = { added: ['נוסף', 'is-ok'], 'added-perm': ['נוסף לתמיד', 'is-ok'], extended: ['הזמן עודכן', 'is-ok'], 'made-perm': ['עכשיו לתמיד', 'is-ok'],
+    'already-perm': ['כבר יש לו לתמיד', ''], 'not-mod': ['רק מודים', 'is-no'], 'no-time': ['חסר זמן: מספר או perm', 'is-no'], 'bad-time': ['הזמן לא ברור', 'is-no'],
+    'bad-format': ['לא הבנתי את הפקודה', 'is-no'], 'bad-name': ['אי אפשר לתת לו', 'is-no'] };
   var last = null, sure = { k: '', at: 0 };
   function isSure(k) { return sure.k === k && Date.now() - sure.at < 5000; }
   function setHtml(el, html) { if (el.__html !== html) { el.__html = html; el.innerHTML = html; } }
@@ -40,10 +43,19 @@
       '<p class="muted small" style="margin:10px 0 0">מי שיש לו גישה כותב בצ\'אט הודעה שמתחילה בנקודה, למשל <b>.מה קורה</b>, והיא מוקראת בקול שהוא בחר באתר. כיבוי מוחק גם את מה שמחכה.</p>';
     h += '<h3 class="sub-h">בתור <span class="count">' + s.queue.length + '</span></h3>' + (s.queue.length ? s.queue.map(function (m) { return row(m, true); }).join('') : '<p class="empty">אין הודעות כרגע.</p>');
     if (s.history.length) h += '<h3 class="sub-h">לאחרונה</h3>' + s.history.slice(0, 8).map(function (m) { return row(m, false); }).join('');
+    if (s.cmds && s.cmds.length) {               // פקודות !addtts אחרונות מהצ'אט ומה יצא מהן
+      h += '<h3 class="sub-h">פקודות <span dir="ltr" style="unicode-bidi:isolate">!addtts</span> אחרונות</h3>' + s.cmds.map(function (c) {
+        var r = CMD[c.result] || [c.result || '?', ''];
+        var when = new Date(c.at + (Date.now() - (s.now || Date.now()))).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+        return '<div class="staff-row"><b class="ltr">' + esc(c.by) + '</b><span class="grow small" dir="ltr" style="unicode-bidi:isolate;text-align:left;overflow-wrap:anywhere">' + esc(c.text) + '</span>' +
+          '<span class="tag ' + r[1] + '">' + esc(r[0]) + '</span><span class="muted small">' + when + '</span></div>';
+      }).join('');
+    }
 
     if (owner) {
       h += '<h3 class="sub-h">מי יכול להשתמש</h3><p class="muted small" style="margin-top:0">לפי שם המשתמש בקיק. אתה תמיד יכול. ' +
-        'מודים יכולים להוסיף גם בצ\'אט: <b dir="ltr" style="unicode-bidi:isolate;white-space:nowrap">!addtts name 60</b> = ל-60 דקות, <b dir="ltr" style="unicode-bidi:isolate;white-space:nowrap">!addtts name perm</b> = לתמיד.</p>';
+        'מודים יכולים להוסיף גם בצ\'אט: <b dir="ltr" style="unicode-bidi:isolate;white-space:nowrap">!addtts name 60</b> = ל-60 דקות, <b dir="ltr" style="unicode-bidi:isolate;white-space:nowrap">!addtts name 2h</b> = לשעתיים, <b dir="ltr" style="unicode-bidi:isolate;white-space:nowrap">!addtts name perm</b> = לתמיד. ' +
+        'מה יצא מכל פקודה מופיע למעלה, ב"פקודות אחרונות".</p>';
       h += s.users.length ? s.users.map(function (u) {
         var opts = '<option value="">יבחר לבד</option>' + s.voices.map(function (x) {
           return '<option value="' + esc(x.id) + '"' + (x.id === u.voice ? ' selected' : '') + '>' + esc(x.label) + '</option>'; }).join('');
