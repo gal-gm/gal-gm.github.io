@@ -88,7 +88,8 @@
     $('#meName').textContent = s.me.name;
     var full = s.full !== false;                   // מוד רגיל (כש-GalGM הדליק לו): רק אישור/ביטול והוספת שיר
     $('#meTag').textContent = full ? 'DJ' : 'מוד';
-    ['#ctlSw', '#ctlNote', '#ctlCard', '#deckCard'].forEach(function (q) { $(q).style.display = full ? '' : 'none'; });
+    ['#ctlNote', '#ctlCard', '#deckCard'].forEach(function (q) { $(q).style.display = full ? '' : 'none'; });
+    $('#runSw').closest('label').style.display = full ? '' : 'none';   // מוד רגיל: רק עוצמה
     $('#modsBox').style.display = s.can_mods ? '' : 'none';
     $('#modsSw').checked = !!s.mods_dj;
     $('#playerDot').classList.toggle('is-on', s.player);

@@ -128,7 +128,8 @@
     $('#playerDot').classList.toggle('is-on', s.player);
     $('#playerText').textContent = s.player ? 'הנגן ב-OBS מחובר' : (s.player_set ? 'הנגן ב-OBS כבוי (OBS סגור?)' : 'הנגן ב-OBS עוד לא חובר');
     var boss = s.me.role === 'owner';             // מוד רגיל: בשירים רק אישור או ביטול
-    var sw = $('#openSw').closest('.switches'); sw.style.display = boss ? '' : 'none'; sw.nextElementSibling.style.display = boss ? '' : 'none';
+    var sw = $('#openSw').closest('.switches'); sw.nextElementSibling.style.display = boss ? '' : 'none';   // מוד רגיל: רק עוצמה
+    ['#openSw', '#runSw'].forEach(function (q) { $(q).closest('label').style.display = boss ? '' : 'none'; });
     $('#openSw').checked = s.open; $('#runSw').checked = !s.hold;
     if (!volDragging && Date.now() - volSentAt > 1500) { $('#volIn').value = s.vol; $('#volOut').textContent = s.vol; }
 
