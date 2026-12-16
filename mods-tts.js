@@ -42,11 +42,13 @@
     if (s.history.length) h += '<h3 class="sub-h">לאחרונה</h3>' + s.history.slice(0, 8).map(function (m) { return row(m, false); }).join('');
 
     if (owner) {
-      h += '<h3 class="sub-h">מי יכול להשתמש</h3><p class="muted small" style="margin-top:0">לפי שם המשתמש בקיק. אתה תמיד יכול.</p>';
+      h += '<h3 class="sub-h">מי יכול להשתמש</h3><p class="muted small" style="margin-top:0">לפי שם המשתמש בקיק. אתה תמיד יכול. ' +
+        'מודים יכולים להוסיף גם בצ\'אט: <b dir="ltr" style="unicode-bidi:isolate;white-space:nowrap">!addtts name 60</b> = ל-60 דקות, <b dir="ltr" style="unicode-bidi:isolate;white-space:nowrap">!addtts name perm</b> = לתמיד.</p>';
       h += s.users.length ? s.users.map(function (u) {
         var opts = '<option value="">יבחר לבד</option>' + s.voices.map(function (x) {
           return '<option value="' + esc(x.id) + '"' + (x.id === u.voice ? ' selected' : '') + '>' + esc(x.label) + '</option>'; }).join('');
-        return '<div class="staff-row"><b class="ltr grow">' + esc(u.name) + '</b><label class="muted small">קול <select class="input is-sm" data-tts-user="' + esc(u.name) + '" style="width:auto;display:inline-block;padding:6px 10px">' + opts + '</select></label>' +
+        var tmp = u.until > 0 ? (u.until > (s.now || Date.now()) ? '<span class="tag is-play">זמני, עד ' + new Date(u.until + (Date.now() - (s.now || Date.now()))).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) + '</span>' : '<span class="tag is-no">הזמן נגמר</span>') : '';
+        return '<div class="staff-row"><b class="ltr grow">' + esc(u.name) + ' ' + tmp + '</b><label class="muted small">קול <select class="input is-sm" data-tts-user="' + esc(u.name) + '" style="width:auto;display:inline-block;padding:6px 10px">' + opts + '</select></label>' +
           '<button class="btn is-bad is-sm' + (isSure('u:' + u.name) ? ' is-sure' : '') + '" type="button" data-tts="user-del" data-id="' + esc(u.name) + '">' + (isSure('u:' + u.name) ? 'בטוח?' : 'הסרה') + '</button></div>';
       }).join('') : '<p class="empty">אף אחד עוד לא ברשימה.</p>';
       h += '<form class="row" id="ttsUserForm" style="margin-top:10px" novalidate><input class="input is-ltr" id="ttsUserName" placeholder="שם המשתמש בקיק" maxlength="26" autocomplete="off" spellcheck="false" autocapitalize="off"><button class="btn" type="submit">הוספה</button></form>';
