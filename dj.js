@@ -88,7 +88,8 @@
     $('#meName').textContent = s.me.name;
     var full = s.full !== false;                   // מוד רגיל (כש-GalGM הדליק לו): רק אישור/ביטול והוספת שיר
     $('#meTag').textContent = full ? 'DJ' : 'מוד';
-    ['#ctlNote', '#ctlCard', '#deckCard'].forEach(function (q) { $(q).style.display = full ? '' : 'none'; });
+    ['#ctlNote', '#deckCard'].forEach(function (q) { $(q).style.display = full ? '' : 'none'; });
+    [].forEach.call($('#ctlCard').children, function (el) { if (el.tagName !== 'H2' && el.id !== 'seekRow') el.style.display = full ? '' : 'none'; });   // מוד רגיל: רק קדימה/אחורה בשיר
     $('#runSw').closest('label').style.display = full ? '' : 'none';   // מוד רגיל: רק עוצמה
     $('#modsBox').style.display = s.can_mods ? '' : 'none';
     $('#modsSw').checked = !!s.mods_dj;
@@ -125,7 +126,8 @@
     setHtml($('#queue'), s.queue.length ? s.queue.map(function (r, n) {
       return '<div class="song">' + thumbLink(r) + '<div class="song-main"><div class="song-title">' + esc(r.title || 'שיר מיוטיוב') + '</div>' +
         '<div class="song-meta"><span class="tag">#' + (n + 1) + '</span> ביקש: <b class="ltr">' + esc(r.name) + '</b></div></div>' +
-        '<div class="song-actions">' + (full ? (n ? btn('is-ghost', 'top', r.id, 'הבא בתור') : '') + btn('is-bad', 'remove', r.id, 'הוצאה', 'בטוח?') : '') + '</div></div>';
+        '<div class="song-actions">' + (n ? btn('is-ghost', 'up', r.id, 'למעלה') : '') + (n < s.queue.length - 1 ? btn('is-ghost', 'down', r.id, 'למטה') : '') +
+        (n > 1 ? btn('is-ghost', 'top', r.id, 'הבא בתור') : '') + (full ? btn('is-bad', 'remove', r.id, 'הוצאה', 'בטוח?') : '') + '</div></div>';   // סידור התור: גם מודים
     }).join('') : '<p class="empty">התור ריק.</p>');
 
     if (full) renderTools(s);
@@ -219,6 +221,7 @@
     else if (a === 'skip') act('/skip', { id: id }, 'דילגנו. השיר הבא מתחיל');
     else if (a === 'remove') act('/remove', { id: id }, 'הוצא מהתור');
     else if (a === 'top') act('/top', { id: id }, 'עכשיו הוא הבא בתור');
+    else if (a === 'up' || a === 'down') act('/move', { id: id, dir: a === 'up' ? -1 : 1 });
   });
   $('#runSw').addEventListener('change', function () { act('/settings', { hold: !this.checked }, this.checked ? 'התור מתנגן' : 'התור מושהה'); });
   var volTimer = 0;
