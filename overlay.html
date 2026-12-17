@@ -252,6 +252,7 @@
   function songHandle(j) {
     if (j.max_sec) maxSec = j.max_sec;
     if (typeof j.vol === 'number' && j.vol !== vol) { vol = j.vol; applyVols(); }
+    if (!!j.intro !== introHold) { introHold = !!j.intro; L(introHold ? 'intro song playing: songs wait' : 'intro song ended: songs continue'); }
     djHandle(j.dj);
     var n = j.now;
     if (n && doneIds[n.id]) n = null;
@@ -326,7 +327,7 @@
   }, 500);
 
   // ═════ DJ (מדף ה-DJ): פייד בין שירים, קפיצה בשיר, מהירות, מעבר רך, ודק B שמתנגן ביחד עם הראשי (מאשאפ) ═════
-  var djn = -1, P2 = null, ready2 = false, bCur = null, bWant = null, djRate = 1, djRateId = 0, xf = 0, af = 5, rising = 0, djPause = 0, pausedNow = false;
+  var djn = -1, P2 = null, ready2 = false, bCur = null, bWant = null, djRate = 1, djRateId = 0, xf = 0, af = 5, rising = 0, djPause = 0, pausedNow = false, introHold = false;
   function bLive() {                                                  // דק B באמת מתנגן עכשיו (לא נגמר, לא עצור, לא ריק)
     try { var st = P2 && ready2 && bCur && bCur.on && P2.getPlayerState(); return st === 1 || st === 3; } catch (e) { return false; }
   }
@@ -353,7 +354,7 @@
   }
   function applyPause() {                       // עצירה מדף ה-DJ: יורד בשקט ונעצר; "המשך" ממשיך מאותה נקודה ועולה בהדרגה
     if (!P || !ready || !cur || !started) return;
-    var want = cur.id === djPause;
+    var want = cur.id === djPause || introHold;   // שיר הפתיח מתנגן: גם השיר מהתור מחכה
     if (want && !pausedNow) {
       pausedNow = true; L('pause');
       fadeOut(400, function () { if (pausedNow) { try { P.pauseVideo(); } catch (e) {} } });

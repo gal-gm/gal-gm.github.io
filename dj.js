@@ -98,11 +98,14 @@
     $('#runSw').checked = !s.hold;
     if (!volDragging && Date.now() - volSentAt > 1500) { $('#volIn').value = s.vol; $('#volOut').textContent = s.vol; }
 
+    var intro = s.intro && s.intro.until > s.now ? s.intro : null;   // שיר הפתיח ב-OBS: אי אפשר לדלג עליו, התור ממשיך כשהוא נגמר
+    $('#introNote').hidden = !intro;
+    if (intro) $('#introNote').textContent = 'שיר הפתיח מתנגן עכשיו. אי אפשר להעביר אותו, ואפשר להוסיף שירים: הם יתחילו כשהוא ייגמר (בעוד ' + mmss((intro.until - s.now) / 1000 - 4) + ' בערך).';
     var p = s.playing, now = $('#nowCard');
     if (p) {
       var pz = (s.dj && s.dj.pz) || {}, mine = pz.id === p.id, paused = mine && pz.at > 0;   // זמן שהשיר היה עצור לא נספר
       var el = Math.max(0, ((paused ? pz.at : s.now) - p.started - (mine ? pz.ms : 0)) / 1000), total = Math.min(p.dur ? p.dur - (p.start || 0) : s.max_sec, s.max_sec);
-      setHtml(now, '<div class="now">' + thumbLink(p) + '<div><div class="now-label">' + (paused ? '<span class="tag">עצור</span> השיר עצור' : '<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>מתנגן עכשיו') + '</div>' +
+      setHtml(now, '<div class="now">' + thumbLink(p) + '<div><div class="now-label">' + (intro ? '<span class="tag">מחכה</span> מחכה לסוף שיר הפתיח' : paused ? '<span class="tag">עצור</span> השיר עצור' : '<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>מתנגן עכשיו') + '</div>' +
         '<div class="song-title" style="font-size:1.2rem;margin-top:6px">' + esc(p.title || 'שיר מיוטיוב') + '</div>' +
         '<div class="song-meta">ביקש: <b class="ltr">' + esc(p.name) + '</b></div>' +
         '<div class="bar"><i id="nowBar"></i></div>' +
