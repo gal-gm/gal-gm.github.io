@@ -123,8 +123,8 @@
     }).join('') : '<p class="empty">אין בקשות שמחכות.</p>');
 
     $('#queueCount').textContent = s.queue.length;
-    setHtml($('#queue'), s.queue.length ? s.queue.map(function (r, n) {
-      return '<div class="song">' + thumbLink(r) + '<div class="song-main"><div class="song-title">' + esc(r.title || 'שיר מיוטיוב') + '</div>' +
+    if (!qDrag) setHtml($('#queue'), s.queue.length ? s.queue.map(function (r, n) {   // לא מציירים מחדש באמצע גרירה
+      return '<div class="song q-row" draggable="' + (s.queue.length > 1) + '" data-qid="' + r.id + '">' + thumbLink(r) + '<div class="song-main"><div class="song-title">' + esc(r.title || 'שיר מיוטיוב') + '</div>' +
         '<div class="song-meta"><span class="tag">#' + (n + 1) + '</span> ביקש: <b class="ltr">' + esc(r.name) + '</b></div></div>' +
         '<div class="song-actions">' + (n ? btn('is-ghost', 'up', r.id, 'למעלה') : '') + (n < s.queue.length - 1 ? btn('is-ghost', 'down', r.id, 'למטה') : '') +
         (n > 1 ? btn('is-ghost', 'top', r.id, 'הבא בתור') : '') + btn('is-bad', 'remove', r.id, 'הוצאה', 'בטוח?') + '</div></div>';   // סידור התור והוצאה: גם מודים
@@ -200,6 +200,33 @@
       return refresh().then(function () { return j; });
     }).catch(function () { toast('אין חיבור לשרת.'); });
   }
+  // גרירת שיר בתור למקום אחר (במחשב). בטלפון: הכפתורים "למעלה" / "למטה"
+  var qDrag = 0;
+  function qRow(e) { return e.target.closest ? e.target.closest('#queue .q-row') : null; }
+  function qClear(all) { [].forEach.call(document.querySelectorAll('#queue .drop-before, #queue .drop-after' + (all ? ', #queue .drag-src' : '')), function (el) { el.classList.remove('drop-before', 'drop-after', 'drag-src'); }); }
+  document.addEventListener('dragstart', function (e) {
+    var r = qRow(e); if (!r) return;
+    qDrag = +r.getAttribute('data-qid'); r.classList.add('drag-src');
+    e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', String(qDrag)); } catch (x) {}
+  });
+  document.addEventListener('dragover', function (e) {
+    var r = qDrag && qRow(e); if (!r) return;
+    e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+    var b = r.getBoundingClientRect(), after = e.clientY > b.top + b.height / 2;
+    if (!r.classList.contains(after ? 'drop-after' : 'drop-before')) { qClear(false); r.classList.add(after ? 'drop-after' : 'drop-before'); }
+  });
+  document.addEventListener('drop', function (e) {
+    var r = qDrag && qRow(e); if (!r) return;
+    e.preventDefault();
+    var id = qDrag, rows = [].slice.call(document.querySelectorAll('#queue .q-row'));
+    var from = rows.findIndex(function (x) { return +x.getAttribute('data-qid') === id; }), to = rows.indexOf(r);
+    if (r.classList.contains('drop-after')) to++;
+    if (from < to) to--;
+    qClear(true); qDrag = 0;
+    if (from >= 0 && to !== from) act('/move', { id: id, to: to }, 'הסדר עודכן');
+  });
+  document.addEventListener('dragend', function () { if (qDrag) { qClear(true); qDrag = 0; } });
+
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]'); if (!b) return;
     var a = b.getAttribute('data-act'), id = +b.getAttribute('data-id'), k = a + ':' + id;

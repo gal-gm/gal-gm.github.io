@@ -32,3 +32,10 @@
 .xf input { flex: 1; accent-color: rgb(var(--acc-rgb)); }
 .xf-hint { display: flex; justify-content: space-between; direction: ltr; margin-top: 4px; padding: 0 26px; }
 .xf-hint span { direction: rtl; unicode-bidi: isolate; }
+
+/* גרירת שירים בתור */
+#queue .q-row[draggable="true"] { cursor: grab; }
+#queue .q-row[draggable="true"]:active { cursor: grabbing; }
+#queue .q-row.drag-src { opacity: 0.4; }
+#queue .q-row.drop-before { box-shadow: inset 0 3px 0 rgba(var(--acc-rgb), 0.95); }
+#queue .q-row.drop-after { box-shadow: inset 0 -3px 0 rgba(var(--acc-rgb), 0.95); }

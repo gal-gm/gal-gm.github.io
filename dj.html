@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&family=Unbounded:wght@200..900&display=swap">
 <link rel="stylesheet" href="requests.css?v=11">
-<link rel="stylesheet" href="dj.css?v=1">
+<link rel="stylesheet" href="dj.css?v=2">
 </head>
 <body>
 
@@ -70,8 +70,8 @@
       <p class="muted small" id="ctlNote" style="margin:10px 0 0">"התור מתנגן" כבוי = השיר הנוכחי ממשיך, אבל שיר חדש לא יתחיל עד שמדליקים שוב.</p>
       <!-- רק GalGM וסופר מודים -->
       <div id="modsBox" style="display:none;margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)">
-        <label class="switch"><input type="checkbox" id="modsSw">מודים יכולים להוסיף שירים</label>
-        <p class="muted small" style="margin:8px 0 0">כבוי = מודים רק מאשרים או מבטלים בקשות בדף המודים. דולק = הם נכנסים לכאן ויכולים גם להוסיף שירים לתור.</p>
+        <label class="switch"><input type="checkbox" id="modsSw">מודים מקבלים את ה-DJ PANEL</label>
+        <p class="muted small" style="margin:8px 0 0">כבוי = מודים רק מאשרים או מבטלים בקשות בדף המודים. דולק = הם נכנסים לכאן ומקבלים את כל הכלים, בדיוק כמוך (חוץ מהמתג הזה).</p>
       </div>
     </section>
 
@@ -140,6 +140,7 @@
       </section>
       <section class="card">
         <h2>בתור <span class="count" id="queueCount">0</span></h2>
+        <p class="muted small" style="margin:-4px 0 8px">אפשר לגרור שיר למקום אחר בתור.</p>
         <div id="queue"></div>
       </section>
     </div>
@@ -153,6 +154,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="auth.js?v=2"></script>
-<script src="dj.js?v=9"></script>
+<script src="dj.js?v=10"></script>
 </body>
 </html>
