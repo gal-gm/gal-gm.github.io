@@ -468,7 +468,7 @@
   function hockeyCore(ctx, fx) {
     var S = window.DuelShared, guest = ctx.role === 'guest', spec = ctx.role === 'spec', at = 0, off = [0, 0], offAt = 0, sentAt = 0, sent = '', lastSc = null, air = null;
     var C = { st: null, want: [HK.W / 2, guest ? 0.22 : HK.H - 0.22], puck: { x: HK.W / 2, y: HK.H / 2, vx: 0, vy: 0 }, mal: { h: { x: HK.W / 2, y: HK.H - 0.22, vx: 0, vy: 0 }, g: { x: HK.W / 2, y: 0.22, vx: 0, vy: 0 } } };
-    var my = guest ? 'g' : 'h', hitAt = 0, pend = null;
+    var my = guest ? 'g' : 'h', hitAt = 0, pend = null, HK_CLAIM = false;      // הדיווח על פגיעות כבוי: בלייב הדיסקית נתקעה (21.12)
     try { if (localStorage.getItem('dbg3d')) window.__hk = C; } catch (e) {} /*DBG*/
     function p0() { return C.st && C.st.p; }
     var myHit = false;
@@ -507,7 +507,7 @@
       ['h', 'g'].forEach(function (k) { if (k === my && !spec) return; var m = M[k], a = Math.min(1, dt * 24), ox = m.x, oy = m.y; m.x += (s[k][0] - m.x) * a; m.y += (s[k][1] - m.y) * a; m.vx = (m.x - ox) / dt; m.vy = (m.y - oy) / dt; });
       var P = predict(clamp((now - at) / 1000, 0, 0.12)), k = Math.exp(-(t - offAt) / 55); P.x += off[0] * k; P.y += off[1] * k;
       // המחבט שלי פגע בדיסקית כאן: מודיעים לשרת מיד (הוא מאשר אם זה הגיוני), כדי שהיא לא תעבור דרך המחבט בגלל השהיה
-      if (!spec && ctx.phase() === 'play' && !s.i && now >= s.w && t - hitAt > 110) {
+      if (HK_CLAIM && !spec && ctx.phase() === 'play' && !s.i && now >= s.w && t - hitAt > 110) {
         var mm = M[my], hq = { x: P.x, y: P.y, vx: P.vx, vy: P.vy };
         if (myHit || S.hkHit(hq, { x: mm.x, y: mm.y, vx: mm.vx, vy: mm.vy }) > 0.05) {
           S.hkCap(hq); hitAt = t; pend = { t: t, k: s.k };
@@ -1263,7 +1263,7 @@
   }
 
   // ── הוקי ──
-  function hockeyLines(g, w, h, c) {
+  function hockeyLines(g, w, h, c, flip) {
     var s = w / HK.W, gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#e3edfb'); gr.addColorStop(0.5, '#f8fbff'); gr.addColorStop(1, '#e3edfb'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
     [[0, c.guest], [h, c.host]].forEach(function (q) {        // חצי עיגול צבוע ליד כל שער
       var rg = g.createRadialGradient(w / 2, q[0], 0, w / 2, q[0], 0.72 * s); rg.addColorStop(0, q[1]); rg.addColorStop(1, 'rgba(255,255,255,0)'); g.globalAlpha = 0.28; g.fillStyle = rg; g.fillRect(0, 0, w, h); g.globalAlpha = 0.3;
@@ -1274,7 +1274,8 @@
     g.strokeStyle = '#2f7de0'; g.lineWidth = 8; [0.31, 0.69].forEach(function (k) { g.globalAlpha = 0.55; g.beginPath(); g.moveTo(0, h * k); g.lineTo(w, h * k); g.stroke(); g.globalAlpha = 1; });
     g.strokeStyle = '#ff3f5e'; g.lineWidth = 12; g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke();
     g.fillStyle = '#f8fbff'; g.beginPath(); g.arc(w / 2, h / 2, 0.16 * s, 0, TAU); g.fill(); g.lineWidth = 9; g.stroke();
-    g.fillStyle = '#ff3f5e'; g.font = '900 ' + Math.round(0.085 * s) + 'px Unbounded, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('1V1', w / 2, h / 2 + 4);
+    g.fillStyle = '#ff3f5e'; g.font = '900 ' + Math.round(0.085 * s) + 'px Unbounded, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.save(); g.translate(w / 2, h / 2); if (flip) g.rotate(Math.PI); g.fillText('1V1', 0, 4); g.restore();      // השחקן הוורוד רואה את השולחן הפוך: הכיתוב מסתובב אליו
   }
   function Hockey3D(ctx, fail) {
     var cv = ctx.canvas, T = null, kit = null, mal = [], puck = null, trail = null, gone = false, goalAt = -1e9, scorer = 0, c = colors(), spec = ctx.role === 'spec';
@@ -1298,7 +1299,7 @@
     loadThree().then(function (m) {
       if (gone) return;
       try {
-        T = m; kit = tableKit(T, ctx, { W: HK.W, H: HK.H, goal: HK.GOAL, corner: HK.CR, ice: true, lines: hockeyLines, pickY: 0.3 });
+        T = m; kit = tableKit(T, ctx, { W: HK.W, H: HK.H, goal: HK.GOAL, corner: HK.CR, ice: true, lines: function (g, w, h, cc) { hockeyLines(g, w, h, cc, ctx.role === 'guest'); }, pickY: 0.3 });
         mal = [mallet(c.host), mallet(c.guest)]; mal.forEach(function (x) { kit.scene.add(x); });
         puck = new T.Group(); var R = HK.R * 10;
         var pm = new T.Mesh(new T.CylinderGeometry(R, R, 0.16, 44), new T.MeshPhysicalMaterial({ color: '#15151f', roughness: 0.3, clearcoat: 1 })); pm.position.y = 0.09; pm.castShadow = true; puck.add(pm);
