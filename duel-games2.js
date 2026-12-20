@@ -468,16 +468,25 @@
   function hockeyCore(ctx, fx) {
     var S = window.DuelShared, guest = ctx.role === 'guest', spec = ctx.role === 'spec', at = 0, off = [0, 0], offAt = 0, sentAt = 0, sent = '', lastSc = null, air = null;
     var C = { st: null, want: [HK.W / 2, guest ? 0.22 : HK.H - 0.22], puck: { x: HK.W / 2, y: HK.H / 2, vx: 0, vy: 0 }, mal: { h: { x: HK.W / 2, y: HK.H - 0.22, vx: 0, vy: 0 }, g: { x: HK.W / 2, y: 0.22, vx: 0, vy: 0 } } };
-    var my = guest ? 'g' : 'h';
+    var my = guest ? 'g' : 'h', hitAt = 0, pend = null;
+    try { if (localStorage.getItem('dbg3d')) window.__hk = C; } catch (e) {} /*DBG*/
+    function p0() { return C.st && C.st.p; }
+    var myHit = false;
     function predict(e) {
+      myHit = false;
       var s = C.st, P = { x: s.p[0], y: s.p[1], vx: s.p[2], vy: s.p[3] }, n = Math.max(1, Math.ceil(e / 0.004)), h = e / n, A = C.mal.h, B = C.mal.g;
       for (var i = 0; i < n; i++) {
         P.x += P.vx * h; P.y += P.vy * h; S.hkWalls(P); if (s.i) { P.y = clamp(P.y, -0.13, HK.H + 0.13); continue; }
-        S.hkHit(P, { x: A.x, y: A.y, vx: A.vx, vy: A.vy }); S.hkHit(P, { x: B.x, y: B.y, vx: B.vx, vy: B.vy }); S.hkCap(P);
+        var ka = S.hkHit(P, { x: A.x, y: A.y, vx: A.vx, vy: A.vy }), kb = S.hkHit(P, { x: B.x, y: B.y, vx: B.vx, vy: B.vy }); S.hkCap(P);
+        if ((guest ? kb : ka) > 0.05) myHit = true;
       }
       return P;
     }
     C.state = function (s) {
+      // שלחתי מכה ועוד לא חזרה מהשרת (עד 350ms): ממשיכים עם הדיסקית שלי, כדי שהיא לא תקפוץ אחורה לרגע
+      if (pend && p0() && performance.now() - pend.t < 350 && s.k === pend.k && !s.i && s.sc[0] === C.st.sc[0] && s.sc[1] === C.st.sc[1]) {
+        var L = predict(clamp((ctx.now() - at) / 1000, 0, 0.35)); s = Object.assign({}, s, { p: [L.x, L.y, L.vx, L.vy] });
+      } else pend = null;
       var old = C.puck, p = C.st, P; C.st = s; at = ctx.now();
       P = predict(0); off = [old.x - P.x, old.y - P.y]; offAt = performance.now(); if (Math.hypot(off[0], off[1]) > 0.4 || (p && p.i && !s.i)) off = [0, 0];
       var pan = (guest ? -1 : 1) * (s.p[0] / HK.W * 2 - 1) * 0.6;
@@ -497,6 +506,16 @@
       if (!s) return;
       ['h', 'g'].forEach(function (k) { if (k === my && !spec) return; var m = M[k], a = Math.min(1, dt * 24), ox = m.x, oy = m.y; m.x += (s[k][0] - m.x) * a; m.y += (s[k][1] - m.y) * a; m.vx = (m.x - ox) / dt; m.vy = (m.y - oy) / dt; });
       var P = predict(clamp((now - at) / 1000, 0, 0.12)), k = Math.exp(-(t - offAt) / 55); P.x += off[0] * k; P.y += off[1] * k;
+      // המחבט שלי פגע בדיסקית כאן: מודיעים לשרת מיד (הוא מאשר אם זה הגיוני), כדי שהיא לא תעבור דרך המחבט בגלל השהיה
+      if (!spec && ctx.phase() === 'play' && !s.i && now >= s.w && t - hitAt > 110) {
+        var mm = M[my], hq = { x: P.x, y: P.y, vx: P.vx, vy: P.vy };
+        if (myHit || S.hkHit(hq, { x: mm.x, y: mm.y, vx: mm.vx, vy: mm.vy }) > 0.05) {
+          S.hkCap(hq); hitAt = t; pend = { t: t, k: s.k };
+          ctx.send({ t: 'h', x: +(guest ? HK.W - hq.x : hq.x).toFixed(3), y: +(guest ? HK.H - hq.y : hq.y).toFixed(3), vx: +(guest ? -hq.vx : hq.vx).toFixed(3), vy: +(guest ? -hq.vy : hq.vy).toFixed(3) });
+          C.st = { p: [hq.x, hq.y, hq.vx, hq.vy], h: s.h, g: s.g, sc: s.sc, w: s.w, e: s.e, k: s.k, o: s.o, q: s.q, qo: s.qo, ga: s.ga, i: 0 }; at = now; off = [0, 0];
+          P = predict(0);
+        }
+      }
       // הציור הסופי: לא בתוך קיר ולא מתחת למחבט
       var q = { x: P.x, y: P.y, vx: 0, vy: 0 }; if (!s.i) { for (var i = 0; i < 2; i++) { S.hkHit(q, M.h); S.hkHit(q, M.g); } M.h.stop = M.g.stop = false; }
       q.vx = P.vx; q.vy = P.vy; C.puck = q;
@@ -755,7 +774,7 @@
     }
     function ambient() {
       if (ctx.phase() === 'over') { if (snd) { snd.stop(); snd = null; } return; }
-      if (!snd && M.key !== 'maze' && ctx.phase() === 'play') { snd = ctx.loop(M.key === 'sky' ? 'wind' : 'sea'); snd.set({ v: M.key === 'sky' ? 0.045 : 0.06, f: M.key === 'sky' ? 420 : M.key === 'lava' ? 190 : 620, k: 1 }); }
+      // בלי רעש רקע (רוח/ים): GalGM שמע אותו כרעש סטטי
     }
     C.onState = function (s) {
       var t = performance.now(), prev = C.st, P = s[myK], moved = false;

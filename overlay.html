@@ -199,7 +199,7 @@
 <script src="duel-sound.js?v=1"></script>
 <script src="duel-wheel.js?v=1"></script>
 <script src="duel-games.js?v=6"></script>
-<script src="duel-games2.js?v=6"></script>
+<script src="duel-games2.js?v=7"></script>
 <script src="duel-games3d.js?v=3"></script>
 <script>
 (function () {
@@ -307,6 +307,15 @@
     $('duelWait').classList.add('on'); $('duelFull').classList.add('on');
   }
   var duelOffset = 0, duelDemoOn = false;
+  // השעון של המחשב יכול לזוז (פעם זה היה 55 שניות). הגלגל מסתובב לפי שעת השרת, אז לוקחים את השעה האמיתית מהאתר עצמו
+  function clockSync() {
+    var t0 = Date.now();
+    fetch(location.pathname + '?clock=' + t0, { method: 'HEAD', cache: 'no-store' }).then(function (r) {
+      var d = Date.parse(r.headers.get('Date') || ''), t1 = Date.now();
+      if (d && t1 - t0 < 3000) { duelOffset = d + 500 - (t0 + t1) / 2; L('clock offset ' + Math.round(duelOffset / 1000) + 's'); }
+    }).catch(function () {});
+  }
+  clockSync(); setInterval(clockSync, 600000);
   function duelHandle(d) {
     if (!window.Duel || duelDemoOn) return;
     var live = d && (d.state === 'spun' || d.state === 'playing' || (d.state === 'done' && Date.now() + duelOffset - (d.ended || 0) < 25000));
