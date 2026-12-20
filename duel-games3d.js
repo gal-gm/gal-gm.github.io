@@ -497,8 +497,9 @@
       fg.setAttribute('position', new T.BufferAttribute(fp, 3));
       snow = new T.Points(fg, new T.PointsMaterial({ map: X3.radTex(T), color: '#ffffff', size: 0.5, transparent: true, opacity: 0.9, depthWrite: false, fog: false })); snow.frustumCulled = false; scene.add(snow);
     }
+    var farClouds = null;                                     // עננים גבוהים מעל המפה. במבט על הם מסתירים את המסלול
     if (K.id) {
-      scene.add(inst(T, cloudG, new T.MeshBasicMaterial({ vertexColors: true, fog: false, toneMapped: false }), ring(18, -bb.r, 500, function (x, y) { return [x, 90 + rnd() * 70, y, rnd() * TAU, 14 + rnd() * 16, 7 + rnd() * 5]; })));
+      scene.add(farClouds = inst(T, cloudG, new T.MeshBasicMaterial({ vertexColors: true, fog: false, toneMapped: false }), ring(18, -bb.r, 500, function (x, y) { return [x, 90 + rnd() * 70, y, rnd() * TAU, 14 + rnd() * 16, 7 + rnd() * 5]; })));
       [['#ff4d8d', '#ffffff'], ['#ffd23f', '#e8452c'], ['#2fd4ff', '#ffffff'], ['#7ddc5a', '#ffd23f']].forEach(function (q, i) { var an = i / 4 * TAU + 0.6; balloon(bb.cx + Math.cos(an) * (bb.r * 0.75 + i * 9), 34 + i * 7, bb.cy + Math.sin(an) * (bb.r * 0.7), q[0], q[1]); });
     }
 
@@ -730,7 +731,7 @@
         return;
       }
       var pv = ctx.pov;                                       // צופה בחר: רק שחקן אחד, או מבט על המסלול
-      scene.fog.near = pv === 'top' ? 1e5 : th.fogN; scene.fog.far = pv === 'top' ? 2e5 : th.fogF; skyStuff.visible = pv !== 'top';      // במבט על: בלי עננים שמסתירים
+      scene.fog.near = pv === 'top' ? 1e5 : th.fogN; scene.fog.far = pv === 'top' ? 2e5 : th.fogF; skyStuff.visible = pv !== 'top'; if (farClouds) farClouds.visible = pv !== 'top';      // במבט על: בלי עננים שמסתירים
       if (pv === 'host' || pv === 'guest') { var pk = pv === 'guest' ? 1 : 0; R.setScissorTest(false); R.setViewport(0, 0, w, h); aim(pk, dt, w / h); R.render(scene, cam); tag(1 - pk, 0, 0, w, h); return; }
       if (pv === 'top') { R.setScissorTest(false); R.setViewport(0, 0, w, h); topView(w / h); R.render(scene, cam); tag(0, 0, 0, w, h); tag(1, 0, 0, w, h); return; }
       var side = w > h * 1.6;                                 // צופים: מסך מפוצל. GalGM למעלה (או משמאל כשהמסך רחב), הצופה למטה
