@@ -470,6 +470,7 @@ a.zt:hover .zt-icon { transform: scale(1.16) rotate(-9deg); }
 .ar-row.has-win { box-shadow: inset 0 0 0 1px rgba(255, 77, 141, 0.45); }
 .ar-i { width: 26px; font-family: var(--display); font-weight: 800; color: var(--mute); }
 .ar-name { flex: 1; min-width: 0; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: plaintext; text-align: right; }
+.ar-name[dir], .pv-n[dir] { unicode-bidi: isolate; direction: rtl; }      /* "X ניצח את Y": תמיד מימין לשמאל, גם כשהשמות באנגלית */
 .ar-wl { display: flex; align-items: baseline; gap: 4px; font-size: 0.78rem; color: var(--mute); }
 .ar-wl b { font-family: var(--display); font-size: 1.1rem; }
 .ar-wl b.w { color: #ff4d8d; }

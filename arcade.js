@@ -44,9 +44,9 @@
       return '<li class="ar-row' + (i < 3 && p.w ? ' has-win' : '') + '"><span class="ar-i">' + (i + 1) + '</span><span class="ar-name">' + esc(p.name) + '</span>' + wl(p) + '</li>';
     }).join('') || '<li class="ar-empty">עוד אין קרבות בין צופים. הראשון שינצח יהיה במקום הראשון.</li>';
     $('#pvRecent').innerHTML = pv.recent.map(function (m) {
-      if (m.winner === 'draw') return '<li class="ar-rec"><span class="ar-name">' + esc(m.name) + ' · ' + esc(m.name2) + '</span><span class="ar-tag">תיקו</span><span class="ar-game">' + esc(labels[m.game] || '') + '</span><span class="ar-when">' + ago(m.ended) + '</span></li>';
+      if (m.winner === 'draw') return '<li class="ar-rec"><span class="ar-name" dir="rtl"><bdi>' + esc(m.name) + '</bdi> · <bdi>' + esc(m.name2) + '</bdi></span><span class="ar-tag">תיקו</span><span class="ar-game">' + esc(labels[m.game] || '') + '</span><span class="ar-when">' + ago(m.ended) + '</span></li>';
       var w = m.winner === 'host' ? m.name : m.name2, l = m.winner === 'host' ? m.name2 : m.name;
-      return '<li class="ar-rec"><span class="ar-name"><b class="pv-w">' + esc(w) + '</b> <span class="pv-beat">ניצח את</span> ' + esc(l) + '</span><span class="ar-game">' + esc(labels[m.game] || '') + '</span><span class="ar-when">' + ago(m.ended) + '</span></li>';
+      return '<li class="ar-rec"><span class="ar-name" dir="rtl"><b class="pv-w"><bdi>' + esc(w) + '</bdi></b> <span class="pv-beat">ניצח את</span> <bdi>' + esc(l) + '</bdi></span><span class="ar-game">' + esc(labels[m.game] || '') + '</span><span class="ar-when">' + ago(m.ended) + '</span></li>';
     }).join('') || '<li class="ar-empty">עוד אין קרבות.</li>';
   }
   var boardT = 0;
@@ -94,7 +94,7 @@
     var liveH = '';
     if (st && st.live && st.live.length) {         // קרבות שרצים עכשיו: אפשר לצפות
       liveH = '<h3 class="pv-h">קרבות עכשיו <span>' + st.live.length + '</span></h3><ul class="pv-list">' + st.live.map(function (m) {
-        return '<li class="pv-u"><span class="pv-n"><bdi>' + esc(m.name) + '</bdi> נגד <bdi>' + esc(m.name2) + '</bdi></span><span class="pv-busy">' + esc(labels[m.game] || '') + '</span>' +
+        return '<li class="pv-u"><span class="pv-n" dir="rtl"><bdi>' + esc(m.name) + '</bdi> נגד <bdi>' + esc(m.name2) + '</bdi></span><span class="pv-busy">' + esc(labels[m.game] || '') + '</span>' +
           '<a class="du-btn is-sm" href="duel.html?pvp=' + m.id + '&watch=1">צפייה</a></li>';
       }).join('') + '</ul>';
     }
