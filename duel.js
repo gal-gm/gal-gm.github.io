@@ -69,13 +69,13 @@
   function wrongDevice(m) { return m && m.game === 'aim' && m.device && (m.device === 'phone') !== PHONE ? m.device : ''; }
 
   // ───── המשחק עצמו (הגלגל ואחריו המשחק) ─────
-  function play(m, role, tok, names) {
+  function play(m, role, tok, names, more) {
     var key = m.id + ':' + role + ':' + (m.spin_at || 0);
     if (view && viewKey === key) return;
     stopPlay();
     viewKey = key;
     var box = $('#arena'); box.hidden = false;
-    view = Duel.mount({ el: box, match: m, role: role, tok: tok, offset: offset, names: names || { host: 'GalGM', guest: m.name } });
+    view = Duel.mount({ el: box, match: m, role: role, tok: tok, offset: offset, names: names || { host: 'GalGM', guest: m.name }, pick: !!(more && more.pick) });
     try { box.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
     document.documentElement.classList.add('is-playing');
     if (APP && window.pywebview && window.pywebview.api) try { window.pywebview.api.play(true); } catch (e) {}
@@ -213,7 +213,7 @@
       offset = j.now - Date.now();
       if (WATCH) {                                   // רק צפייה: בלי שליחת מקשים
         var w = j.watch, back = '<a class="du-btn is-ghost" href="arcade.html#pvp">חזרה לארקייד</a>';
-        if (w && (w.state === 'spun' || w.state === 'playing' || (w.state === 'done' && view))) { $('#panel').innerHTML = ''; play(w, 'spec', '', { host: w.name, guest: w.name2 }); }
+        if (w && (w.state === 'spun' || w.state === 'playing' || (w.state === 'done' && view))) { $('#panel').innerHTML = ''; play(w, 'spec', '', { host: w.name, guest: w.name2 }, { pick: true }); }
         else { stopPlay(); $('#panel').innerHTML = '<section class="du-card"><h2>' + (w && w.state === 'done' ? 'הקרב נגמר' : 'הקרב לא רץ עכשיו') + '</h2><p>' + (w ? esc(w.name) + ' נגד ' + esc(w.name2) : '') + '</p>' + back + '</section>'; }
         return;
       }

@@ -237,6 +237,7 @@
     var cv = ctx.canvas, portrait = ctx.device === 'phone', FPS = aimFps(ctx.seed, ctx.device) && ctx.role !== 'spec';
     var AW = portrait ? 750 : 1000, AH = portrait ? 1000 : 750, TR = 45;
     var rand = rng(ctx.seed), bits = [], booms = [], shown = 0, targets = [], score = 0, hits = 0, misses = 0, combo = 0, lastHit = 0, st = null, fin = false, sentAt = 0, pops = [];
+    var cur = [AW / 2, AH / 2], lastEv = null, vAt = 0, vSent = '', SP = { h: null, g: null };   // הכוונת והפגיעה האחרונה: נשלחות לצופים
     // ב-FPS כל מטרה יושבת על קיר במרחק 10, כמו בדף GALGAIM
     var WZ = 10, RX = 7, FY = -2.6, CY = 3.4, FR = 0.6, RAD = Math.PI / 180, yaw = 0, pitch = 0, recoil = 0, beeped = 99;
     var cfg = { deg: 0.028, fov: 103 };
@@ -257,18 +258,20 @@
     function report(final) {
       if (fin) return;
       if (final) { fin = true; ctx.sfx('buzzer'); }
-      ctx.send({ t: final ? 'fin' : 'sc', s: score, h: hits, m: misses }); sentAt = performance.now();
+      var tg = []; targets.forEach(function (t) { tg.push(Math.round(t.x), Math.round(t.y)); });
+      if (FPS) cur = aimedAt();
+      ctx.send({ t: final ? 'fin' : 'sc', s: score, h: hits, m: misses, tg: tg, c: [Math.round(cur[0]), Math.round(cur[1])], e: lastEv }); sentAt = performance.now();
     }
     function take(i, x, y) {
       var now = performance.now(), speed = lastHit ? Math.max(0, Math.round(100 - (now - lastHit) / 6)) : 50;
-      combo++; hits++; lastHit = now;
+      combo++; hits++; lastHit = now; lastEv = [Math.round(x), Math.round(y)];
       var pts = 100 + speed + Math.min(10, combo - 1) * 5;
       score += pts; pops.push({ x: x, y: y, t: now, v: '+' + pts });
       for (var q = 0; q < 14; q++) { var an = q / 14 * Math.PI * 2 + Math.random() * 0.3, sp = 260 + Math.random() * 260; bits.push({ x: x, y: y, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, t: now }); }
       booms.push({ x: x, y: y, t: now });
       targets.splice(i, 1); spawn(); ctx.sfx('hit', { n: combo - 1 }); report(false);
     }
-    function lose(x, y) { misses++; combo = 0; score = Math.max(0, score - 50); pops.push({ x: x, y: y, t: performance.now(), v: '-50', miss: true }); ctx.sfx('miss'); report(false); }
+    function lose(x, y) { lastEv = [Math.round(x), Math.round(y)]; misses++; combo = 0; score = Math.max(0, score - 50); pops.push({ x: x, y: y, t: performance.now(), v: '-50', miss: true }); ctx.sfx('miss'); report(false); }
     var look = FPS ? mouseLook(cv, {
       move: function (dx, dy) { if (fin) return; var k = cfg.deg * look.sens(); yaw = Math.max(-80, Math.min(80, yaw + dx * k)); pitch = Math.max(-50, Math.min(50, pitch - dy * k)); },
       down: function (b) { if (b === 0) fire(); },
@@ -291,11 +294,74 @@
       if (ctx.role === 'spec' || ctx.phase() !== 'play' || fin) return;
       e.preventDefault();
       var r = cv.getBoundingClientRect(), G = geo();
-      var x = ((e.clientX - r.left) * G.f.dpr - G.x0) / G.s, y = ((e.clientY - r.top) * G.f.dpr - G.y0) / G.s;
+      var x = ((e.clientX - r.left) * G.f.dpr - G.x0) / G.s, y = ((e.clientY - r.top) * G.f.dpr - G.y0) / G.s; cur = [x, y];
       for (var i = 0; i < targets.length; i++) { var t = targets[i]; if (Math.hypot(t.x - x, t.y - y) <= TR * 1.08) { take(i, t.x, t.y); return; } }
       lose(x, y);
     }
-    if (ctx.role !== 'spec' && !FPS) cv.addEventListener('pointerdown', onDown);
+    function onMove(e) { var r = cv.getBoundingClientRect(), G = geo(); cur = [((e.clientX - r.left) * G.f.dpr - G.x0) / G.s, ((e.clientY - r.top) * G.f.dpr - G.y0) / G.s]; }
+    if (ctx.role !== 'spec' && !FPS) { cv.addEventListener('pointerdown', onDown); cv.addEventListener('pointermove', onMove); }
+
+    /* ── צופים: רואים את הלוח של כל שחקן: המטרות, הכוונת, פגיעות והחטאות ── */
+    function specSide(k, s, v) {
+      var o = SP[k] || (SP[k] = { tg: [], c: null, cs: null, h: 0, m: 0, sc: 0, fx: [], born: {} });
+      if (s) { var dh = s[1] - o.h, dm = s[2] - o.m, ds = s[0] - o.sc, e = v && v[2] >= 0 ? [v[2], v[3]] : o.c;
+        if (e && (dh > 0 || dm > 0)) o.fx.push({ x: e[0], y: e[1], t: performance.now(), hit: dh > 0, v: dh > 0 ? '+' + Math.max(0, ds) : '-50' });
+        o.h = s[1]; o.m = s[2]; o.sc = s[0]; }
+      if (v) { o.c = [v[0], v[1]]; if (!o.cs) o.cs = o.c.slice(); var tg = [], nb = {};
+        for (var i = 4; i + 1 < v.length; i += 2) { var key = v[i] + ',' + v[i + 1]; tg.push({ x: v[i], y: v[i + 1], born: o.born[key] || performance.now() }); nb[key] = tg[tg.length - 1].born; }
+        o.tg = tg; o.born = nb; }
+    }
+    function specBoard(g, k, name, col, bx, by, bw, bh, hh, dpr, now, c) {
+      var o = SP[k] || { tg: [], fx: [], h: 0, m: 0, sc: 0 }, S = Math.min(bw / AW, bh / AH), x0 = bx + (bw - AW * S) / 2, y0 = by + (bh - AH * S) / 2, s = st && st[k === 'h' ? 'h' : 'g'];
+      // כותרת: שם, ניקוד, פגיעות והחטאות
+      var hy = y0 - hh * 0.55, fs = Math.round(hh * 0.5);
+      g.textBaseline = 'middle'; g.direction = 'rtl'; g.textAlign = 'right'; g.fillStyle = '#fff'; g.font = '800 ' + fs + 'px Heebo, sans-serif';
+      g.fillText(name, x0 + AW * S, hy);
+      g.direction = 'ltr'; g.textAlign = 'left'; g.fillStyle = col; g.font = '900 ' + Math.round(fs * 1.15) + 'px Unbounded, sans-serif';
+      var scT = String(s ? s[0] : 0); g.fillText(scT, x0, hy); var sw = g.measureText(scT).width;
+      g.fillStyle = 'rgba(245,245,240,0.6)'; g.font = '700 ' + Math.round(fs * 0.62) + 'px Heebo, sans-serif'; g.direction = 'rtl'; g.textAlign = 'left';
+      g.fillText((s ? s[1] : 0) + ' פגיעות · ' + (s ? s[2] : 0) + ' החטאות', x0 + sw + 14 * dpr, hy + dpr);
+      g.direction = 'inherit';
+      // הלוח
+      g.save(); rrect(g, x0, y0, AW * S, AH * S, 14 * dpr);
+      var bg = g.createRadialGradient(x0 + AW * S / 2, y0 + AH * S / 2, 0, x0 + AW * S / 2, y0 + AH * S / 2, Math.max(AW, AH) * S * 0.7);
+      bg.addColorStop(0, '#161624'); bg.addColorStop(1, '#0a0a10'); g.fillStyle = bg; g.fill(); g.clip();
+      g.strokeStyle = 'rgba(255,255,255,0.035)'; g.lineWidth = 1; g.beginPath();
+      for (var gx = 50; gx < AW; gx += 50) { g.moveTo(x0 + gx * S, y0); g.lineTo(x0 + gx * S, y0 + AH * S); }
+      for (var gy = 50; gy < AH; gy += 50) { g.moveTo(x0, y0 + gy * S); g.lineTo(x0 + AW * S, y0 + gy * S); }
+      g.stroke();
+      var live = ctx.phase() === 'play' && !(s && s[3]);
+      if (live) o.tg.forEach(function (t) { ball(g, x0 + t.x * S, y0 + t.y * S, TR * S * popK(t, now), col, dpr); });
+      o.fx = o.fx.filter(function (f) { return now - f.t < 700; });
+      o.fx.forEach(function (f) {
+        var kk = (now - f.t) / 700, X = x0 + f.x * S, Y = y0 + f.y * S; g.globalAlpha = 1 - kk;
+        if (f.hit) { g.strokeStyle = col; g.lineWidth = (8 - 6 * kk) * dpr; g.beginPath(); g.arc(X, Y, TR * S * (1 + kk * 1.6), 0, Math.PI * 2); g.stroke(); }
+        else { var q = 14 * S; g.strokeStyle = '#ff5d5d'; g.lineWidth = 4 * dpr; g.beginPath(); g.moveTo(X - q, Y - q); g.lineTo(X + q, Y + q); g.moveTo(X + q, Y - q); g.lineTo(X - q, Y + q); g.stroke(); }
+        g.fillStyle = f.hit ? '#fff' : '#ff5d5d'; g.font = '900 ' + Math.round(28 * S) + 'px Unbounded, sans-serif'; g.textAlign = 'center'; g.direction = 'ltr';
+        g.fillText(f.v, X, Y - (34 + 60 * kk) * S); g.direction = 'inherit'; g.globalAlpha = 1;
+      });
+      if (live && o.cs) {                                  // הכוונת של השחקן
+        o.cs[0] += (o.c[0] - o.cs[0]) * 0.35; o.cs[1] += (o.c[1] - o.cs[1]) * 0.35;
+        var X = x0 + o.cs[0] * S, Y = y0 + o.cs[1] * S, gp = 6 * dpr, ln = 12 * dpr;
+        [['rgba(0,0,0,0.7)', 5], [col, 2.6]].forEach(function (q) { g.strokeStyle = q[0]; g.lineWidth = q[1] * dpr; g.beginPath(); g.moveTo(X - gp - ln, Y); g.lineTo(X - gp, Y); g.moveTo(X + gp, Y); g.lineTo(X + gp + ln, Y); g.moveTo(X, Y - gp - ln); g.lineTo(X, Y - gp); g.moveTo(X, Y + gp); g.lineTo(X, Y + gp + ln); g.stroke(); });
+        g.fillStyle = '#fff'; g.beginPath(); g.arc(X, Y, 2 * dpr, 0, Math.PI * 2); g.fill();
+      }
+      if (st && ctx.phase() === 'play') { var left = Math.max(0, Math.min(1, (st.end - ctx.now()) / 15000)); g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(x0, y0, AW * S, 5 * dpr); g.fillStyle = left < 0.2 ? '#ff5d5d' : col; g.fillRect(x0, y0, AW * S * left, 5 * dpr); }
+      if (s && s[3] && ctx.phase() === 'play') { g.fillStyle = 'rgba(8,8,14,0.55)'; g.fillRect(x0, y0, AW * S, AH * S); g.fillStyle = c.mute; g.textAlign = 'center'; g.font = '800 ' + Math.round(30 * S) + 'px Heebo, sans-serif'; g.fillText('סיים', x0 + AW * S / 2, y0 + AH * S / 2); }
+      g.restore();
+      rrect(g, x0, y0, AW * S, AH * S, 14 * dpr); g.strokeStyle = col; g.globalAlpha = 0.55; g.lineWidth = 2 * dpr; g.stroke(); g.globalAlpha = 1;
+    }
+    function specFrame(g, f, c, now) {
+      var who = ctx.pov === 'host' ? ['h'] : ctx.pov === 'guest' ? ['g'] : ['h', 'g'], dpr = f.dpr, pad = 14 * dpr, hh = Math.max(30 * dpr, Math.min(f.w, f.h) * 0.07), n = who.length;
+      if (ctx.pick) f = { w: f.w, h: f.h - 48 * dpr, dpr: dpr };          // מקום לכפתורים למטה
+      // שני לוחות: זה ליד זה או אחד מעל השני, לפי מה שנותן לוח גדול יותר
+      var sideS = Math.min((f.w - pad * (n + 1)) / n / AW, (f.h - pad * 2 - hh) / AH), stackS = Math.min((f.w - pad * 2) / AW, (f.h - pad * (n + 1) - hh * n) / n / AH), side = n === 1 || sideS >= stackS;
+      who.forEach(function (k, i) {
+        var col = k === 'h' ? c.host : c.guest, name = ctx.names[k === 'h' ? 'host' : 'guest'], j = n === 2 ? 1 - i : 0;     // GalGM/המזמין מימין
+        if (side) { var cw = (f.w - pad * (n + 1)) / n; specBoard(g, k, name, col, pad + j * (cw + pad), pad + hh, cw, f.h - pad * 2 - hh, hh, dpr, now, c); }
+        else { var ch = (f.h - pad * (n + 1)) / n - hh; specBoard(g, k, name, col, pad, pad + hh + i * (ch + hh + pad), f.w - pad * 2, ch, hh, dpr, now, c); }
+      });
+    }
 
     function ball(g, X, Y, RR, col, dpr) {                      // מטרה: כדור עם עומק
       if (RR <= 0) return;
@@ -351,7 +417,7 @@
       look.hint(g, W, Hh, dpr, 'מצב FPS: לוחצים כדי לנעול את העכבר · קליק שמאלי יורה', ctx.phase() === 'over' || fin);
     }
     return {
-      state: function (s) { st = s; ctx.score(s.h[0], s.g[0]); },
+      state: function (s) { st = s; ctx.score(s.h[0], s.g[0]); if (ctx.role === 'spec') { specSide('h', s.h, s.hv); specSide('g', s.g, s.gv); } },
       status: function () {
         if (ctx.phase() !== 'play' || !st) return '';
         return (FPS ? 'מצב FPS · ' : '') + Math.max(0, Math.ceil((st.end - ctx.now()) / 1000)) + ' שניות';
@@ -361,8 +427,13 @@
         g.clearRect(0, 0, G.f.w, G.f.h);
         if (ctx.role !== 'spec' && st && ctx.phase() === 'play' && ctx.now() >= st.end && !fin) report(true);
         if (ctx.role !== 'spec' && !fin && now - sentAt > 1000 && ctx.phase() === 'play') report(false);
+        if (ctx.role !== 'spec' && !fin && ctx.phase() === 'play' && now - vAt > 70) {          // הכוונת לצופים
+          var cc = FPS ? aimedAt() : cur, ck = Math.round(cc[0]) + ',' + Math.round(cc[1]);
+          if (ck !== vSent) { vSent = ck; vAt = now; ctx.send({ t: 'v', c: [Math.round(cc[0]), Math.round(cc[1])] }); }
+        }
         if (ctx.role !== 'spec' && st && ctx.phase() === 'play' && !fin) { var sl = Math.ceil((st.end - ctx.now()) / 1000); if (sl <= 3 && sl > 0 && sl < beeped) { beeped = sl; ctx.sfx('tick'); } }
-        if (ctx.role === 'spec') {                // צופים: שני פסי ניקוד
+        if (ctx.role === 'spec' && st && (SP.h || SP.g) && (st.hv || st.gv)) { specFrame(g, G.f, c, now); return; }
+        if (ctx.role === 'spec') {                // צופים (שרת ישן): שני פסי ניקוד
           var a = st ? st.h[0] : 0, b = st ? st.g[0] : 0, mx = Math.max(1000, a, b) * 1.1;
           [[ctx.names.host, a, c.host, st ? st.h[1] : 0, 0.3], [ctx.names.guest, b, c.guest, st ? st.g[1] : 0, 0.62]].forEach(function (r) {
             var y = G.f.h * r[4], w = G.f.w * 0.84, x = G.f.w * 0.08, hgt = G.f.h * 0.14;
@@ -406,7 +477,7 @@
         g.direction = 'inherit';
         if (fin && ctx.phase() !== 'over') { g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = c.mute; g.font = '800 ' + Math.round(30 * S) + 'px Heebo, sans-serif'; g.fillText('מחכים ליריב…', bx + bw / 2, by + bh / 2); }
       },
-      destroy: function () { cv.removeEventListener('pointerdown', onDown); if (look) look.destroy(); },
+      destroy: function () { cv.removeEventListener('pointerdown', onDown); cv.removeEventListener('pointermove', onMove); if (look) look.destroy(); },
     };
   }
 
@@ -485,6 +556,20 @@
       loop: function (k) { if (opts.mute || role === 'spec' || !window.DuelSound || phase === 'over') return NOLOOP; var h = window.DuelSound.loop(k); loops.push(h); return h; },
     };
     if (GAMES[m.game]) game = GAMES[m.game](ctx);
+    /* ── צופים באתר: כפתורים לבחור על מי מסתכלים (opts.pick) ── */
+    var POVS = { sniper: [['host'], ['guest'], ['', 'מבט על']], race: [['', 'שניהם'], ['host'], ['guest'], ['top', 'מבט על']], aim: [['', 'שניהם'], ['host'], ['guest']] }[m.game];
+    var povBar = null;
+    if (role === 'spec' && opts.pick && POVS) {
+      ctx.pick = true; povBar = document.createElement('div'); povBar.className = 'dg-pov'; povBar.setAttribute('role', 'group'); povBar.setAttribute('aria-label', 'על מי מסתכלים');
+      povBar.innerHTML = POVS.map(function (p) { return '<button type="button" data-pov="' + p[0] + '" class="is-' + (p[0] || 'all') + '"' + ((ctx.pov || '') === p[0] ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>' + esc(p[1] || names[p[0]]) + '</button>'; }).join('');
+      q('.dg-stage').appendChild(povBar);
+      povBar.addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b) return;
+        ctx.pov = b.dataset.pov || null;
+        [].forEach.call(povBar.children, function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+        b.blur();
+      });
+    }
     function quiet() { loops.forEach(function (h) { h.stop(); }); loops = []; }
 
     /* ── מסך מלא: באייפון אין מסך מלא אמיתי, אז המשחק פשוט תופס את כל הדף ── */
@@ -579,6 +664,7 @@
       var showWheel = sinceSpin < WHEEL_MS && phase === 'wait' && !opts.noWheel, showMaps = maps && ((phase === 'wait' && sinceSpin >= WHEEL_MS && sinceSpin < WHEEL_MS + mapT) || (phase === 'count' && (mapOn || sinceSpin < WHEEL_MS + mapT + 5000)));
       if (!showMaps) mapsOff();
       wheel.hidden = !showWheel; cv.hidden = showWheel;
+      if (povBar) povBar.hidden = phase !== 'play';          // הכפתורים רק בזמן המשחק (לא על הגרלת המפה והתוצאה)
       if (showWheel) {
         var pg = window.DuelWheel.draw(wheel, m.wheel && m.wheel.length ? m.wheel : [m.game], m.game, m.seed >>> 0, sinceSpin, LABELS), landed = sinceSpin > window.DuelWheel.SPIN_MS;
         if (role !== 'spec') { if (pg !== peg && peg >= 0 && !landed) ctx.sfx('wheel', { gap: 45 }); if (landed && !picked) { picked = true; ctx.sfx('picked'); } }

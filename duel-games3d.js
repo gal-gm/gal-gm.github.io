@@ -707,6 +707,15 @@
       if (snow) snow.position.set(cam.position.x, 0, cam.position.z);
       sun.target.position.set(o.x + cx * 14, 0, o.y + cy * 14); sun.position.copy(sun.target.position).addScaledVector(sunDir, 140); sun.target.updateMatrixWorld();
     }
+    function topView(aspect) {                                // מבט על: כל המסלול מלמעלה
+      var cx = (bb.x0 + bb.x1) / 2, cz = (bb.y0 + bb.y1) / 2, sx = (bb.x1 - bb.x0) / 2 + 10, sz = (bb.y1 - bb.y0) / 2 + 10, tf = Math.tan(24 * Math.PI / 180);
+      cam.fov = 48; cam.aspect = aspect; cam.updateProjectionMatrix();
+      var H = Math.max(sz / tf, sx / (tf * aspect)) * 1.02;
+      cam.position.set(cx, H, cz + H * 0.18); cam.lookAt(cx, 0, cz); cam.updateMatrixWorld();
+      sky.position.copy(cam.position); skyStuff.position.copy(cam.position);
+      if (snow) snow.position.set(cx, 0, cz);
+      sun.target.position.set(cx, 0, cz); sun.position.copy(sun.target.position).addScaledVector(sunDir, 140); sun.target.updateMatrixWorld();
+    }
     var tags = [];                                            // שמות מעל המכוניות, ב-2D
     function tag(k, vx, vy, vw, vh) {
       var o = view[k], u = cars[k].userData; v3.set(o.x, 3.4 + u.y, o.y).project(cam);
@@ -720,6 +729,10 @@
         R.setScissorTest(false); R.setViewport(0, 0, w, h); aim(myI, dt, w / h); R.render(scene, cam); tag(1 - myI, 0, 0, w, h);
         return;
       }
+      var pv = ctx.pov;                                       // צופה בחר: רק שחקן אחד, או מבט על המסלול
+      scene.fog.near = pv === 'top' ? 1e5 : th.fogN; scene.fog.far = pv === 'top' ? 2e5 : th.fogF; skyStuff.visible = pv !== 'top';      // במבט על: בלי עננים שמסתירים
+      if (pv === 'host' || pv === 'guest') { var pk = pv === 'guest' ? 1 : 0; R.setScissorTest(false); R.setViewport(0, 0, w, h); aim(pk, dt, w / h); R.render(scene, cam); tag(1 - pk, 0, 0, w, h); return; }
+      if (pv === 'top') { R.setScissorTest(false); R.setViewport(0, 0, w, h); topView(w / h); R.render(scene, cam); tag(0, 0, 0, w, h); tag(1, 0, 0, w, h); return; }
       var side = w > h * 1.6;                                 // צופים: מסך מפוצל. GalGM למעלה (או משמאל כשהמסך רחב), הצופה למטה
       R.setScissorTest(true);
       [0, 1].forEach(function (k) {
@@ -750,17 +763,19 @@
       var now = ctx.now(), t = performance.now(), bar = C.bar;
       tags.forEach(function (q) { outlined(g, ctx.names[q.k ? 'guest' : 'host'], q.x * dpr, q.y * dpr, 17 * dpr * q.s, q.k ? c.guest : c.host); });
       if (role === 'spec') {
-        var side = W > Hh * 1.6;
-        g.fillStyle = 'rgba(8,8,14,0.9)'; if (side) g.fillRect(W / 2 - 2 * dpr, 0, 4 * dpr, Hh); else g.fillRect(0, Hh / 2 - 2 * dpr, W, 4 * dpr);
+        var one = !!ctx.pov, side = !one && W > Hh * 1.6;      // one: מסך אחד (שחקן אחד או מבט על), הכיתובים אחד מתחת לשני
+        g.fillStyle = 'rgba(8,8,14,0.9)'; if (one) {} else if (side) g.fillRect(W / 2 - 2 * dpr, 0, 4 * dpr, Hh); else g.fillRect(0, Hh / 2 - 2 * dpr, W, 4 * dpr);
         if (st) [0, 1].forEach(function (k) {
-          var mine = st[k ? 'g' : 'h'][7], his = st[k ? 'h' : 'g'][7], y = (side ? 0 : k * Hh / 2) + 30 * dpr;
+          var mine = st[k ? 'g' : 'h'][7], his = st[k ? 'h' : 'g'][7], y = (one ? k * 42 * dpr : side ? 0 : k * Hh / 2) + 30 * dpr;
           var txt = ctx.names[k ? 'guest' : 'host'] + ' · ' + 'סיבוב ' + C.lapOf(k ? 'g' : 'h') + '/' + RC.LAPS;
           g.font = font(17 * dpr, 900); var tw = g.measureText(txt).width + 30 * dpr, x = (side && k ? W / 2 : 0) + 12 * dpr + tw / 2;
           rrect(g, x - tw / 2, y - 17 * dpr, tw, 34 * dpr, 17 * dpr); g.fillStyle = 'rgba(8,8,14,0.7)'; g.fill(); g.strokeStyle = k ? c.guest : c.host; g.lineWidth = 2 * dpr; g.stroke();
           label(g, txt, x, y + dpr, 17 * dpr, mine >= his ? '#ffd23f' : '#fff', 900);
         });
         var mw = Math.min(130 * dpr, W * 0.2), mk = mw / Math.max(bb.x1 - bb.x0, bb.y1 - bb.y0);
-        if (side) minimap(g, W / 2 - (bb.x1 - bb.x0) * mk / 2, Hh - (bb.y1 - bb.y0) * mk - 22 * dpr, mw, dpr);
+        if (ctx.pov === 'top') {}
+        else if (one) minimap(g, W - (bb.x1 - bb.x0) * mk - 22 * dpr, Hh - (bb.y1 - bb.y0) * mk - 22 * dpr, mw, dpr);
+        else if (side) minimap(g, W / 2 - (bb.x1 - bb.x0) * mk / 2, Hh - (bb.y1 - bb.y0) * mk - 22 * dpr, mw, dpr);
         else minimap(g, W - (bb.x1 - bb.x0) * mk - 22 * dpr, Hh / 2 - (bb.y1 - bb.y0) * mk / 2, mw, dpr);
         return;
       }

@@ -181,3 +181,14 @@
 
 /* התור: כמה צופים לפני (בזמן שמחכים ש-GalGM יאשר) */
 .du-q { display: inline-block; margin: 2px auto 4px; padding: 6px 14px; border-radius: 999px; background: rgba(168, 119, 255, 0.14); border: 1px solid rgba(168, 119, 255, 0.4); color: #e6d9ff; font-weight: 700; }
+
+/* צפייה באתר: על מי מסתכלים (שחקן אחד, שניהם, מבט על) */
+.dg-pov { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 6; display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(8, 8, 14, 0.72); border: 1px solid rgba(255, 255, 255, 0.1); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); max-width: calc(100% - 24px); }
+.dg-pov button { flex: 0 1 auto; min-width: 0; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: plaintext; border: 0; border-radius: 999px; padding: 8px 14px; background: transparent; color: rgba(245, 245, 240, 0.7); font: 800 0.82rem Heebo, sans-serif; cursor: pointer; transition: background 0.15s, color 0.15s; }
+.dg-pov button:hover { color: #fff; background: rgba(255, 255, 255, 0.07); }
+.dg-pov button[aria-pressed="true"] { color: #fff; background: rgba(255, 255, 255, 0.14); }
+.dg-pov button.is-host[aria-pressed="true"] { background: var(--acc, #a877ff); }
+.dg-pov button.is-guest[aria-pressed="true"] { background: #ff4d8d; color: #fff; }
+.dg-pov button:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
+@media (max-width: 520px) { .dg-pov button { padding: 7px 10px; font-size: 0.76rem; max-width: 110px; } }
+.dg-pov[hidden] { display: none; }
