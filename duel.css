@@ -192,3 +192,25 @@
 .dg-pov button:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
 @media (max-width: 520px) { .dg-pov button { padding: 7px 10px; font-size: 0.76rem; max-width: 110px; } }
 .dg-pov[hidden] { display: none; }
+
+/* עוצמת הקול של המשחק: כפתור רמקול בפינה, פס הנמכה וכפתור השתקה */
+.dg.has-vol .dg-top { position: relative; padding-right: 62px; }
+.dg-vol { position: absolute; top: 50%; right: 10px; margin-top: -21px; z-index: 7; direction: rtl; }
+.dg-vb { display: grid; place-items: center; width: 42px; height: 42px; padding: 9px; border: 0; border-radius: 12px; background: rgba(8, 8, 14, 0.6); color: #fff; cursor: pointer; opacity: 0.75; transition: opacity 0.15s, background 0.15s; }
+.dg-vb:hover, .dg-vb[aria-expanded="true"] { opacity: 1; background: rgba(40, 40, 58, 0.9); }
+.dg-vb:focus-visible { opacity: 1; outline: 3px solid #fff; }
+.dg-vb svg { display: block; width: 24px; height: 24px; fill: currentColor; }
+.dg-vb .x, .dg-vb.is-off .w1, .dg-vb.is-off .w2, .dg-vb.is-low .w2 { display: none; }
+.dg-vb.is-off .x { display: inline; }
+.dg-vb.is-off { color: #ff6b8e; }
+.dg-vp { position: absolute; top: calc(100% + 8px); right: 0; width: 210px; padding: 14px; border-radius: 16px; background: rgba(16, 15, 24, 0.97); border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.8); display: grid; gap: 12px; }
+.dg-vp[hidden] { display: none; }
+.dg-vr { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; margin: 6px 0; border-radius: 99px; direction: ltr; cursor: pointer; background: linear-gradient(to right, var(--acc, #a877ff) var(--p, 100%), rgba(255, 255, 255, 0.14) var(--p, 100%)); }
+.dg-vr::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 0 0 4px rgba(168, 119, 255, 0.35); }
+.dg-vr::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 0 0 4px rgba(168, 119, 255, 0.35); }
+.dg-vr:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+.dg-vm { border: 0; border-radius: 12px; padding: 9px 12px; background: rgba(255, 255, 255, 0.08); color: #fff; font: 800 0.85rem Heebo, sans-serif; cursor: pointer; }
+.dg-vm:hover { background: rgba(255, 255, 255, 0.14); }
+.dg-vm[aria-pressed="true"] { background: var(--acc, #a877ff); }
+.dg-vm:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.dg.is-full.has-vol .dg-top { padding-right: 62px; }

@@ -11,7 +11,7 @@
 
   function Kit(ac) {
     var master = ac.createGain(), comp = ac.createDynamicsCompressor(), wet = ac.createConvolver(), wetG = ac.createGain();
-    master.gain.value = 0.62;
+    master.gain.value = 0.62 * level(); masters.push(master);
     comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 6; comp.attack.value = 0.002; comp.release.value = 0.18;
     master.connect(comp); comp.connect(ac.destination);
     // הדהוד: רעש שדועך
@@ -220,6 +220,18 @@
     return { play: play, loop: loop, names: Object.keys(S), stopLoops: function () { loops.slice().forEach(function (h) { h.stop(); }); } };
   }
 
+  /* ── עוצמה והשתקה של השחקן (נשמר בדפדפן) ── */
+  var masters = [], vol = 1, muted = false;
+  try { var sv = JSON.parse(localStorage.getItem('gmDuelVol') || 'null'); if (sv) { vol = Math.max(0, Math.min(1, +sv.v || 0)); muted = !!sv.m; } } catch (e) {}
+  function level() { return muted ? 0 : vol * vol; }          // בריבוע: הפס מרגיש טבעי לאוזן
+  function setVolume(v, m) {
+    if (v != null && isFinite(+v)) vol = Math.max(0, Math.min(1, +v));
+    if (m != null) muted = !!m;
+    try { localStorage.setItem('gmDuelVol', JSON.stringify({ v: vol, m: muted })); } catch (e) {}
+    masters.forEach(function (g) { try { g.gain.setTargetAtTime(0.62 * level(), g.context.currentTime, 0.03); } catch (e) {} });
+    return { v: vol, m: muted };
+  }
+
   /* ── הקונטקסט של הדף. הדפדפן מפעיל אותו רק אחרי לחיצה ראשונה ── */
   var AC = null, K = null;
   function wake() {
@@ -242,6 +254,7 @@
     },
     loop: function (name) { try { if (!wake()) return NONE; return K.loop(name); } catch (e) { return NONE; } },
     stopLoops: function () { try { if (K) K.stopLoops(); } catch (e) {} },
+    volume: setVolume,                                           // volume() = מה עכשיו, volume(0.5) / volume(null, true) = לשנות
     Kit: Kit,
   };
 })();

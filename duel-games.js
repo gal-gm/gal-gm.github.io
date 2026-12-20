@@ -527,6 +527,7 @@
   }
   var TROPHY = '<svg class="dg-cup" viewBox="0 0 120 120" aria-hidden="true"><path class="h" d="M30 24H12c0 24 8 38 26 42l-3-9c-9-3-14-11-15-24h11zM90 24h18c0 24-8 38-26 42l3-9c9-3 14-11 15-24H89z"/>' +
     '<path class="b" d="M28 14h64c0 34-4 58-26 64v12h14v10H40V90h14V78C32 72 28 48 28 14z"/><path class="s" d="M38 20h9c0 22 2 38 9 48-13-6-18-22-18-48z"/><path class="b" d="M32 100h56v10H32z"/><path class="t" d="M60 27l5.3 10.8 11.9 1.7-8.6 8.4 2 11.800L60 54.100l-10.6 5.6 2-11.8-8.6-8.4 11.9-1.700z"/></svg>';
+  var ICON_VOL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5h4l5-4.5v14l-5-4.5H3z"/><path class="w1" d="M15.5 8.8a4.5 4.5 0 0 1 0 6.4l-1.4-1.4a2.5 2.5 0 0 0 0-3.6z"/><path class="w2" d="M18.3 6a8.5 8.5 0 0 1 0 12l-1.4-1.4a6.5 6.5 0 0 0 0-9.2z"/><path class="x" d="M15 9.4l1.4-1.4 2.1 2.1 2.1-2.1 1.4 1.4-2.1 2.1 2.1 2.1-1.4 1.4-2.1-2.1-2.1 2.1-1.4-1.4 2.1-2.1z"/></svg>';
   var ICON_FULL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v2.5H6.5V10H4zM14 4h6v6h-2.5V6.5H14zM4 14h2.5v3.5H10V20H4zM17.5 14H20v6h-6v-2.5h3.5z"/></svg>';
   var ICON_SMALL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 4H10v6H4V7.5h3.5zM14 4h2.5v3.5H20V10h-6zM4 14h6v6H7.500v-3.500H4zM14 14h6v2.500h-3.500V20H14z"/></svg>';
 
@@ -540,7 +541,9 @@
     el.innerHTML =
       '<div class="dg' + (role === 'spec' ? ' is-spec' : '') + '"><div class="dg-top"><div class="dg-p is-host"><span class="dg-n">' + esc(names.host) + '</span><b class="dg-s" data-s="h">0</b></div>' +
       '<div class="dg-mid"><span class="dg-game"></span><span class="dg-status"></span></div>' +
-      '<div class="dg-p is-guest"><b class="dg-s" data-s="g">0</b><span class="dg-n">' + esc(names.guest) + '</span></div>' + (role === 'spec' ? '' : '<button class="dg-full" type="button" aria-label="מסך מלא" title="מסך מלא (F)">' + ICON_FULL + '</button>') + '</div>' +
+      '<div class="dg-p is-guest"><b class="dg-s" data-s="g">0</b><span class="dg-n">' + esc(names.guest) + '</span></div>' + (role === 'spec' ? '' : '<button class="dg-full" type="button" aria-label="מסך מלא" title="מסך מלא (F)">' + ICON_FULL + '</button>') +
+      (opts.mute || !window.DuelSound || !window.DuelSound.volume ? '' : '<div class="dg-vol"><button class="dg-vb" type="button" aria-label="עוצמת הקול" title="עוצמת הקול" aria-expanded="false">' + ICON_VOL + '</button>' +
+        '<div class="dg-vp" hidden><input class="dg-vr" type="range" min="0" max="100" step="1" aria-label="עוצמת הקול של המשחק"><button class="dg-vm" type="button"></button></div></div>') + '</div>' +
       '<div class="dg-stage"><canvas class="dg-wheel"></canvas><canvas class="dg-cv"></canvas><div class="dg-over" hidden></div><canvas class="dg-fx" hidden></canvas>' + '</div></div>';
     var q = function (s) { return el.querySelector(s); };
     if (m.game === 'c4') [].forEach.call(el.querySelectorAll('.dg-s'), function (x) { x.hidden = true; });
@@ -556,6 +559,27 @@
       loop: function (k) { if (opts.mute || role === 'spec' || !window.DuelSound || phase === 'over') return NOLOOP; var h = window.DuelSound.loop(k); loops.push(h); return h; },
     };
     if (GAMES[m.game]) game = GAMES[m.game](ctx);
+    /* ── עוצמת הקול: כפתור רמקול למעלה, פס להנמכה וכפתור השתקה ── */
+    var volBox = q('.dg-vol');
+    if (volBox) {
+      box.classList.add('has-vol');
+      var vb = q('.dg-vb'), vp = q('.dg-vp'), vr = q('.dg-vr'), vm = q('.dg-vm');
+      var volShow = function () {
+        var o = window.DuelSound.volume(), off = o.m || o.v === 0;
+        vr.value = Math.round(o.v * 100); vr.style.setProperty('--p', Math.round(o.v * 100) + '%');
+        vb.classList.toggle('is-off', off); vb.classList.toggle('is-low', !off && o.v < 0.5);
+        vm.textContent = o.m ? 'להחזיר את הקול' : 'השתקה'; vm.setAttribute('aria-pressed', o.m ? 'true' : 'false');
+        vb.setAttribute('aria-label', off ? 'הקול מושתק' : 'עוצמת הקול');
+      };
+      var volOpen = function (on) { vp.hidden = !on; vb.setAttribute('aria-expanded', on ? 'true' : 'false'); };
+      vb.addEventListener('click', function (e) { e.stopPropagation(); volOpen(vp.hidden); });
+      vr.addEventListener('input', function () { window.DuelSound.volume(vr.value / 100, false); volShow(); });
+      vm.addEventListener('click', function () { var o = window.DuelSound.volume(); window.DuelSound.volume(o.m && o.v === 0 ? 0.6 : null, !o.m); volShow(); });
+      var volAway = function (e) { if (!vp.hidden && !volBox.contains(e.target)) volOpen(false); };
+      document.addEventListener('pointerdown', volAway, true);
+      volBox.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Escape') { volOpen(false); vb.focus(); } });
+      volShow();
+    }
     /* ── צופים באתר: כפתורים לבחור על מי מסתכלים (opts.pick) ── */
     var POVS = { sniper: [['host'], ['guest'], ['', 'מבט על']], race: [['', 'שניהם'], ['host'], ['guest'], ['top', 'מבט על']], aim: [['', 'שניהם'], ['host'], ['guest']] }[m.game];
     var povBar = null;
@@ -717,6 +741,7 @@
       destroy: function () {
         closed = true; clearInterval(poke); cancelAnimationFrame(raf); if (ws) try { ws.close(); } catch (e) {} if (game && game.destroy) game.destroy(); quiet();
         if (wide) toggleFull();
+        if (volBox) document.removeEventListener('pointerdown', volAway, true);
         document.removeEventListener('fullscreenchange', fsChange); window.removeEventListener('keydown', fsKey); window.removeEventListener('keydown', goKey); el.innerHTML = '';
       },
       phase: function () { return phase; },
