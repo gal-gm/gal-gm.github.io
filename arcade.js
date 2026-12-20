@@ -90,8 +90,20 @@
         '<button class="du-btn" type="button" id="loginBtn2">כניסה עם קיק</button></div>';
       return;
     }
-    if (me.role === 'owner') {
-      box.innerHTML = '<div class="pv-card"><h2>כאן הצופים משחקים אחד נגד השני</h2><p>הטבלה שלהם למטה. כשצופה מנצח צופה, זה קופץ על המסך בלייב.</p></div>';
+    var isOwner = me.role === 'owner' && !me.super;
+    var liveH = '';
+    if (st && st.live && st.live.length) {         // קרבות שרצים עכשיו: אפשר לצפות
+      liveH = '<h3 class="pv-h">קרבות עכשיו <span>' + st.live.length + '</span></h3><ul class="pv-list">' + st.live.map(function (m) {
+        return '<li class="pv-u"><span class="pv-n"><bdi>' + esc(m.name) + '</bdi> נגד <bdi>' + esc(m.name2) + '</bdi></span><span class="pv-busy">' + esc(labels[m.game] || '') + '</span>' +
+          '<a class="du-btn is-sm" href="duel.html?pvp=' + m.id + '&watch=1">צפייה</a></li>';
+      }).join('') + '</ul>';
+    }
+    if (isOwner) {
+      var ol = (st && st.online) || [];
+      box.innerHTML = '<div class="pv-card is-in"><h2>כאן הצופים משחקים אחד נגד השני</h2><p>אתה לא ברשימה שלהם (נגדך משחקים דרך החנות), אבל אפשר לראות מי מחובר ולצפות בכל קרב.</p>' + liveH +
+        '<h3 class="pv-h">מחוברים עכשיו <span>' + ol.length + '</span></h3>' + (ol.length ? '<ul class="pv-list">' + ol.map(function (u) {
+          return '<li class="pv-u' + (u.busy ? ' is-busy' : '') + '">' + avatar(u) + '<span class="pv-n">' + esc(u.name) + '</span><span class="pv-dev">' + (u.device === 'phone' ? ICON.phone : ICON.pc) + '</span>' + (u.busy ? '<span class="pv-busy">במשחק</span>' : '') + '</li>';
+        }).join('') + '</ul>' : '<p class="pv-empty">אין עכשיו צופים בדף הארקייד.</p>') + '</div>';
       return;
     }
     if (!st) { box.innerHTML = '<div class="pv-card"><span class="dg-spin"></span></div>'; return; }
@@ -102,6 +114,7 @@
       var left = Math.max(0, Math.ceil((o.at + INVITE_MS - (Date.now() + offset)) / 1000));
       h += '<div class="pv-out"><span class="dg-spin"></span><span>שלחת אתגר ל-<b>' + esc(o.name) + '</b>. מחכים שיקבל (' + left + ')</span><button class="du-btn is-ghost is-sm" type="button" data-cancel="' + o.id + '">ביטול</button></div>';
     } else if (o && o.state === 'declined') h += '<p class="pv-msg">' + esc(o.name) + ' לא יכול עכשיו.</p>';
+    h += liveH;
     var list = st.online || [];
     h += '<h3 class="pv-h">מחוברים עכשיו <span>' + list.length + '</span></h3>';
     h += list.length ? '<ul class="pv-list">' + list.map(function (u) {
@@ -139,12 +152,12 @@
   }
   function tick() {
     clearTimeout(timer);
-    if (!me || me.role === 'owner') return;
+    if (!me) return;
     call('/pvp/state').then(function (j) {
       if (!j || !j.ok) { if (j && j.error === 'login') { GMAuth.logout(); me = null; paintUser(null); paint(); } return; }
       offset = j.now - Date.now(); st = j;
       var m = j.match;
-      if (m && (m.state === 'spun' || m.state === 'playing')) { location.href = 'duel.html?pvp=' + m.id; return; }
+      if (m && m.role && (m.state === 'spun' || m.state === 'playing')) { location.href = 'duel.html?pvp=' + m.id; return; }
       paint(); paintPop();
     }).catch(function () {}).then(function () { timer = setTimeout(tick, document.hidden ? 8000 : 2500); });
   }

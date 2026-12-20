@@ -12,6 +12,7 @@
   try { if (APP) sessionStorage.setItem("gm_app", "1"); else APP = sessionStorage.getItem("gm_app") === "1"; } catch (e) {}
   var PHONE = window.matchMedia('(pointer: coarse)').matches;
   var PVP = +((location.search.match(/[?&]pvp=(\d+)/) || [])[1] || 0);      // 1v1 בין צופים (מהארקייד)
+  var WATCH = PVP && /[?&]watch=1(&|$)/.test(location.search);                // צפייה בקרב של צופים אחרים
   if (PVP) document.documentElement.classList.add('is-pvp');
   var $ = function (s) { return document.querySelector(s); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -207,9 +208,15 @@
     return '';
   }
   function loadPvp() {
-    return call('/pvp/state', { id: PVP, device: PHONE ? 'phone' : 'pc' }).then(function (j) {
+    return call('/pvp/state', { id: PVP, device: PHONE ? 'phone' : 'pc', watch: WATCH ? 1 : 0 }).then(function (j) {
       if (!j || !j.ok) { if (j && j.error === 'login') { GMAuth.logout(); start(); } return; }
       offset = j.now - Date.now();
+      if (WATCH) {                                   // רק צפייה: בלי שליחת מקשים
+        var w = j.watch, back = '<a class="du-btn is-ghost" href="arcade.html#pvp">חזרה לארקייד</a>';
+        if (w && (w.state === 'spun' || w.state === 'playing' || (w.state === 'done' && view))) { $('#panel').innerHTML = ''; play(w, 'spec', '', { host: w.name, guest: w.name2 }); }
+        else { stopPlay(); $('#panel').innerHTML = '<section class="du-card"><h2>' + (w && w.state === 'done' ? 'הקרב נגמר' : 'הקרב לא רץ עכשיו') + '</h2><p>' + (w ? esc(w.name) + ' נגד ' + esc(w.name2) : '') + '</p>' + back + '</section>'; }
+        return;
+      }
       var m = j.match && j.match.id === PVP ? j.match : null;
       var wrong = m && (m.state === 'spun' || m.state === 'playing') && !view && wrongDevice(m);
       $('#panel').innerHTML = wrong ? '<section class="du-card is-hot"><div class="du-ic">' + (wrong === 'phone' ? ICON.phone : ICON.pc) + '</div><h2>' + (wrong === 'phone' ? 'ממשיכים בטלפון' : 'ממשיכים במחשב') + '</h2><p>GALGAIM משחקים רק מאותו סוג מכשיר.</p></section>' :
