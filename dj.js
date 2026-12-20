@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   if (window.top !== window.self) { document.documentElement.style.display = 'none'; try { window.top.location = location.href; } catch (e) {} return; }
-  var LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  var LOCAL = /^(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+)$/.test(location.hostname);
   var API = (LOCAL ? location.origin : 'https://galgm-leaderboards.gal-m1521.workers.dev') + '/songs';
 
   var $ = function (s) { return document.querySelector(s); };

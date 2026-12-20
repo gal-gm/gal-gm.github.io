@@ -1,0 +1,175 @@
+/* ============================================================
+   גלגל המשחקים של ה-1v1 (duel.html והשכבה ב-OBS). duel-games.js קורא לו בכל פריים.
+   DuelWheel.draw(canvas, משחקים, מי יצא, seed, זמן מאז תחילת הסיבוב, שמות) ← כמה יתדות עברו מתחת למחוג (בשביל הצליל)
+   הכול מחושב מהזמן ומה-seed, אז GalGM, הצופה והשידור רואים בדיוק את אותו סיבוב.
+   ============================================================ */
+(function () {
+  'use strict';
+  var TAU = Math.PI * 2, SPIN_MS = 5800;
+  var LOGO = 'M9 0H73L93 30L113 0H126V55L117 64H113V24L93 54L73 24V64H60V13H13V51H39V40H26V27H52V64H0V9Z';
+  // לכל משחק צבע קבוע: [כהה ליד המרכז, חזק ליד השפה, בהיר לזוהר]
+  var COL = {
+    c4: ['#10205e', '#2f6bff', '#9cc0ff'], aim: ['#2b0f66', '#8b4dff', '#d3b8ff'], pong: ['#560b35', '#f0307f', '#ffb0d0'], cycles: ['#053b4c', '#0fb5d6', '#a5f3ff'],
+    hockey: ['#1f1a63', '#5d5bf2', '#c3c5ff'], blocks: ['#5c2106', '#f5791f', '#ffd0a3'], sniper: ['#560a1c', '#e2294b', '#ffb3c0'], race: ['#4a3503', '#e0a50e', '#ffe89a'],
+  };
+  var ANY = ['#2b0f66', '#8b4dff', '#d3b8ff'];
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function back(k) { k = clamp(k, 0, 1) - 1; return 1 + 2.7 * k * k * k + 1.7 * k * k; }      // קופץ קצת מעבר וחוזר
+  function ease3(k) { return 1 - Math.pow(1 - clamp(k, 0, 1), 3); }
+  function hash(i, s) { var v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); }
+
+  /* ── הציורים של המשחקים. כל אחד בתוך ריבוע ‎-1..1‎ ── */
+  function circ(g, x, y, r, f, s, lw) { g.beginPath(); g.arc(x, y, r, 0, TAU); if (f) { g.fillStyle = f; g.fill(); } if (s) { g.strokeStyle = s; g.lineWidth = lw; g.stroke(); } }
+  function box(g, x, y, w, h, r, f) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); if (f) { g.fillStyle = f; g.fill(); } }
+  function line(g, p, c, w) { g.beginPath(); g.moveTo(p[0], p[1]); for (var i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.strokeStyle = c; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.stroke(); }
+  function poly(g, p, f) { g.beginPath(); g.moveTo(p[0], p[1]); for (var i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); g.fillStyle = f; g.fill(); }
+  var ICON = {
+    c4: function (g) {                                        // לוח עם ארבע באלכסון
+      box(g, -0.92, -0.86, 1.84, 1.72, 0.2, '#fff'); var m = ['0001', '0012', '0122', '1212'];
+      for (var y = 0; y < 4; y++) for (var x = 0; x < 4; x++) { var v = m[y][x]; circ(g, -0.645 + x * 0.43, -0.6 + y * 0.4, 0.16, v === '1' ? '#ff4d8d' : v === '2' ? '#8b4dff' : '#c9d3ec'); }
+    },
+    aim: function (g) {                                       // מטרה
+      circ(g, 0, 0, 0.9, '#fff'); circ(g, 0, 0, 0.68, '#8b4dff'); circ(g, 0, 0, 0.45, '#fff'); circ(g, 0, 0, 0.22, '#ff4d8d');
+      line(g, [0.12, -0.12, 0.8, -0.8], '#14101f', 0.13); poly(g, [0.62, -0.66, 0.74, -1, 0.86, -0.86, 1, -0.74, 0.66, -0.62], '#ffd23f');
+    },
+    pong: function (g) {                                      // שני מחבטים וכדור עם שובל
+      box(g, -0.95, -0.75, 0.24, 0.95, 0.12, '#fff'); box(g, 0.71, -0.25, 0.24, 0.95, 0.12, '#fff');
+      for (var i = 5; i > 0; i--) { g.globalAlpha = 0.13 * (6 - i); circ(g, 0.14 - i * 0.13, -0.02 - i * 0.07, 0.19 - i * 0.02, '#fff'); } g.globalAlpha = 1; circ(g, 0.2, 0.02, 0.23, '#ffd23f');
+    },
+    cycles: function (g) {                                    // אופנוע אור עם רוכב ופס מאחור
+      line(g, [-1, 0.62, -0.55, 0.62], '#fff', 0.16); line(g, [-0.98, 0.4, -0.7, 0.4], 'rgba(255,255,255,0.6)', 0.09);
+      circ(g, -0.46, 0.4, 0.31, '#06222b', '#fff', 0.14); circ(g, 0.62, 0.4, 0.31, '#06222b', '#fff', 0.14); circ(g, -0.46, 0.4, 0.09, '#ffd23f'); circ(g, 0.62, 0.4, 0.09, '#ffd23f');
+      poly(g, [-0.92, -0.12, -0.34, -0.02, 0.04, -0.2, 0.46, -0.2, 0.7, 0.02, 0.4, 0.14, 0.2, 0.5, -0.08, 0.5, -0.24, 0.16, -0.6, 0.04], '#fff'); line(g, [0.5, -0.12, 0.62, 0.38], '#fff', 0.12);
+      line(g, [-0.28, -0.14, 0.06, -0.56], '#0b3d4a', 0.34); line(g, [-0.28, -0.14, 0.06, -0.56], '#ff4d8d', 0.24); line(g, [0.08, -0.5, 0.26, -0.3, 0.46, -0.32], '#ff4d8d', 0.13); line(g, [-0.26, -0.08, 0.06, 0.06, -0.02, 0.36], '#ff4d8d', 0.16);
+      circ(g, 0.24, -0.76, 0.22, '#fff'); line(g, [0.28, -0.77, 0.42, -0.74], '#0b3d4a', 0.13);
+    },
+    hockey: function (g) {                                    // מחבט ודיסקית
+      function disc(x, y, rx, ry, h, a, b) { g.fillStyle = b; g.beginPath(); g.ellipse(x, y + h, rx, ry, 0, 0, Math.PI); g.lineTo(x - rx, y); g.ellipse(x, y, rx, ry, 0, Math.PI, TAU); g.closePath(); g.fill(); g.fillRect(x - rx, y, rx * 2, h); g.fillStyle = a; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill(); }
+      disc(-0.22, 0.24, 0.72, 0.3, 0.2, '#fff', '#c3c5ff'); disc(-0.22, 0.2, 0.44, 0.17, 0.04, '#dcdcff', '#c3c5ff'); disc(-0.22, -0.42, 0.25, 0.14, 0.58, '#fff', '#dcdcff'); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(-0.22, -0.42, 0.27, 0.24, 0, 0, TAU); g.fill();
+      disc(0.68, 0.5, 0.3, 0.13, 0.13, '#ffd23f', '#c98f00');
+    },
+    blocks: function (g) {                                    // קוביות, אחת נופלת
+      function cube(x, y, s, a, b, c) { poly(g, [x, y - s * 0.5, x + s * 0.87, y, x, y + s * 0.5, x - s * 0.87, y], a); poly(g, [x - s * 0.87, y, x, y + s * 0.5, x, y + s * 1.3, x - s * 0.87, y + s * 0.8], b); poly(g, [x + s * 0.87, y, x, y + s * 0.5, x, y + s * 1.3, x + s * 0.87, y + s * 0.8], c); }
+      cube(0, -0.62, 0.45, '#fff', '#ffd9b5', '#ffb877'); cube(-0.45, -0.36, 0.45, '#fff', '#ffd9b5', '#ffb877');
+      line(g, [0.28, -0.12, 0.28, 0.1], '#fff', 0.07); line(g, [0.5, -0.26, 0.5, 0.02], '#fff', 0.07); line(g, [0.72, -0.12, 0.72, 0.1], '#fff', 0.07); cube(0.5, 0.36, 0.42, '#ffd23f', '#e0930c', '#b86a00');
+    },
+    sniper: function (g) {                                    // כוונת
+      circ(g, 0, 0, 0.74, 'rgba(10,6,12,0.5)', '#fff', 0.18);
+      [[0, -1, 0, -0.32], [0, 1, 0, 0.32], [-1, 0, -0.32, 0], [1, 0, 0.32, 0]].forEach(function (p) { line(g, p, '#fff', 0.13); });
+      circ(g, 0, 0, 0.13, '#ffd23f');
+    },
+    race: function (g) {                                      // דגל משובץ מתנפנף
+      line(g, [-0.78, -0.92, -0.78, 0.95], '#fff', 0.15); var C = 5, R = 4, x0 = -0.7, w = 1.64, h = 1.14, y0 = -0.86;
+      function Y(u) { return Math.sin(u * 5.4) * 0.1; }
+      for (var y = 0; y < R; y++) for (var x = 0; x < C; x++) { var a = x / C, b = (x + 1) / C; poly(g, [x0 + a * w, y0 + y * h / R + Y(a), x0 + b * w + 0.01, y0 + y * h / R + Y(b), x0 + b * w + 0.01, y0 + (y + 1) * h / R + Y(b) + 0.01, x0 + a * w, y0 + (y + 1) * h / R + Y(a) + 0.01], (x + y) % 2 ? '#17120a' : '#fff'); }
+    },
+  };
+  function icon(g, id, x, y, s, shadow) {
+    g.save(); g.translate(x, y); g.scale(s, s); if (shadow) { g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = s * 0.16; g.shadowOffsetY = s * 0.07; }
+    var c = document.createElement('canvas'), n = Math.max(8, Math.ceil(s * 2.4)); c.width = c.height = n; var q = c.getContext('2d'); q.translate(n / 2, n / 2); q.scale(s, s); (ICON[id] || ICON.aim)(q);      // קודם לצד, כדי שהצל יהיה אחד לכל הציור
+    g.drawImage(c, -n / 2 / s, -n / 2 / s, n / s, n / s); g.restore();
+  }
+  function font(px, big) { return '900 ' + Math.round(px) + 'px ' + (big ? 'Unbounded, ' : '') + 'Heebo, sans-serif'; }
+  function grad(g, r0, r1, a) { var q = g.createRadialGradient(0, 0, r0, 0, 0, r1); a.forEach(function (s) { q.addColorStop(s[0], s[1]); }); return q; }
+
+  /* ── הפנים של הגלגל: הפלחים, הציורים והשמות. מצוירים פעם אחת לתמונה, ואחר כך רק מסובבים אותה ── */
+  function face(list, labels, R) {
+    var D = Math.ceil(R * 2), cv = document.createElement('canvas'); cv.width = cv.height = D; var g = cv.getContext('2d'), n = list.length, seg = TAU / n; g.translate(D / 2, D / 2);
+    list.forEach(function (id, i) {
+      var c = COL[id] || ANY, a = i * seg - Math.PI / 2;
+      g.beginPath(); if (n > 1) g.moveTo(0, 0); g.arc(0, 0, R, a, a + seg); g.closePath(); g.fillStyle = grad(g, R * 0.12, R, [[0, c[0]], [0.5, c[0]], [0.86, c[1]], [1, c[1]]]); g.fill();
+      g.save(); g.clip(); g.rotate(i * seg + seg / 2);                  // אור רך במרכז הפלח, ופסים דקים
+      g.fillStyle = 'rgba(255,255,255,0.05)'; for (var k = -8; k < 9; k++) { g.save(); g.rotate(k * 0.06); g.fillRect(-R * 0.004, -R, R * 0.008, R); g.restore(); }
+      g.translate(0, -R * 0.74); g.fillStyle = grad(g, 0, R * 0.36, [[0, 'rgba(255,255,255,0.3)'], [1, 'rgba(255,255,255,0)']]); g.fillRect(-R, -R, R * 2, R * 2); g.restore();
+    });
+    list.forEach(function (id, i) {
+      g.save(); g.rotate(i * seg + seg / 2);
+      icon(g, id, 0, -R * 0.765, R * (n > 6 ? 0.125 : n > 3 ? 0.14 : 0.17), true);
+      var words = String(labels[id] || id).split(' '), px = R * (n > 6 ? 0.077 : 0.088), max = 2 * R * 0.5 * Math.tan(Math.min(1.2, seg / 2)) * 0.9; if (words.length > 2) words = [words.slice(0, -1).join(' '), words[words.length - 1]];
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.font = font(px);
+      words.forEach(function (w, k) { var y = -R * 0.565 + k * px * 1.06, q = Math.min(1, max / g.measureText(w).width); g.save(); g.translate(0, y); g.scale(q, q); g.lineWidth = px * 0.2; g.strokeStyle = 'rgba(0,0,0,0.55)'; g.strokeText(w, 0, 0); g.fillStyle = '#fff'; g.fillText(w, 0, 0); g.restore(); });
+      g.restore();
+    });
+    if (n > 1) for (var j = 0; j < n; j++) { var b = j * seg - Math.PI / 2, X = Math.cos(b), Y = Math.sin(b); g.lineCap = 'butt'; g.strokeStyle = 'rgba(0,0,0,0.45)'; g.lineWidth = R * 0.018; g.beginPath(); g.moveTo(X * R * 0.1, Y * R * 0.1); g.lineTo(X * R, Y * R); g.stroke(); g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = R * 0.006; g.stroke(); }
+    // השפה מצלה פנימה
+    g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fillStyle = grad(g, R * 0.88, R, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,0.5)']]); g.fill();
+    return cv;
+  }
+
+  var cache = new WeakMap(), logo = typeof Path2D !== 'undefined' ? new Path2D(LOGO) : null;
+  function fit(cv) { var r = cv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1), w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } return { w: w, h: h, d: d }; }
+
+  function draw(cv, list, pick, seed, t, labels) {
+    var f = fit(cv), g = cv.getContext('2d'), W = f.w, H = f.h, U = Math.min(W, H), n = list.length; if (!n) return 0;
+    var R = U * 0.4, RO = U * 0.452, cx = W / 2, cy = H / 2 + U * 0.022, seg = TAU / n, idx = Math.max(0, list.indexOf(pick)), key = list.join() + R.toFixed(1) + (document.fonts && document.fonts.status);
+    var F = cache.get(cv); if (!F || F.key !== key) { F = { key: key, img: face(list, labels, R) }; cache.set(cv, F); }
+    // הזווית: מתיחה קטנה לאחור, ואז סיבוב שנרגע ונעצר על המשחק שהשרת בחר
+    var off = ((seed % 1000) / 1000 - 0.5) * seg * 0.62, fin = TAU * 7 - (idx + 0.5) * seg + off, W0 = -0.2, ang = t < 420 ? W0 * Math.sin(clamp(t / 420, 0, 1) * Math.PI / 2) : W0 + (fin - W0) * (1 - Math.pow(1 - clamp((t - 420) / (SPIN_MS - 420), 0, 1), 3.7));
+    var speed = t < 420 || t > SPIN_MS ? 0 : Math.pow(1 - (t - 420) / (SPIN_MS - 420), 2.7), u = (t - SPIN_MS) / 1000, won = u > 0, pc = COL[pick] || ANY, s = t / 1000, i, a, k;
+
+    /* ── רקע: זוהר, קרניים שמסתובבות לאט, ונקודות אור ── */
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    g.save(); g.translate(cx, cy); g.fillStyle = '#07070c'; g.fillRect(-cx, -cy, W, H); var far = Math.hypot(W, H) / 2;
+    g.fillStyle = grad(g, R * 0.5, far * 1.1, [[0, '#3b1a86'], [0.45, '#170c36'], [1, '#07070c']]); g.fillRect(-cx, -cy, W, H);
+    if (won) { g.globalAlpha = clamp(u * 2, 0, 1) * 0.75; g.fillStyle = grad(g, R * 0.5, far, [[0, pc[1]], [0.55, pc[0]], [1, 'rgba(7,7,12,0)']]); g.fillRect(-cx, -cy, W, H); g.globalAlpha = 1; }
+    g.save(); g.rotate(s * 0.12); g.fillStyle = grad(g, R, far * 1.05, [[0, 'rgba(255,255,255,' + (won ? 0.2 : 0.075) + ')'], [1, 'rgba(255,255,255,0)']]);
+    for (i = 0; i < 16; i++) { a = i / 16 * TAU; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, far * 1.05, a, a + 0.17); g.closePath(); g.fill(); } g.restore();
+    for (i = 0; i < 46; i++) { var px = (hash(i, 1) - 0.5) * W, py = ((hash(i, 2) + 1 - (s * (0.02 + hash(i, 3) * 0.03)) % 1) % 1 - 0.5) * H; g.globalAlpha = 0.18 + 0.4 * Math.abs(Math.sin(s * 1.3 + i)); g.fillStyle = i % 3 ? '#c9b3ff' : '#ff9dc4'; g.beginPath(); g.arc(px, py, U * (0.0016 + hash(i, 4) * 0.0026), 0, TAU); g.fill(); }
+    g.globalAlpha = 1;
+
+    /* ── הגלגל: קופץ פנימה בהתחלה, רועד קצת כשנעצר ── */
+    var pop = 0.82 + 0.18 * back(t / 520), shake = won ? Math.exp(-u * 9) * Math.sin(u * 60) * U * 0.006 : 0; g.translate(shake, 0); g.scale(pop, pop);
+    g.save(); g.shadowColor = won ? pc[1] : 'rgba(168,119,255,0.9)'; g.shadowBlur = U * (won ? 0.09 : 0.055); g.beginPath(); g.arc(0, 0, RO, 0, TAU); g.fillStyle = '#120b26'; g.fill(); g.restore();
+    var m = g.createLinearGradient(0, -RO, 0, RO); m.addColorStop(0, '#5d4a96'); m.addColorStop(0.3, '#2a1c55'); m.addColorStop(0.7, '#1a1138'); m.addColorStop(1, '#46357a'); g.beginPath(); g.arc(0, 0, RO, 0, TAU); g.fillStyle = m; g.fill();
+    g.lineWidth = U * 0.005; g.strokeStyle = '#d6c2ff'; g.stroke();
+    g.save(); g.rotate(ang); if (won) g.globalAlpha = 1; g.drawImage(F.img, -R, -R, R * 2, R * 2); g.restore();
+    if (won) {                                                  // כולם מחשיכים, והפלח שיצא גדל החוצה וזוהר
+      k = ease3(u / 0.35); g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fillStyle = 'rgba(6,4,14,' + 0.72 * k + ')'; g.fill();
+      g.save(); g.rotate(ang); var z = 1 + 0.085 * back(u / 0.4); if (n > 1) { a = idx * seg - Math.PI / 2; g.save(); g.scale(z, z); g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R, a, a + seg); g.closePath(); g.save(); g.shadowColor = '#fff'; g.shadowBlur = U * 0.06; g.fillStyle = pc[1]; g.fill(); g.restore(); g.save(); g.clip(); g.drawImage(F.img, -R, -R, R * 2, R * 2); g.restore(); g.lineWidth = U * 0.008; g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.stroke(); g.restore(); } else g.drawImage(F.img, -R, -R, R * 2, R * 2); g.restore();
+    }
+    g.lineWidth = U * 0.009; g.strokeStyle = won ? 'rgba(255,255,255,0.35)' : '#b794ff'; g.beginPath(); g.arc(0, 0, R + U * 0.002, 0, TAU); g.stroke();
+    // זכוכית: הברקה בחצי העליון
+    g.save(); g.beginPath(); g.arc(0, 0, R, 0, TAU); g.clip(); m = g.createLinearGradient(0, -R, 0, 0); m.addColorStop(0, 'rgba(255,255,255,0.2)'); m.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = m; g.beginPath(); g.ellipse(0, -R * 0.62, R * 0.86, R * 0.44, 0, 0, TAU); g.fill(); g.restore();
+
+    /* ── נורות על המסגרת: רצות בסיבוב, מהבהבות כולן ביחד כשיצא משחק ── */
+    var B = 32, RB = (R + RO) / 2, run = s * 11;
+    for (i = 0; i < B; i++) { a = i / B * TAU; var on = won ? (Math.floor(u * 7) % 2 ? i % 2 : 1 - i % 2) : Math.max(0, 1 - ((i - run) % 8 + 8) % 8 / 4) * 0.85 + 0.3, x = Math.cos(a) * RB, y = Math.sin(a) * RB, gold = i % 2;
+      g.globalAlpha = on * 0.55; g.fillStyle = gold ? '#ffd23f' : '#ff7fb5'; g.beginPath(); g.arc(x, y, U * 0.019, 0, TAU); g.fill(); g.globalAlpha = 1; g.fillStyle = '#3a2c63'; g.beginPath(); g.arc(x, y, U * 0.0088, 0, TAU); g.fill(); g.globalAlpha = clamp(on, 0, 1); g.fillStyle = gold ? '#fff0b8' : '#ffdcea'; g.beginPath(); g.arc(x, y, U * 0.0088, 0, TAU); g.fill(); }
+    g.globalAlpha = 1;
+
+    /* ── יתדות על השפה, והמחוג שנתקע בהן ── */
+    var P = n * Math.max(1, Math.ceil(16 / n)), ps = TAU / P;
+    g.fillStyle = '#fff'; for (i = 0; i < P; i++) { a = i * ps - Math.PI / 2 + ang; g.beginPath(); g.arc(Math.cos(a) * R * 0.985, Math.sin(a) * R * 0.985, U * 0.0062, 0, TAU); g.fill(); }
+    var fr = ((ang / ps) % 1 + 1) % 1, bend = won || t < 420 ? Math.exp(-Math.max(0, u) * 10) * Math.sin(Math.max(0, u) * 30) * 0.1 : speed > 0.25 ? 0.34 + Math.sin(t * 0.09) * 0.07 : Math.max(0, 1 - fr / 0.42) * 0.36 * Math.min(1, 0.45 + speed * 3);
+    g.save(); g.translate(0, -RO - U * 0.006); g.rotate(-bend); g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = U * 0.02; g.shadowOffsetY = U * 0.006; var pw = U * 0.034, pl = U * 0.088;
+    m = g.createLinearGradient(-pw, 0, pw, 0); m.addColorStop(0, '#fff6d6'); m.addColorStop(0.5, '#ffd23f'); m.addColorStop(1, '#d98a00'); g.beginPath(); g.moveTo(-pw, -U * 0.012); g.arc(0, -U * 0.012, pw, Math.PI, 0); g.quadraticCurveTo(pw * 0.7, pl * 0.45, 0, pl); g.quadraticCurveTo(-pw * 0.7, pl * 0.45, -pw, -U * 0.012); g.closePath(); g.fillStyle = m; g.fill(); g.shadowColor = 'transparent'; g.lineWidth = U * 0.0045; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#5b3a00'; g.beginPath(); g.arc(0, -U * 0.01, pw * 0.36, 0, TAU); g.fill(); g.restore();
+
+    /* ── המרכז: הלוגו. כשיצא משחק, גדל ממנו מדליון גדול עם הציור והשם ── */
+    var hr = R * 0.2, big = won ? back((u - 0.25) / 0.45) * (u > 0.25 ? 1 : 0) : 0;
+    g.save(); g.shadowColor = 'rgba(0,0,0,0.7)'; g.shadowBlur = U * 0.03; g.beginPath(); g.arc(0, 0, hr, 0, TAU); g.fillStyle = '#0c0817'; g.fill(); g.restore();
+    m = g.createLinearGradient(0, -hr, 0, hr); m.addColorStop(0, '#e6d8ff'); m.addColorStop(0.5, '#8b4dff'); m.addColorStop(1, '#4c1d95'); g.lineWidth = hr * 0.13; g.strokeStyle = m; g.beginPath(); g.arc(0, 0, hr, 0, TAU); g.stroke();
+    if (logo) { g.save(); k = hr * 1.15 / 126; g.scale(k, k); g.translate(-63, -32); g.fillStyle = '#fff'; g.fill(logo); g.restore(); }
+    if (big > 0) {
+      var mr = R * 0.4 * big, my = R * 0.2; g.save(); g.translate(0, my);
+      g.save(); g.shadowColor = pc[1]; g.shadowBlur = U * 0.1; g.beginPath(); g.arc(0, 0, mr, 0, TAU); g.fillStyle = grad(g, 0, mr, [[0, pc[1]], [1, pc[0]]]); g.fill(); g.restore(); g.lineWidth = U * 0.011; g.strokeStyle = '#fff'; g.stroke(); g.globalAlpha = 0.25; g.lineWidth = U * 0.02; g.beginPath(); g.arc(0, 0, mr * 0.9, 0, TAU); g.stroke(); g.globalAlpha = 1;
+      icon(g, pick, 0, -mr * 0.06, mr * 0.56 * (1 + Math.sin(u * 4) * 0.02), true); g.restore();
+      var nm = String(labels[pick] || pick), kn = back((u - 0.5) / 0.4); if (u > 0.5) {                  // שלט עם השם
+        var fs = U * 0.098; g.font = font(fs, true); var tw = g.measureText(nm).width, mx = Math.min(W / pop * 0.94, U * 1.5) - fs; if (tw > mx) { fs *= mx / tw; tw = mx; g.font = font(fs, true); }
+        g.save(); g.translate(0, R * 0.76); g.scale(kn, kn); var bw = tw + fs * 1.1, bh = fs * 1.62; g.save(); g.shadowColor = 'rgba(0,0,0,0.65)'; g.shadowBlur = U * 0.05; g.shadowOffsetY = U * 0.01; box(g, -bw / 2, -bh / 2, bw, bh, bh * 0.3, '#fff'); g.restore();
+        m = g.createLinearGradient(-bw / 2, 0, bw / 2, 0); m.addColorStop(0, pc[0]); m.addColorStop(0.5, pc[1]); m.addColorStop(1, pc[0]); var bb = U * 0.009; box(g, -bw / 2 + bb, -bh / 2 + bb, bw - bb * 2, bh - bb * 2, bh * 0.25, m);
+        var sh = ((u - 0.9) / 0.6); if (sh > 0 && sh < 1) { g.save(); g.clip(); g.fillStyle = 'rgba(255,255,255,0.5)'; g.translate(-bw * 0.7 + bw * 1.4 * sh, 0); g.transform(1, 0, -0.4, 1, 0, 0); g.fillRect(-fs * 0.3, -bh, fs * 0.6, bh * 2); g.restore(); }
+        g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = fs * 0.12; g.strokeStyle = 'rgba(0,0,0,0.45)'; g.strokeText(nm, 0, fs * 0.05); g.fillStyle = '#fff'; g.fillText(nm, 0, fs * 0.05); g.restore();
+      }
+    }
+    /* ── הבזק וניצוצות מהמחוג ברגע שנעצר ── */
+    if (won) {
+      if (u < 0.3) { g.globalAlpha = (1 - u / 0.3) * 0.55; g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, RO, 0, TAU); g.fill(); }
+      if (u < 0.8) { k = ease3(u / 0.8); g.globalAlpha = 1 - k; g.strokeStyle = '#fff'; g.lineWidth = U * 0.02 * (1 - k); g.beginPath(); g.arc(0, 0, RO * (1 + k * 0.55), 0, TAU); g.stroke(); }
+      for (i = 0; i < 90; i++) { var life = 0.9 + hash(i, 7) * 1.1; if (u > life) continue; a = hash(i, 5) * TAU; var v = U * (0.35 + hash(i, 6) * 0.75), q = (1 - Math.exp(-2.4 * u)) / 2.4, X = Math.cos(a) * (RO * 0.9 + v * q), Y = Math.sin(a) * (RO * 0.9 + v * q) + U * 0.42 * u * u; g.globalAlpha = 1 - u / life; g.fillStyle = ['#ffd23f', '#fff', pc[1], '#ff7fb5', '#7fe9ff'][i % 5]; g.save(); g.translate(X, Y); g.rotate(u * 7 * (hash(i, 8) - 0.5) * 2 + i); g.scale(1, Math.cos(u * 9 + i)); g.fillRect(-U * 0.008, -U * 0.005, U * 0.016, U * 0.01); g.restore(); }
+      g.globalAlpha = 1;
+    }
+    g.restore();
+    return Math.floor(ang / ps);
+  }
+  window.DuelWheel = { draw: draw, SPIN_MS: SPIN_MS, icon: icon, colors: COL };
+})();

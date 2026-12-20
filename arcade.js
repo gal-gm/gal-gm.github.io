@@ -1,0 +1,175 @@
+/* ============================================================
+   ארקייד (arcade.html)
+   למעלה: GalGM נגד הצופים (מונה גדול, כמה פעמים כל צופה ניצח אותו, הקרבות האחרונים). ציבורי (/songs/duel/arcade).
+   למטה: 1v1 בין הצופים, חינם, עם טבלה משלו. מי שמחובר בדף הזה מופיע ב"מחוברים עכשיו", לוחצים על שם = הזמנה,
+   הוא מאשר = הגלגל מגריל משחק ושניהם עוברים ל-duel.html?pvp=<מספר>.
+   ============================================================ */
+(function () {
+  'use strict';
+  var LOCAL = /^(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+)$/.test(location.hostname);
+  var API = (LOCAL ? location.origin : 'https://galgm-leaderboards.gal-m1521.workers.dev') + '/songs';
+  var PHONE = window.matchMedia('(pointer: coarse)').matches;
+  var INVITE_MS = 45000;
+  var $ = function (s) { return document.querySelector(s); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function ago(t) {
+    var m = Math.round((Date.now() - t) / 60000);
+    if (m < 1) return 'עכשיו'; if (m < 60) return 'לפני ' + m + ' דק׳';
+    var h = Math.round(m / 60); if (h < 24) return 'לפני ' + h + ' שע׳';
+    return 'לפני ' + Math.round(h / 24) + ' ימים';
+  }
+  var ICON = {
+    sword: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 3H21v6.5l-9.8 9.8 1.4 1.4-1.4 1.4-2.5-2.5-3.2 3.2-2.1-2.1 3.2-3.2-2.5-2.5 1.4-1.4 1.4 1.4L14.5 3z"/></svg>',
+    phone: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 3v13h10V5zm5 14.2a1 1 0 1 0 0 1.6 1 1 0 0 0 0-1.6z"/></svg>',
+    pc: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-7v2h3v2H7v-2h3v-2H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm1 2v9h16V6z"/></svg>',
+  };
+  var labels = {};
+
+  // ═════ GalGM נגד הצופים, וטבלת הצופים נגד צופים ═════
+  function wl(p) { return '<span class="ar-wl"><b class="w">' + p.w + '</b><span>נ׳</span><b class="l">' + p.l + '</b><span>ה׳</span></span>'; }
+  function render(j) {
+    var g = j.galgm;
+    (j.games || []).forEach(function (x) { labels[x.id] = x.label; });
+    $('#hero').innerHTML = '<div class="ar-vs"><span class="ar-who">GalGM</span><span class="ar-score"><b>' + g.w + '</b><i>:</i><b>' + g.l + '</b></span><span class="ar-who is-them">הצופים</span></div>' +
+      '<p class="ar-sub">' + (g.w + g.l + g.d ? g.w + ' ניצחונות ל-GalGM, ' + g.l + ' לצופים' + (g.d ? ', ' + g.d + ' תיקו' : '') : 'עוד לא היו קרבות. הראשון שינצח ייכנס להיסטוריה.') + '</p>';
+    $('#people').innerHTML = (j.people || []).map(function (p, i) {
+      return '<li class="ar-row' + (p.w ? ' has-win' : '') + '" style="--d:' + (i * 40) + '"><span class="ar-i">' + (i + 1) + '</span><span class="ar-name">' + esc(p.name) + '</span>' + wl(p) + '</li>';
+    }).join('') || '<li class="ar-empty">עוד אין שחקנים.</li>';
+    $('#recent').innerHTML = (j.recent || []).map(function (m) {
+      var res = m.winner === 'guest' ? '<span class="ar-tag is-win">ניצח</span>' : m.winner === 'draw' ? '<span class="ar-tag">תיקו</span>' : '<span class="ar-tag is-lose">הפסיד</span>';
+      return '<li class="ar-rec"><span class="ar-name">' + esc(m.name) + '</span>' + res + '<span class="ar-game">' + esc(labels[m.game] || '') + '</span><span class="ar-when">' + ago(m.ended) + '</span></li>';
+    }).join('') || '<li class="ar-empty">עוד אין קרבות.</li>';
+    var pv = j.pvp || { people: [], recent: [] };
+    $('#pvPeople').innerHTML = pv.people.map(function (p, i) {
+      return '<li class="ar-row' + (i < 3 && p.w ? ' has-win' : '') + '"><span class="ar-i">' + (i + 1) + '</span><span class="ar-name">' + esc(p.name) + '</span>' + wl(p) + '</li>';
+    }).join('') || '<li class="ar-empty">עוד אין קרבות בין צופים. הראשון שינצח יהיה במקום הראשון.</li>';
+    $('#pvRecent').innerHTML = pv.recent.map(function (m) {
+      if (m.winner === 'draw') return '<li class="ar-rec"><span class="ar-name">' + esc(m.name) + ' · ' + esc(m.name2) + '</span><span class="ar-tag">תיקו</span><span class="ar-game">' + esc(labels[m.game] || '') + '</span><span class="ar-when">' + ago(m.ended) + '</span></li>';
+      var w = m.winner === 'host' ? m.name : m.name2, l = m.winner === 'host' ? m.name2 : m.name;
+      return '<li class="ar-rec"><span class="ar-name"><b class="pv-w">' + esc(w) + '</b> <span class="pv-beat">ניצח את</span> ' + esc(l) + '</span><span class="ar-game">' + esc(labels[m.game] || '') + '</span><span class="ar-when">' + ago(m.ended) + '</span></li>';
+    }).join('') || '<li class="ar-empty">עוד אין קרבות.</li>';
+  }
+  var boardT = 0;
+  function load() {
+    clearTimeout(boardT);
+    fetch(API + '/duel/arcade', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+      var n = $('#note');
+      if (j && j.ok) { n.hidden = true; render(j); } else { n.hidden = false; n.textContent = 'לא הצלחנו לטעון. נסו שוב עוד רגע.'; }
+    }).catch(function () { var n = $('#note'); n.hidden = false; n.textContent = 'אין חיבור לשרת. נסו שוב עוד רגע.'; })
+      .then(function () { boardT = setTimeout(load, 30000); });
+  }
+
+  // ═════ 1v1 בין הצופים ═════
+  function call(path, body) {
+    body = body || {}; body.session = GMAuth.session(); body.device = PHONE ? 'phone' : 'pc';
+    return fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); });
+  }
+  var me = null, st = null, timer = 0, flashMsg = '', flashT = 0, seenInv = {}, offset = 0;
+  var ERR = { offline: 'הוא כבר לא מחובר.', busy: 'הוא באמצע משחק.', 'have-open': 'כבר יש לך הזמנה פתוחה.', 'slow-down': 'רגע, יותר מדי הזמנות. נסו שוב עוד דקה.',
+    'no-games': 'אין עכשיו משחקים פתוחים.', state: 'ההזמנה כבר לא בתוקף.', owner: 'GalGM משחק רק דרך החנות.' };
+  function say(t) { flashMsg = t; clearTimeout(flashT); flashT = setTimeout(function () { flashMsg = ''; paint(); }, 4500); paint(); }
+
+  function paintUser(u) {
+    $('#acctOut').hidden = !!u; var who = $('#who'); who.hidden = !u;
+    if (!u) return;
+    var pic = /^https:\/\//.test(u.pic || '') ? ' style="background-image:url(\'' + esc(u.pic) + '\')"' : '';
+    who.innerHTML = '<span class="za-me"><span><span class="za-name">' + esc(u.name) + '</span><span class="za-role">ARCADE</span></span>' +
+      '<span class="za-pic"' + pic + '>' + (pic ? '' : esc(u.name.charAt(0).toUpperCase())) + '</span></span><button class="za-link" type="button" id="logoutBtn">יציאה</button>';
+  }
+  function avatar(u) {
+    return u.pic ? '<span class="pv-pic" style="background-image:url(\'' + esc(u.pic) + '\')"></span>' : '<span class="pv-pic">' + esc(String(u.name || '?').charAt(0).toUpperCase()) + '</span>';
+  }
+  function counter(title, r, them) {
+    return '<div class="pv-count"><span class="pv-ct">' + title + '</span><span class="pv-nums"><b class="w">' + r.w + '</b><i>ניצחונות</i><b>' + r.l + '</b><i>הפסדים</i>' +
+      (r.d ? '<b>' + r.d + '</b><i>תיקו</i>' : '') + '</span>' + (them ? '' : '') + '</div>';
+  }
+  function paint() {
+    var box = $('#lobby');
+    if (!GMAuth.session() || !me) {
+      box.innerHTML = '<div class="pv-card"><div class="pv-ic">' + ICON.sword + '</div><h2>שחקו נגד צופים אחרים</h2><p>בחינם, בלי נקודות. מתחברים עם קיק, רואים מי מחובר עכשיו, ולוחצים כדי לאתגר אותם. הגלגל מגריל משחק.</p>' +
+        '<button class="du-btn" type="button" id="loginBtn2">כניסה עם קיק</button></div>';
+      return;
+    }
+    if (me.role === 'owner') {
+      box.innerHTML = '<div class="pv-card"><h2>כאן הצופים משחקים אחד נגד השני</h2><p>הטבלה שלהם למטה. כשצופה מנצח צופה, זה קופץ על המסך בלייב.</p></div>';
+      return;
+    }
+    if (!st) { box.innerHTML = '<div class="pv-card"><span class="dg-spin"></span></div>'; return; }
+    var h = '<div class="pv-mine">' + counter('נגד צופים', st.rec) + counter('נגד GalGM', st.galgm) + '</div>';
+    if (flashMsg) h += '<p class="pv-msg">' + esc(flashMsg) + '</p>';
+    var o = st.out;
+    if (o && o.state === 'invite') {
+      var left = Math.max(0, Math.ceil((o.at + INVITE_MS - (Date.now() + offset)) / 1000));
+      h += '<div class="pv-out"><span class="dg-spin"></span><span>שלחת אתגר ל-<b>' + esc(o.name) + '</b>. מחכים שיקבל (' + left + ')</span><button class="du-btn is-ghost is-sm" type="button" data-cancel="' + o.id + '">ביטול</button></div>';
+    } else if (o && o.state === 'declined') h += '<p class="pv-msg">' + esc(o.name) + ' לא יכול עכשיו.</p>';
+    var list = st.online || [];
+    h += '<h3 class="pv-h">מחוברים עכשיו <span>' + list.length + '</span></h3>';
+    h += list.length ? '<ul class="pv-list">' + list.map(function (u) {
+      var dis = u.busy || (o && o.state === 'invite');
+      return '<li class="pv-u' + (u.busy ? ' is-busy' : '') + '">' + avatar(u) + '<span class="pv-n">' + esc(u.name) + '</span><span class="pv-dev" title="' + (u.device === 'phone' ? 'טלפון' : 'מחשב') + '">' + (u.device === 'phone' ? ICON.phone : ICON.pc) + '</span>' +
+        (u.busy ? '<span class="pv-busy">במשחק</span>' : '<button class="du-btn is-sm" type="button" data-invite="' + u.id + '"' + (dis ? ' disabled' : '') + '>' + ICON.sword + 'לאתגר ל-1v1</button>') + '</li>';
+    }).join('') + '</ul>' : '<p class="pv-empty">אין עכשיו עוד צופים בדף הזה. מי שנכנס ל-<b>gal-gm.github.io/arcade</b> ומתחבר, מופיע כאן.</p>';
+    box.innerHTML = '<div class="pv-card is-in">' + h + '</div>';
+  }
+  function paintPop() {
+    var pop = $('#pop'), inv = st && st.incoming && st.incoming[0];
+    if (!inv) { pop.hidden = true; pop.innerHTML = ''; document.title = 'ARCADE 1V1 | GalGM'; return; }
+    var left = Math.max(0, (inv.at + INVITE_MS - (Date.now() + offset)) / INVITE_MS);
+    if (!seenInv[inv.id]) { seenInv[inv.id] = 1; beep(); }
+    document.title = '(הזמנה) ARCADE 1V1 | GalGM';
+    if (pop.dataset.id !== String(inv.id)) {
+      pop.dataset.id = inv.id;
+      pop.innerHTML = '<div class="pv-pop-in"><div class="pv-ic">' + ICON.sword + '</div><div class="pv-pop-t"><b>' + esc(inv.name) + '</b> שלח לך אתגר 1v1</div>' +
+        '<div class="pv-pop-s">' + (inv.device === 'phone' ? 'הוא בטלפון' : 'הוא במחשב') + ' · הגלגל יגריל משחק</div><div class="pv-bar"><i></i></div>' +
+        '<div class="pv-row"><button class="du-btn" type="button" data-yes="' + inv.id + '">לקבל אתגר</button><button class="du-btn is-ghost" type="button" data-no="' + inv.id + '">לא עכשיו</button></div></div>';
+    }
+    pop.querySelector('.pv-bar i').style.width = (left * 100) + '%';
+    pop.hidden = false;
+  }
+  var actx = null;
+  function beep() {
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      [0, 0.16].forEach(function (d, i) {
+        var o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + d;
+        o.type = 'sine'; o.frequency.value = i ? 880 : 660; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+        o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.25);
+      });
+    } catch (e) {}
+  }
+  function tick() {
+    clearTimeout(timer);
+    if (!me || me.role === 'owner') return;
+    call('/pvp/state').then(function (j) {
+      if (!j || !j.ok) { if (j && j.error === 'login') { GMAuth.logout(); me = null; paintUser(null); paint(); } return; }
+      offset = j.now - Date.now(); st = j;
+      var m = j.match;
+      if (m && (m.state === 'spun' || m.state === 'playing')) { location.href = 'duel.html?pvp=' + m.id; return; }
+      paint(); paintPop();
+    }).catch(function () {}).then(function () { timer = setTimeout(tick, document.hidden ? 8000 : 2500); });
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && me) tick(); });
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'loginBtn' || b.id === 'loginBtn2') { GMAuth.login(); return; }
+    if (b.id === 'logoutBtn') { GMAuth.logout(); me = null; st = null; clearTimeout(timer); paintUser(null); paint(); paintPop(); return; }
+    var d = b.dataset, req = null;
+    if (d.invite) req = call('/pvp/challenge', { to: +d.invite });
+    else if (d.cancel) req = call('/pvp/cancel', { id: +d.cancel });
+    else if (d.yes) req = call('/pvp/answer', { id: +d.yes, yes: true });
+    else if (d.no) req = call('/pvp/answer', { id: +d.no, yes: false });
+    if (!req) return;
+    b.disabled = true;
+    req.then(function (j) { if (j && !j.ok) say(ERR[j.error] || 'משהו השתבש. נסו שוב.'); }).catch(function () { say('אין חיבור לשרת.'); }).then(tick);
+  });
+  setInterval(function () { if (st && (st.out || (st.incoming && st.incoming.length))) { paintPop(); var o = st.out; if (o && o.state === 'invite') paint(); } }, 1000);
+
+  function start() {
+    paint();
+    if (!GMAuth.session()) { paintUser(null); return; }
+    GMAuth.me(true).then(function (u) { me = u; paintUser(u); paint(); tick(); });
+  }
+  load(); start();
+  if (location.hash === '#pvp') setTimeout(function () { try { $('#pvp').scrollIntoView({ behavior: 'smooth' }); } catch (e) {} }, 300);
+})();

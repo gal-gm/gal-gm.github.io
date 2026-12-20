@@ -74,6 +74,11 @@
     opacity: 0; transform: translateY(-30px) scale(0.9); overflow: hidden; transition: opacity 0.4s ease, transform 0.6s cubic-bezier(.3, 1.5, .4, 1);
   }
   .aim.on { opacity: 1; transform: none; }
+  /* צופה ניצח צופה ב-1v1: אותו כרטיס, בוורוד */
+  .pvp { border-color: rgba(255, 77, 141, 0.45); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 50px rgba(255, 77, 141, 0.3); }
+  .pvp .aim-rank { background: linear-gradient(140deg, #ff4d8d, #a21caf); box-shadow: 0 8px 24px rgba(255, 77, 141, 0.4); }
+  .pvp .aim-rank svg { width: 46px; height: 46px; fill: #fff; }
+  .pvp .aim-label { color: #ff7ab0; }
   .aim.gold { border-color: rgba(255, 210, 63, 0.55); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 60px rgba(255, 190, 40, 0.35); }
   .aim-rank { flex: none; display: grid; place-items: center; width: 96px; height: 96px; border-radius: 24px; background: linear-gradient(140deg, var(--acc), #6d28d9);
     font-family: 'Unbounded', sans-serif; font-weight: 900; font-size: 38px; color: #fff; box-shadow: 0 8px 24px rgba(124, 58, 237, 0.45); }
@@ -88,12 +93,63 @@
   .aim-meta { margin-top: 6px; font-weight: 600; font-size: 17px; color: rgba(245, 245, 240, 0.7); }
   .aim-meta b { color: #fff; font-weight: 800; font-family: 'Unbounded', sans-serif; font-size: 16px; }
   .aim-meta i { font-style: normal; display: inline-block; padding: 2px 10px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); margin-inline-start: 8px; }
+  /* 1v1: הגלגל והמשחק (צפייה). העיצוב כמו ב-duel.html (requests.css), בקטן */
+  #slot-duel { width: 560px; height: 640px; }
+  .duel-box { position: absolute; inset: 0; opacity: 0; transform: translateY(24px) scale(0.96); transition: opacity 0.4s ease, transform 0.5s cubic-bezier(.2,.8,.2,1); }
+  .duel-box.on { opacity: 1; transform: none; }
+  .duel-box { --acc: #a877ff; --line: rgba(255,255,255,0.12); --mute: rgba(245,245,240,0.62); }
+  .dg { height: 100%; display: flex; flex-direction: column; border-radius: 28px; background: rgba(8,8,11,0.92); border: 1px solid var(--line); overflow: hidden; box-shadow: 0 30px 80px -30px rgba(0,0,0,0.9); }
+  .dg-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; padding: 14px 18px; direction: ltr; border-bottom: 1px solid var(--line); }
+  .dg-p { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .dg-p.is-guest { justify-content: flex-end; }
+  .dg-n { font-weight: 800; font-size: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: plaintext; }
+  .dg-p.is-host .dg-n { color: var(--acc); }
+  .dg-p.is-guest .dg-n { color: #ff4d8d; }
+  .dg-s { font-family: 'Unbounded', sans-serif; font-size: 26px; }
+  .dg-s[hidden] { display: none; }
+  .dg-mid { display: grid; text-align: center; direction: rtl; }
+  .dg-game { font-family: 'Unbounded', sans-serif; font-weight: 900; font-size: 15px; letter-spacing: 0.06em; }
+  .dg-status { font-size: 15px; color: var(--mute); min-height: 1.3em; }
+  .dg-stage { position: relative; flex: 1; }
+  .dg-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .dg-stage canvas[hidden], .dg-over[hidden] { display: none; }
+  .dg-over { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(6,6,7,0.55); }
+  .dg-count { font-family: 'Unbounded', sans-serif; font-weight: 900; font-size: 160px; color: var(--acc); }
+  .dg-wait { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 22px; color: var(--mute); }
+  .dg-spin { width: 26px; height: 26px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.15); border-top-color: var(--acc); animation: dgrot 0.8s linear infinite; display: inline-block; }
+  @keyframes dgrot { to { transform: rotate(360deg); } }
+
+  /* 1v1 על המסך: מרגע ש-GalGM מאשר. מתחת לכל ההתראות (הוא הראשון ב-#stage).
+     העמודה השמאלית (המצלמה והצ'אט ב-OBS, x 0-500) נשארת שקופה, והמשחק תופס את כל השאר */
+  #duelFull { position: absolute; left: 520px; top: 0; width: 1400px; height: 1080px; border-left: 3px solid rgba(168,119,255,0.55); opacity: 0; transition: opacity 0.5s ease; pointer-events: none;
+    background: radial-gradient(1200px 700px at 50% 40%, #1a1030 0%, #08080b 70%); --acc: #a877ff; --line: rgba(255,255,255,0.12); --mute: rgba(245,245,240,0.62); }
+  #duelFull.on { opacity: 1; }
+  #duelFull .duel-box { inset: 0; }
+  #duelFull .dg { border-radius: 0; border: 0; background: transparent; box-shadow: none; }
+  #duelFull .dg-top { padding: 22px 40px; background: rgba(8,8,11,0.75); }
+  #duelFull .dg-n { font-size: 38px; }
+  #duelFull .dg-s { font-size: 46px; }
+  #duelFull .dg-game { font-size: 26px; }
+  #duelFull .dg-status { font-size: 24px; }
+  #duelFull .dg-count { font-size: 260px; }
+  .dfw { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; opacity: 0; transition: opacity 0.4s ease; }
+  .dfw.on { opacity: 1; }
+  .dfw-tag { font-family: 'Unbounded', sans-serif; font-weight: 900; font-size: 34px; letter-spacing: 0.12em; color: var(--acc); }
+  .dfw-vs { display: flex; align-items: center; gap: 70px; margin: 34px 0 30px; direction: ltr; }
+  .dfw-n { font-weight: 900; font-size: 86px; max-width: 520px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: plaintext; }
+  .dfw-n.h { color: var(--acc); text-shadow: 0 0 40px rgba(168,119,255,0.5); }
+  .dfw-n.g { color: #ff4d8d; text-shadow: 0 0 40px rgba(255,77,141,0.5); }
+  .dfw-x { font-family: 'Unbounded', sans-serif; font-weight: 900; font-size: 80px; color: #fff; opacity: 0.85; }
+  .dfw-st { display: inline-flex; align-items: center; gap: 16px; font-weight: 800; font-size: 34px; color: var(--mute); }
+  .dfw-st .dg-spin { width: 34px; height: 34px; }
 </style>
+<link rel="stylesheet" href="duel.css?v=5">
 </head>
 <body>
 <div id="yt"></div>
 <div id="yt2"></div>
 <div id="stage">
+  <div id="duelFull"><div class="dfw" id="duelWait"><div><div class="dfw-tag">1V1</div><div class="dfw-vs"><span class="dfw-n h">GalGM</span><span class="dfw-x">VS</span><span class="dfw-n g" id="duelWaitName"></span></div><div class="dfw-st"><span class="dg-spin"></span><span id="duelWaitSt"></span></div></div></div><div class="duel-box" id="duelFullBox"></div></div>
   <div class="slot" id="slot-now">
     <div class="np shine" id="np">
       <div class="np-thumb" id="npThumb" data-part="now.thumb"></div>
@@ -124,10 +180,27 @@
       </div>
     </div>
   </div>
+  <div class="slot" id="slot-pvp">
+    <div class="aim pvp shine" id="pvp">
+      <div class="aim-rank"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 3H21v6.5l-9.8 9.8 1.4 1.4-1.4 1.4-2.5-2.5-3.2 3.2-2.1-2.1 3.2-3.2-2.5-2.5 1.4-1.4 1.4 1.4L14.5 3z"/></svg></div>
+      <div class="aim-main">
+        <div class="aim-label">1V1 · צופה נגד צופה</div>
+        <div class="aim-line" id="pvpLine"></div>
+        <div class="aim-meta" id="pvpMeta"></div>
+      </div>
+    </div>
+  </div>
+  <div class="slot" id="slot-duel"><div class="duel-box" id="duelBox"></div></div>
   <div class="slot" id="slot-wheel"></div>
 </div>
 <script src="wheel.js?v=1"></script>
 <script src="wheel-overlay.js?v=1"></script>
+<script src="duel-shared.js?v=3"></script>
+<script src="duel-sound.js?v=1"></script>
+<script src="duel-wheel.js?v=1"></script>
+<script src="duel-games.js?v=6"></script>
+<script src="duel-games2.js?v=6"></script>
+<script src="duel-games3d.js?v=3"></script>
 <script>
 (function () {
   'use strict';
@@ -136,6 +209,9 @@
   var h = location.hash;
   var a = (h.match(/api=([^&]+)/) || [])[1]; if (a) BASE = decodeURIComponent(a).replace(/\/+$/, '');
   var lb = (h.match(/lab=([^&]+)/) || [])[1]; if (lb) LAB = decodeURIComponent(lb).replace(/\/+$/, '');
+  // ‎#only=duel‎: מקור נפרד ב-OBS שמראה רק את ה-1v1 (שמים אותו מתחת להתראות, כדי שההתראות יישארו מעליו).
+  // ‎#duel=off‎: השכבה הרגילה בלי ה-1v1 (כשיש מקור נפרד בשבילו).
+  var ONLY_DUEL = /[#&]only=duel(&|$)/.test(h), NO_DUEL = /[#&]duel=off(&|$)/.test(h);
   var KEY = '', log = [];
   function $(id) { return document.getElementById(id); }
   function L(s) { log.push(new Date().toISOString().slice(11, 19) + ' ' + s); if (log.length > 300) log.shift(); window.GM_OVERLAY_LOG = log; if (window.console) console.log('[gm] ' + s); }
@@ -149,7 +225,7 @@
   var layout = null, demo = false, nowSong = null, firstStatus = true, npTimer = 0;
   function place(lay) {
     layout = lay;
-    ['now', 'tts', 'aim', 'wheel'].forEach(function (k) {
+    ['now', 'tts', 'aim', 'pvp', 'duel', 'wheel'].forEach(function (k) {
       var p = lay[k], el = $('slot-' + k); if (!p || !el) return;
       el.hidden = !p.on;
       el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
@@ -175,7 +251,15 @@
     fetch(BASE + '/songs/status', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) {
       if (!s || !s.ok) return;
       if (s.layout) place(s.layout);
+      if (ONLY_DUEL) {
+        var dd = s.demo > 0;
+        if (dd !== demo) { demo = dd; duelDemo(dd); }
+        if (!demo) duelHandle(s.duel || null);
+        return;
+      }
       if (s.js) jsHandle(s.js);
+      if (!NO_DUEL) duelHandle(s.duel || null);
+      pvpHandle(s.pvp || null);
       if (window.GMWheelOverlay) window.GMWheelOverlay.handle(s.wheel || null, s.layout);   // גלגל מזל של המודים
       var d = s.demo > 0;
       if (d !== demo) { demo = d; showDemo(d); }
@@ -196,18 +280,62 @@
   }, 1000);
 
   // דוגמה: מודים לוחצים בדף המודים, והכל מופיע כאן ל-15 שניות
+  // ───── 1v1: כשיש קרב, הגלגל ואחריו המשחק (רק צפייה). נעלם 25 שניות אחרי שהקרב נגמר ─────
+  var duelView = null, duelKey = '', duelHideT = 0, duelBoxId = 'duelBox';
+  // ברירת מחדל: על כל המסך (layout.duel.full !== false). אפשר לחזור לחלון הקטן מדף המודים
+  function duelFullMode() { var lay = layout && layout.duel; return !(lay && lay.full === false); }
+  function duelMount(m, noNet) {
+    var full = duelFullMode(), id = full ? 'duelFullBox' : 'duelBox', box = $(id), key = id + ':' + m.id + ':' + m.spin_at;
+    if (duelView && duelKey === key) return;
+    if (duelView) { duelView.destroy(); $(duelBoxId).classList.remove('on'); }
+    var lay = layout && layout.duel;
+    duelView = window.Duel.mount({ el: box, match: m, role: 'spec', pov: full && m.game === 'sniper' ? 'host' : null, mute: true, noNet: noNet, noWheel: !!(lay && lay.wheel === false && !noNet), offset: duelOffset, names: { host: 'GalGM', guest: m.name } });
+    duelKey = key; duelBoxId = id; box.classList.add('on'); L('1v1 ' + m.name + ' ' + m.game + (full ? ' (full)' : ''));
+    $('duelWait').classList.remove('on'); $('duelFull').classList.toggle('on', full);
+  }
+  function duelUnmount() {
+    var box = $(duelBoxId); box.classList.remove('on'); $('duelFull').classList.remove('on'); $('duelWait').classList.remove('on');
+    clearTimeout(duelHideT);
+    duelHideT = setTimeout(function () { if (duelView && !box.classList.contains('on')) { duelView.destroy(); duelView = null; duelKey = ''; } }, 600);
+  }
+  // GalGM אישר: עד שהצופה מוכן והגלגל מסתובב, מסך "GalGM נגד הצופה"
+  function duelWait(m) {
+    if (duelView) { duelView.destroy(); duelView = null; duelKey = ''; $(duelBoxId).classList.remove('on'); }
+    $('duelWaitName').textContent = m.name || '';
+    var nm = '<bdi>' + String(m.name || '').replace(/[&<>"']/g, '') + '</bdi>';
+    $('duelWaitSt').innerHTML = m.state === 'ready' ? nm + ' מוכן · הגלגל עוד רגע' : 'מחכים ש-' + nm + ' יהיה מוכן';
+    $('duelWait').classList.add('on'); $('duelFull').classList.add('on');
+  }
+  var duelOffset = 0, duelDemoOn = false;
+  function duelHandle(d) {
+    if (!window.Duel || duelDemoOn) return;
+    var live = d && (d.state === 'spun' || d.state === 'playing' || (d.state === 'done' && Date.now() + duelOffset - (d.ended || 0) < 25000));
+    if (live) duelMount(d, false);
+    else if (d && (d.state === 'accepted' || d.state === 'ready') && duelFullMode()) duelWait(d);
+    else if (duelView || $('duelFull').classList.contains('on')) duelUnmount();
+  }
+  function duelDemo(on) {
+    if (!window.Duel) return;
+    duelDemoOn = on;
+    if (on) duelMount({ id: 0, name: 'viewer_name', game: 'pong', seed: 7, spin_at: Date.now() + duelOffset, wheel: ['c4', 'aim', 'pong'] }, true);
+    else duelUnmount();
+  }
   function showDemo(on) {
     if (on) {
       npShow({ vid: 'kJQP7kiw5Fk', title: 'Luis Fonsi - Despacito ft. Daddy Yankee', name: 'viewer_name' }, true);
       $('npBar').style.width = '40%';
       if (!ttsCur) ttsShow({ name: 'viewer_name', voice: 'דוד', text: 'ככה תיראה הודעת TTS בסטרים' });
       aimFill({ rank: 1, name: 'player_one', passed: 'GalGM', score: 27310, input: 'mouse' }); $('aim').classList.add('on'); flash($('aim'));
+      pvpFill({ win: 'viewer_one', lose: 'viewer_two', game: 'הוקי אוויר' }); $('pvp').classList.add('on'); flash($('pvp'));
+      if (!NO_DUEL) duelDemo(true);
       if (window.GMWheelOverlay) window.GMWheelOverlay.demo(true);
     } else {
       npHide(); nowSong = null; firstStatus = false;
       if (!ttsCur) ttsHide();
       if (!aimBusy) $('aim').classList.remove('on');
       setTimeout(aimNext, 800);
+      $('pvp').classList.remove('on');
+      if (!NO_DUEL) duelDemo(false);
       if (window.GMWheelOverlay) window.GMWheelOverlay.demo(false);
     }
   }
@@ -456,6 +584,24 @@
     var p = a.play(); if (p && p.catch) p.catch(function (err) { L('jumpscare play failed: ' + err); done(); });
   }
 
+  // ═════ צופה ניצח צופה ב-1v1 (מהארקייד): 8 שניות על המסך, פעם אחת לכל קרב ═════
+  var pvpSeen = null, pvpT = 0;
+  function pvpFill(e) {
+    var line = $('pvpLine'); line.innerHTML = '';
+    if (e.draw) { var a = document.createElement('b'); a.textContent = e.win; var b2 = document.createElement('b'); b2.textContent = e.lose; line.append(a, ' ו-', b2, ' סיימו בתיקו'); }
+    else { var w = document.createElement('b'); w.textContent = e.win; var l = document.createElement('span'); l.textContent = e.lose; line.append(w, ' ניצח את ', l); }
+    $('pvpMeta').textContent = (e.game || '') + (e.forfeit ? ' · היריב יצא' : '');
+  }
+  function pvpHandle(e) {
+    if (!e) { if (pvpSeen === null) pvpSeen = 0; return; }
+    if (demo) return;
+    if (pvpSeen === null) { pvpSeen = e.id; return; }          // מה שכבר היה לפני שהשכבה נפתחה: לא מראים
+    if (e.id === pvpSeen) return;
+    pvpSeen = e.id; pvpFill(e); L('pvp ' + e.win + ' > ' + e.lose);
+    var c = $('pvp'); c.classList.add('on'); flash(c);
+    clearTimeout(pvpT); pvpT = setTimeout(function () { c.classList.remove('on'); }, 8000);
+  }
+
   // ═════ התראות GALGAIM (כמו aim-alerts/alert.html) ═════
   var MODES = { fps: 'מצב FPS', mouse: 'עכבר', touch: 'מגע' }, aimQ = [], aimBusy = false, aimLast = null;
   function aimFill(e) {
@@ -480,7 +626,8 @@
   }
 
   // מתחילים (בסוף, אחרי שכל המשתנים מוכנים)
-  waitKey(0); status(); aimPoll();
+  if (ONLY_DUEL) { L('1v1 only'); status(); }
+  else { waitKey(0); status(); aimPoll(); }
 })();
 </script>
 </body>

@@ -5,7 +5,7 @@
    ============================================================ */
 (function () {
   'use strict';
-  var LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  var LOCAL = /^(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+)$/.test(location.hostname);
   var BASE = LOCAL ? location.origin : 'https://galgm-leaderboards.gal-m1521.workers.dev';
   var KEY = 'gmSession', USER_KEY = 'gmUser';
   function store(k, v) {
