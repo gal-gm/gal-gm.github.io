@@ -27,10 +27,25 @@
 
   // ═════ GalGM נגד הצופים, וטבלת הצופים נגד צופים ═════
   function wl(p) { return '<span class="ar-wl"><b class="w">' + p.w + '</b><span>נ׳</span><b class="l">' + p.l + '</b><span>ה׳</span></span>'; }
+  // רצף: כמה קרבות אחרונים ברצף GalGM ניצח (או הצופים). מ-2 ומעלה מופיע עם להבה
+  var FLAME = '<svg class="ar-flame" viewBox="0 0 24 32" aria-hidden="true"><defs><linearGradient id="flg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff3d2e"/><stop offset=".55" stop-color="#ff8a1f"/><stop offset="1" stop-color="#ffd23f"/></linearGradient></defs>' +
+    '<path class="f1" fill="url(#flg)" d="M12 1c1.2 5-3.5 7.6-3.5 12.4 0 1.8.8 3.2 2 4-2.6-.3-4.6-2.6-4.6-5.6C3.2 15 1 18.4 1 22.2 1 27.6 5.9 31 12 31s11-3.4 11-8.8C23 13.4 14.6 9.8 12 1z"/>' +
+    '<path class="f2" fill="#ffe9a8" d="M12.2 15.5c.4 3.4-3.2 4.8-3.2 8.3 0 2.5 1.4 4.2 3.2 4.2s3.4-1.7 3.4-4.4c0-3.6-2.6-5-3.4-8.1z"/></svg>';
+  function streakH(rec) {
+    if (!rec.length) return '';
+    var who = rec[0].winner, n = 0;
+    if (who !== 'host' && who !== 'guest') return '';
+    for (var i = 0; i < rec.length && rec[i].winner === who; i++) n++;
+    if (n < 2) return '';
+    var cap = n === rec.length && n >= 15 ? n + '+' : n, gal = who === 'host';
+    return '<div class="ar-streak' + (gal ? '' : ' is-them') + (n >= 5 ? ' is-hot' : '') + '">' + FLAME +
+      '<span><b>' + (gal ? 'GalGM' : 'הצופים') + '</b> ברצף של <b class="n">' + cap + '</b> ניצחונות' + (n >= 5 ? ' · <em>על האש</em>' : '') + '</span></div>';
+  }
   function render(j) {
     var g = j.galgm;
     (j.games || []).forEach(function (x) { labels[x.id] = x.label; });
     $('#hero').innerHTML = '<div class="ar-vs"><span class="ar-who">GalGM</span><span class="ar-score"><b>' + g.w + '</b><i>:</i><b>' + g.l + '</b></span><span class="ar-who is-them">הצופים</span></div>' +
+      streakH(j.recent || []) +
       '<p class="ar-sub">' + (g.w + g.l + g.d ? g.w + ' ניצחונות ל-GalGM, ' + g.l + ' לצופים' + (g.d ? ', ' + g.d + ' תיקו' : '') : 'עוד לא היו קרבות. הראשון שינצח ייכנס להיסטוריה.') + '</p>';
     $('#people').innerHTML = (j.people || []).map(function (p, i) {
       return '<li class="ar-row' + (p.w ? ' has-win' : '') + '" style="--d:' + (i * 40) + '"><span class="ar-i">' + (i + 1) + '</span><span class="ar-name">' + esc(p.name) + '</span>' + wl(p) + '</li>';
