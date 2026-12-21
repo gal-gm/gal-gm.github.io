@@ -136,7 +136,7 @@
       var dis = u.busy || (o && o.state === 'invite');
       return '<li class="pv-u' + (u.busy ? ' is-busy' : '') + '">' + avatar(u) + '<span class="pv-n">' + esc(u.name) + '</span><span class="pv-dev" title="' + (u.device === 'phone' ? 'טלפון' : 'מחשב') + '">' + (u.device === 'phone' ? ICON.phone : ICON.pc) + '</span>' +
         (u.busy ? '<span class="pv-busy">במשחק</span>' : '<button class="du-btn is-sm" type="button" data-invite="' + u.id + '"' + (dis ? ' disabled' : '') + '>' + ICON.sword + 'לאתגר ל-1v1</button>') + '</li>';
-    }).join('') + '</ul>' : '<p class="pv-empty">אין עכשיו עוד צופים בדף הזה. מי שנכנס ל-<b>gal-gm.github.io/arcade</b> ומתחבר, מופיע כאן.</p>';
+    }).join('') + '</ul>' : '<p class="pv-empty">אין עכשיו עוד צופים בדף הזה. מי שנכנס ל-<b>galgm.com/arcade</b> ומתחבר, מופיע כאן.</p>';
     box.innerHTML = '<div class="pv-card is-in">' + h + '</div>';
   }
   function paintPop() {

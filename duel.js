@@ -155,11 +155,11 @@
     var dev = m.device ? '<span class="du-dev">' + (m.device === 'phone' ? ICON.phone + 'טלפון' : ICON.pc + 'מחשב') + '</span>' : '';
     var h = '<article class="du-m is-' + m.state + '"><div class="du-m-top"><span class="du-m-name">' + esc(m.name) + (m.test ? ' <i>בדיקה</i>' : '') + '</span>' + dev + '</div>';
     if (m.state === 'pending') h += '<p>קנה 1v1. לשחק איתו עכשיו?</p><div class="du-row"><button class="du-btn" data-act="accept" data-id="' + m.id + '">' + ICON.check + 'מקבל</button><button class="du-btn is-ghost" data-act="decline" data-id="' + m.id + '">' + ICON.x + 'לא עכשיו</button></div><p class="du-small">"לא עכשיו" מחזיר לו את הנקודות.</p>';
-    else if (m.state === 'accepted') h += '<p>מחכים שייכנס ל-gal-gm.github.io/duel וילחץ "אני מוכן".</p><div class="du-row"><button class="du-btn is-ghost" data-act="decline" data-id="' + m.id + '">' + ICON.x + 'ביטול (הנקודות חוזרות)</button></div>';
+    else if (m.state === 'accepted') h += '<p>מחכים שייכנס ל-galgm.com/duel וילחץ "אני מוכן".</p><div class="du-row"><button class="du-btn is-ghost" data-act="decline" data-id="' + m.id + '">' + ICON.x + 'ביטול (הנקודות חוזרות)</button></div>';
     else if (m.state === 'ready') h += '<p>מוכן לשחק.</p><div class="du-row"><button class="du-btn" data-act="spin" data-id="' + m.id + '">' + ICON.wheel + 'סובב את הגלגל</button><button class="du-btn is-ghost" data-act="decline" data-id="' + m.id + '">' + ICON.x + 'ביטול</button></div>';
     else {
       var wrong = wrongDevice(m);
-      h += '<p>' + esc(L[m.game] || '') + (wrong === 'phone' ? '. הוא בטלפון: היכנס מהטלפון ל-gal-gm.github.io/duel ושחק משם.' : wrong ? '. הוא במחשב: היכנס מהמחשב ושחק משם.' : '') + '</p>' +
+      h += '<p>' + esc(L[m.game] || '') + (wrong === 'phone' ? '. הוא בטלפון: היכנס מהטלפון ל-galgm.com/duel ושחק משם.' : wrong ? '. הוא במחשב: היכנס מהמחשב ושחק משם.' : '') + '</p>' +
         '<div class="du-row"><button class="du-btn is-ghost" data-act="cancel" data-id="' + m.id + '">' + ICON.x + 'ביטול קרב</button></div>';
       if (m.test && m.tok_g) h += '<p class="du-small">היריב בבדיקה: פותחים במכשיר אחר את <code>' + esc(location.origin + location.pathname + '#play=' + m.id + '.' + m.tok_g) + '</code></p>';
     }
