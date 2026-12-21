@@ -131,8 +131,9 @@
       var now = ctx.now(), moving = live();
       return [0, 1].map(function (k) {
         var pts = st[k ? 'g' : 'h'], d = st.d[k], hx = pts[pts.length - 2], hy = pts[pts.length - 1];
-        var e = moving ? Math.min(1.2, st.f[k] + (now - at) / 1000 * st.v[k]) : 0;
-        if (!st.x[k] && e > 0) { hx += DX[d] * e; hy += DY[d] * e; }
+        // ממשיכים לנסוע ישר גם כשהעדכון מהשרת מאחר (עד 0.4 שנייה), כדי שהמשחק לא ייראה קפוא כשהאינטרנט מקרטע (למשל בזמן סטרים)
+        var e = moving ? Math.min(5, st.f[k] + Math.min(0.4, (now - at) / 1000) * st.v[k]) : 0;
+        if (!st.x[k] && e > 0) { hx = clamp(hx + DX[d] * e, -0.4, CY.W - 0.6); hy = clamp(hy + DY[d] * e, -0.4, CY.H - 0.6); }
         return { pts: pts, x: hx, y: hy, d: d, dead: st.x[k], moving: moving && !st.x[k] };
       });
     }
