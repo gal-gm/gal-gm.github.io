@@ -141,7 +141,38 @@
         '<div class="song-meta">ביקש: <b class="ltr">' + esc(r.name) + '</b> · ' + ago(r.ended || r.decided || r.created) + '</div></div>' +
         '<div class="song-actions"><span class="tag ' + st[1] + '">' + st[0] + '</span></div></div>';
     }).join('') : '<p class="empty">עוד אין היסטוריה.</p>');
+    if ($('#playedCard').open) { renderPlayed(); loadPlayed(false); }
   }
+
+  // ───── שירים שהתנגנו: 50 האחרונים, עם "הוספה שוב" לתור (נטען רק כשהחלק פתוח) ─────
+  var played = null, playedAt = 0;
+  function loadPlayed(force) {
+    if (!force && Date.now() - playedAt < 30000) return;
+    playedAt = Date.now();
+    dj('/played').then(function (j) { if (j && j.ok) { played = j.list; renderPlayed(); } }).catch(function () {});
+  }
+  function renderPlayed() {
+    if (!played) { setHtml($('#played'), '<p class="empty">טוען…</p>'); return; }
+    var inQ = {}, nowVid = state && state.playing ? state.playing.vid : '';
+    if (state) state.queue.forEach(function (r) { inQ[r.vid] = 1; });
+    var c = $('#playedCount'); c.hidden = !played.length; c.textContent = played.length;
+    setHtml($('#played'), played.length ? played.map(function (r) {
+      var tag = r.vid === nowVid ? '<span class="tag is-play">מתנגן עכשיו</span>' : inQ[r.vid] ? '<span class="tag">כבר בתור</span>'
+        : '<button class="btn is-sm is-good" type="button" data-readd="' + esc(r.vid) + '" data-start="' + (+r.start || 0) + '">הוספה שוב</button>';
+      return '<div class="song">' + thumbLink(r) + '<div class="song-main"><div class="song-title">' + esc(r.title || 'שיר מיוטיוב') + '</div>' +
+        '<div class="song-meta">ביקש: <b class="ltr">' + esc(r.name) + '</b> · ' + ago(r.started) + '</div></div>' +
+        '<div class="song-actions">' + tag + '</div></div>';
+    }).join('') : '<p class="empty">עוד לא התנגנו שירים.</p>');
+  }
+  $('#playedCard').addEventListener('toggle', function () { if (this.open) { renderPlayed(); loadPlayed(true); } });
+  $('#played').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-readd]'); if (!b) return;
+    var vid = b.getAttribute('data-readd'), st = +b.getAttribute('data-start') || 0;
+    b.disabled = true;
+    act('/add', { url: 'https://youtu.be/' + vid + (st ? '?t=' + st : '') }).then(function (j) {
+      if (j && j.ok) toast('נכנס לתור' + (j.title ? ': ' + j.title : '')); else b.disabled = false;
+    });
+  });
 
   // ───── כלי DJ: פייד בין שירים, מהירות, דק B ─────
   var xfDragging = false, xfSentAt = 0;

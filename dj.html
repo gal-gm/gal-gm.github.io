@@ -146,6 +146,12 @@
       </section>
     </div>
 
+    <details class="card" id="playedCard" style="margin-top:16px">
+      <summary>שירים שהתנגנו <span class="count" id="playedCount" hidden></span></summary>
+      <p class="muted small" style="margin:-4px 0 8px">50 השירים האחרונים שהתנגנו, כל שיר פעם אחת. "הוספה שוב" מכניס אותו לסוף התור.</p>
+      <div id="played"></div>
+    </details>
+
     <details class="card" style="margin-top:16px">
       <summary>מה קרה לאחרונה</summary>
       <div id="history"></div>
@@ -155,6 +161,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="auth.js?v=2"></script>
-<script src="dj.js?v=11"></script>
+<script src="dj.js?v=12"></script>
 </body>
 </html>
