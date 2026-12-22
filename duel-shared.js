@@ -380,7 +380,35 @@
   var MAP_MS = 5600, mapNames = { sniper: SN_MAPS.map(function (m) { return m.name; }), race: RC_TRACKS.map(function (t) { return t.name; }) };
   function mapMs(game) { return mapNames[game] ? MAP_MS : 0; }
 
+  // הדיסקית מחליקה לבד e שניות: קירות, חיכוך, ובתוך השער היא נעצרת בסוף. rail(עוצמה, זמן) נקרא בכל מכה בקיר
+  function hkFly(P, e, rail) {
+    if (!(e > 0)) return P;
+    var n = Math.max(1, Math.ceil(e / 0.004 - 1e-6)), h = e / n, f = Math.pow(0.74, h), i, w;
+    for (i = 1; i <= n; i++) {
+      P.x += P.vx * h; P.y += P.vy * h; w = hkWalls(P); if (w > 0.25 && rail) rail(w, i * h, P); P.vx *= f; P.vy *= f;
+      if (P.y < -0.13) { P.y = -0.13; P.vy = 0; } else if (P.y > HK.H + 0.13) { P.y = HK.H + 0.13; P.vy = 0; }
+    }
+    return P;
+  }
+  // מכה של מחבט בזמן הדיסקית u, בלי "שיגורים":
+  // 1. דיסקית שקופצת הלוך ושוב בין המחבט לקיר לא צוברת מהירות: מכה חוזרת תוך רבע שנייה לא חזקה מהקודמת, אלא אם היד עצמה מהירה יותר.
+  // 2. דיסקית שנלחצת לקיר עוצרת את המחבט (הוא לא עובר מעליה), והיא מחליקה הצידה.
+  function hkPush(P, m, u) {
+    var vx = m.vx, vy = m.vy, s, q = u - m.hold; if (q >= 0 && q < 0.12) { s = Math.hypot(vx, vy); if (s > 0.6) { m.vx *= 0.6 / s; m.vy *= 0.6 / s; } }
+    var k = hkHit(P, m), hand = 1.9 * Math.hypot(m.vx, m.vy); m.vx = vx; m.vy = vy;
+    if (m.stop) {
+      m.stop = false; m.hold = u;
+      var dx = P.x - m.x, dy = P.y - m.y, d = Math.hypot(dx, dy) || 1, nx = dx / d, ny = dy / d, vn = P.vx * nx + P.vy * ny; P.vx -= vn * nx; P.vy -= vn * ny;
+    }
+    if (k > 0 || m.hold === u) {
+      q = u - m.hu; s = Math.hypot(P.vx, P.vy); var top = q >= 0 && q < 0.25 ? Math.max(m.hs, hand) : s; if (m.hold === u) top = Math.min(top, 1.2);
+      if (s > top) { P.vx *= top / s; P.vy *= top / s; s = top; }
+      m.hu = u; m.hs = s;
+    }
+    return k;
+  }
+
   root.DuelShared = { mapNames: mapNames, mapMs: mapMs, rng: rng, SN: SN, SN_MAPS: SN_MAPS, snBuild: snBuild, snH: snH, snTrace: snTrace, snMove: snMove, snBlocked: snBlocked, snFloor: snFloor, snStep: snStep, snBody: snBody,
-    HK: HK, hkWalls: hkWalls, hkHit: hkHit, hkMallet: hkMallet, hkCap: hkCap,
+    HK: HK, hkWalls: hkWalls, hkHit: hkHit, hkMallet: hkMallet, hkCap: hkCap, hkFly: hkFly, hkPush: hkPush,
     RC_TRACKS: RC_TRACKS, RC: RC, rcTrack: rcTrack, rcProject: rcProject, rcSurface: rcSurface, rcF: rcF, rcClamp: rcClamp, rcDrive: rcDrive };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

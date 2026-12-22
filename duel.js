@@ -68,10 +68,32 @@
   // GALGAIM: טלפון רק נגד טלפון, ומחשב רק נגד מחשב (מגע מהיר יותר מעכבר). המכשיר של הקרב הוא זה שהצופה לחץ בו "אני מוכן".
   function wrongDevice(m) { return m && m.game === 'aim' && m.device && (m.device === 'phone') !== PHONE ? m.device : ''; }
 
+  // דף שנשאר פתוח (החלונית במחשב, לשונית של צופה) ממשיך לרוץ עם הקוד הישן גם אחרי שהאתר התעדכן.
+  // לכן כשלא משחקים, ותמיד לפני שקרב נפתח, בודקים אם יש באתר גרסה חדשה וטוענים אותה. אף פעם לא באמצע קרב.
+  var checkedAt = -1e9, checking = null;
+  function versions(list) { return list.filter(function (s) { return /^(duel|auth)[\w-]*\.js\?v=\d+$/.test(s); }).sort().join(' '); }
+  function freshen() {
+    if (checking) return checking;
+    var mine = versions([].map.call(document.scripts, function (s) { return s.getAttribute('src') || ''; }));
+    checking = new Promise(function (ok) {
+      var over = false, end = function () { if (over) return; over = true; checkedAt = performance.now(); checking = null; ok(); };
+      setTimeout(end, 2500);
+      fetch(location.pathname + '?fresh=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (html) {
+        var now = versions((html.match(/<script src="[^"]+"/g) || []).map(function (x) { return x.slice(13, -1); })), was = '';
+        if (over || view || !now || now === mine) return end();
+        try { was = sessionStorage.getItem('gm_fresh') || ''; sessionStorage.setItem('gm_fresh', now); } catch (e) { return end(); }
+        if (was === now) return end();                               // כבר ניסינו לטעון את הגרסה הזאת: לא נכנסים ללופ
+        over = true; location.reload();
+      }).catch(end);
+    });
+    return checking;
+  }
+
   // ───── המשחק עצמו (הגלגל ואחריו המשחק) ─────
   function play(m, role, tok, names, more) {
     var key = m.id + ':' + role + ':' + (m.spin_at || 0);
     if (view && viewKey === key) return;
+    if (!view && performance.now() - checkedAt > 20000) { if (!checking) freshen().then(function () { play(m, role, tok, names, more); }); return; }
     stopPlay();
     viewKey = key;
     var box = $('#arena'); box.hidden = false;
@@ -229,6 +251,7 @@
 
   function tick() {
     clearTimeout(timer);
+    if (!view && performance.now() - checkedAt > 120000) freshen();
     var p = PVP ? loadPvp() : me && me.role === 'owner' ? loadHost() : loadViewer();
     Promise.resolve(p).catch(function () {}).then(function () { timer = setTimeout(tick, 2000); });
   }
