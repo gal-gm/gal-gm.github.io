@@ -993,6 +993,13 @@
         name.textContent = row.name;
         score.className = 't-score'; score.textContent = Number(row.score).toLocaleString('en-US');
         li.appendChild(rank); li.appendChild(name); li.appendChild(score);
+        if (row.rp) {   // לשיא יש הקלטה: קישור לצפייה בה בדף המשחק
+          var watch = document.createElement('a');
+          watch.className = 't-watch'; watch.textContent = 'צפייה';
+          watch.href = 'aim.html#replay=' + current + ':' + encodeURIComponent(row.name);
+          watch.setAttribute('aria-label', 'צפייה בשיא של ' + row.name);
+          li.appendChild(watch);
+        }
         topList.appendChild(li);
       });
     }

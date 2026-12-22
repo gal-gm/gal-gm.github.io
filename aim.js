@@ -54,6 +54,28 @@
   var input = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ? 'touch' : 'mouse';
   var topInput = input, serverOk = false;
 
+  /* ───── הגנה מרמאות (2026-12-22) ─────
+     כל סיבוב מקבל מהשרת "כרטיס סיבוב" ומספר אקראי (seed), והמטרות נוצרות ממנו. כל הלחיצות ותנועת העכבר נרשמות
+     ונשלחות בסוף הסיבוב: השרת בונה מחדש את הסיבוב, בודק אותו ומחשב את הניקוד בעצמו, ושומר הקלטה של שיא שנכנס לטופ.
+     המחולל חייב להיות זהה בדיוק לזה שבשרת (aimRng ב-worker.js). */
+  function makeRng(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  var rand = Math.random, round = null, roundErr = '', roundReq = 0, rec = null, curW = 0, curH = 0;
+  function lt() { return Math.round(performance.now() - t0); }   // הזמן בסיבוב, באלפיות שנייה (הפסקות לא נספרות)
+  function recPath(a, b) {   // דגימה של תנועת העכבר (לכל היותר פעם ב-8 אלפיות שנייה)
+    if (!rec || state !== 'play' || rec.path.length >= 27000) return;
+    var T = lt();
+    if (T - rec.lastP < 8) return;
+    rec.lastP = T;
+    rec.path.push(T, Math.round(a), Math.round(b));
+  }
+
   function store(key, value) {
     try {
       if (value === undefined) return localStorage.getItem(key);
@@ -295,12 +317,7 @@
   function kickLink() {
     var session = GMAuth.session();
     if (!session) return;
-    var bests = {};
-    ['fps', 'mouse', 'touch'].forEach(function (k) {
-      var b = parseInt(store('gmAimBest_' + k), 10) || 0;
-      if (b) bests[k] = { score: b, hits: parseInt(store('gmAimBestHits_' + k), 10) || Math.ceil(b / 250) };
-    });
-    api('/link', { id: player.id, session: session, bests: bests }).then(function (j) {
+    api('/link', { id: player.id, session: session }).then(function (j) {
       if (!j) return;
       if (!j.ok) {
         if (j.error === 'login') { GMAuth.logout(); if (player.kick) kickLogout(); }
@@ -339,6 +356,13 @@
       sc.className = 'top-score'; sc.textContent = row.score;
       if (player.name && row.name.toLowerCase() === player.name.toLowerCase()) li.className = 'is-me';
       li.appendChild(rank); li.appendChild(nm); li.appendChild(sc);
+      if (row.rp && window.GMReplay) {   // לשיא יש הקלטה: אפשר לצפות בו
+        var watch = document.createElement('button');
+        watch.type = 'button'; watch.className = 'top-watch'; watch.textContent = 'צפייה';
+        watch.setAttribute('aria-label', 'צפייה בשיא של ' + row.name);
+        (function (inp, name) { watch.addEventListener('click', function () { if (!busy()) window.GMReplay.open(inp, name); }); })(topInput, row.name);
+        li.appendChild(watch);
+      }
       topList.appendChild(li);
     });
   }
@@ -349,8 +373,6 @@
   $$('.aim-tab').forEach(function (tab) {
     tab.addEventListener('click', function () { topInput = tab.getAttribute('data-input'); loadTop(); });
   });
-  // שיא ששמור בדפדפן ועוד לא נשלח לטופ (למשל כי השרת עוד לא היה זמין כשהוא נעשה) נשלח כאן.
-  // אם לא נשמר מספר הפגיעות של אותו סיבוב, נשלח המספר הקטן ביותר שמתאים לניקוד.
   // השם שבשרת: אם GalGM שינה את השם (למשל שם פוגעני), גם המסך של השחקן מתעדכן
   function useServerName(j) {
     if (!j || !j.name || player.kick || j.name === player.name) return;
@@ -358,20 +380,8 @@
     savePlayer(); paintPlayer();
   }
   function checkName() { api('/me', { id: player.id }).then(function (j) { if (j && j.ok) useServerName(j); }); }
-  function syncBests() {
-    if (!player.name) return;
-    ['fps', 'mouse', 'touch'].forEach(function (k) {
-      var best = parseInt(store('gmAimBest_' + k), 10) || 0, sent = parseInt(store('gmAimSent_' + k), 10) || 0;
-      if (best <= sent) return;
-      var h = parseInt(store('gmAimBestHits_' + k), 10) || Math.ceil(best / 250);
-      api('/score', { id: player.id, input: k, score: best, hits: h, misses: 0, combo: 0 }).then(function (j) {
-        if (!j || !j.ok) return;
-        useServerName(j);
-        store('gmAimSent_' + k, String(best));
-        if (k === topInput) renderTop(j.top);
-      });
-    });
-  }
+  // שיא שנשמר רק בדפדפן כבר לא נשלח לטופ: אין לשרת דרך לבדוק אותו (מאז ההגנה מרמאות). נשאר רק כשיא אישי.
+  function syncBests() {}
 
   /* ══════════════ מצב FPS: הגדרות רגישות וממיר ══════════════ */
   var cfg = { game: 'valorant', sens: 0.4, fov: 103, dpi: 0 };
@@ -477,7 +487,7 @@
     targets.forEach(function (t) {
       var c = toCam(t.x, t.y, t.z);
       if (c[2] < 0.3) return;
-      var s = toScreen(c), r = focal * t.r / c[2], age = Math.min(1, (performance.now() - t.born) / 140);
+      var s = toScreen(c), r = focal * t.r / c[2], age = Math.min(1, Math.max(0, performance.now() - t0 - t.born) / 140);
       r *= 0.4 + 0.6 * age;
       ctx.save(); ctx.globalAlpha = age;
       ctx.shadowColor = colors.fill; ctx.shadowBlur = r * 0.9;
@@ -519,17 +529,18 @@
     else if (!locked && state === 'count') cancelRound();
   });
   document.addEventListener('mousemove', function (e) {
-    if (!locked || mode !== 'fps') return;
+    if (!locked || mode !== 'fps' || !e.isTrusted) return;
     var dpc = degPerCount();
     yaw += (e.movementX || 0) * dpc;
     pitch = Math.max(-60, Math.min(60, pitch - (e.movementY || 0) * dpc));
     if (yaw > 180) yaw -= 360; else if (yaw < -180) yaw += 360;
+    recPath(yaw * 100, pitch * 100);
     // האקדח "נגרר" מעט אחרי תנועת העכבר
     gun.style.setProperty('--gx', Math.max(-14, Math.min(14, -(e.movementX || 0) * 0.35)).toFixed(1) + 'px');
     gun.style.setProperty('--gy', Math.max(-10, Math.min(10, -(e.movementY || 0) * 0.3)).toFixed(1) + 'px');
   });
   document.addEventListener('mousedown', function (e) {
-    if (!locked || mode !== 'fps' || e.button !== 0 || state !== 'play') return;
+    if (!locked || mode !== 'fps' || e.button !== 0 || state !== 'play' || !e.isTrusted) return;
     e.preventDefault();
     shoot();
   });
@@ -562,7 +573,7 @@
   function resume() {
     if (state !== 'paused') return;
     var gap = performance.now() - pausedAt;
-    t0 += gap; targets.forEach(function (t) { t.born += gap; });
+    t0 += gap;   // זמני המטרות נמדדים מ-t0, אז גם הם "קופאים" בהפסקה
     pauseScreen.hidden = true;
     if (mode === 'fps') lockPage(true);
     state = 'play';
@@ -648,27 +659,26 @@
   if (!canFps) $('#modeBox').hidden = true;
 
   /* ══════════════ מטרות ══════════════ */
-  function radius() {
-    var r = arena.getBoundingClientRect();
-    return Math.max(22, Math.min(r.width, r.height) * 0.052);
-  }
-  function spawn() {
-    var tries, i, clear, x = 0, y = 0;
+  // מטרה חדשה. המיקום בא מהמחולל של הסיבוב (rand), וכך השרת יכול לבנות את אותן מטרות בדיוק.
+  // במצב הסמן הרגיל הגודל נמדד רק בתחילת הסיבוב ובכל לחיצה (curW / curH), וכל שינוי גודל נרשם.
+  var serial = 0;
+  function spawn(T) {
+    var tries, i, clear, x = 0, y = 0, dx, dy;
     if (mode === 'fps') {
       for (tries = 0; tries < 40; tries++) {
         // אזור המטרות על הקיר (הוגדל ב-15% לרוחב ולגובה)
-        x = (Math.random() * 2 - 1) * 5.06; y = 0.4 + (Math.random() * 2 - 1) * 2.415;
+        x = (rand() * 2 - 1) * 5.06; y = 0.4 + (rand() * 2 - 1) * 2.415;
         clear = true;
-        for (i = 0; i < targets.length; i++) if (Math.hypot(targets[i].x - x, targets[i].y - y) < T_R * 2.6) { clear = false; break; }
+        for (i = 0; i < targets.length; i++) { dx = targets[i].x - x; dy = targets[i].y - y; if (Math.sqrt(dx * dx + dy * dy) < T_R * 2.6) { clear = false; break; } }
         if (clear) break;
       }
-      targets.push({ x: x, y: y, z: WALL_Z - 0.7, r: T_R, born: performance.now() });
+      targets.push({ k: serial++, x: x, y: y, z: WALL_Z - 0.7, r: T_R, born: T });
       return;
     }
-    var box = arena.getBoundingClientRect(), r = radius(), pad = r + 10;
+    var r = Math.max(22, Math.min(curW, curH) * 0.052), pad = r + 10;
     for (tries = 0; tries < 40; tries++) {
-      x = pad + Math.random() * (box.width - pad * 2);
-      y = pad + Math.random() * (box.height - pad * 2);
+      x = pad + rand() * (curW - pad * 2);
+      y = pad + rand() * (curH - pad * 2);
       clear = true;
       for (i = 0; i < targets.length; i++) {
         var dx = targets[i].x - x, dy = targets[i].y - y;
@@ -681,7 +691,7 @@
     el.style.left = x + 'px'; el.style.top = y + 'px';
     el.style.width = el.style.height = (r * 2) + 'px';
     arena.appendChild(el);
-    targets.push({ el: el, x: x, y: y, r: r, born: performance.now() });
+    targets.push({ k: serial++, el: el, x: x, y: y, r: r, born: T });
   }
   function clearTargets() {
     targets.forEach(function (t) { if (t.el && t.el.parentNode) t.el.parentNode.removeChild(t.el); });
@@ -697,15 +707,15 @@
   }
 
   /* ══════════════ ניקוד: פגיעה ופספוס (משותף לשני המצבים) ══════════════ */
-  function scoreHit(t, x, y) {
-    var react = performance.now() - t.born;
+  function scoreHit(t, x, y, T) {
+    var react = T - t.born;
     var speed = Math.round(Math.max(0, Math.min(1, 1 - (react - 250) / 900)) * 100);
     combo++; if (combo > bestCombo) bestCombo = combo;
     var points = 100 + speed + Math.min(combo - 1, 10) * 5;
     score += points; hits++; reactSum += react;
     pop(x, y, '+' + points, false);
     sfx.hit(combo);
-    spawn();
+    spawn(T);
   }
   function scoreMiss(x, y) {
     misses++; combo = 0;
@@ -716,6 +726,7 @@
   }
   // ירייה במצב FPS: בודקים אם קו המבט (מרכז המסך) עובר דרך אחת המטרות
   function shoot() {
+    var T = lt();
     sfx.shot();
     gun.classList.remove('is-fire'); void gun.getBoundingClientRect(); gun.classList.add('is-fire');
     var best = -1, bestZ = Infinity;
@@ -725,11 +736,12 @@
       var dist = Math.sqrt(c[0] * c[0] + c[1] * c[1] + c[2] * c[2]);
       if (Math.atan2(Math.hypot(c[0], c[1]), c[2]) <= Math.asin(Math.min(1, targets[i].r / dist)) && c[2] < bestZ) { best = i; bestZ = c[2]; }
     }
+    if (rec) rec.ev.push(['c', T, Math.round(yaw * 1000) / 1000, Math.round(pitch * 1000) / 1000, best < 0 ? -1 : targets[best].k]);
     if (best < 0) scoreMiss(W / 2, H / 2 - 26);
     else {
       var t = targets.splice(best, 1)[0];
       fx.push({ x: t.x, y: t.y, z: t.z, at: performance.now() });
-      scoreHit(t, W / 2, H / 2 - 26);
+      scoreHit(t, W / 2, H / 2 - 26, T);
     }
     paintHud(DURATION - (performance.now() - t0));
     draw();
@@ -750,6 +762,15 @@
     state = 'count';
     startScreen.hidden = true; endScreen.hidden = true; pauseScreen.hidden = true;
     clearTargets();
+    // כרטיס סיבוב מהשרת (מגיע בזמן הספירה לאחור). בלי כרטיס התוצאה נשמרת רק כשיא אישי.
+    round = null;
+    var myReq = ++roundReq;
+    roundErr = '';
+    api('/start', { id: player.id, input: kind(), bot: !!navigator.webdriver }).then(function (j) {
+      if (myReq !== roundReq) return;
+      round = (j && j.ok && j.round) ? j : false;
+      roundErr = j && j.error ? j.error : '';
+    });
     score = hits = misses = combo = bestCombo = reactSum = 0;
     hudBest.textContent = getBest();
     paintHud(DURATION);
@@ -767,13 +788,19 @@
       n--;
       if (n > 0) { countdown.textContent = n; sfx.count(); return; }
       clearInterval(countTimer);
-      countdown.hidden = true;
-      play();
+      waitRound(Date.now());
     }, 700);
+  }
+  // אם הכרטיס עוד לא הגיע (חיבור איטי), מחכים לו עד 4 שניות ואז משחקים בלעדיו
+  function waitRound(since) {
+    if (state !== 'count') return;
+    if (round === null && Date.now() - since < 4000) { countdown.textContent = '…'; countTimer = setTimeout(function () { waitRound(since); }, 100); return; }
+    countdown.hidden = true;
+    play();
   }
   // ביטול סיבוב בלי תוצאה (למשל כשהעכבר השתחרר בזמן הספירה לאחור)
   function cancelRound() {
-    clearInterval(countTimer); clearInterval(timer);
+    clearInterval(countTimer); clearTimeout(countTimer); clearInterval(timer); roundReq++; rec = null;
     arena.classList.remove('is-play');
     clearTargets();
     countdown.hidden = true; pauseScreen.hidden = true;
@@ -788,7 +815,7 @@
   // התחלה מחדש באמצע ספירה או סיבוב: הסיבוב הנוכחי מתבטל (לא נספר ולא נשלח לטופ) ומתחיל חדש
   function restart() {
     if (state !== 'count' && state !== 'play' && state !== 'paused') return;
-    clearInterval(countTimer); clearInterval(timer);
+    clearInterval(countTimer); clearTimeout(countTimer); clearInterval(timer); rec = null;
     arena.classList.remove('is-play');
     clearTargets();
     countdown.hidden = true; pauseScreen.hidden = true;
@@ -799,8 +826,13 @@
     state = 'play';
     paintActions();
     arena.classList.add('is-play');
-    for (var i = 0; i < TARGETS; i++) spawn();
+    rand = makeRng(round ? round.seed : Math.floor(Math.random() * 4294967296));
+    serial = 0;
+    var box = arena.getBoundingClientRect();
+    curW = box.width; curH = box.height;
+    rec = { input: kind(), ev: [], path: [], lastP: -99, size: [curW, curH] };
     t0 = performance.now();
+    for (var i = 0; i < TARGETS; i++) spawn(0);
     sfx.go();
     clearInterval(timer);
     timer = setInterval(tick, 50);
@@ -833,39 +865,58 @@
     $('#newBest').hidden = !isNew;
     endScreen.hidden = false;
     if (isNew) sfx.best(); else sfx.end();
-    // שליחת התוצאה לטופ המשותף (אם השרת תומך בזה)
-    if (player.name && score > 0) {
+    // שליחת הסיבוב לשרת: הוא בודק אותו ומחשב את הניקוד בעצמו
+    var endMsg = $('#endMsg'), log = rec;
+    endMsg.textContent = ''; rec = null;
+    if (player.name && score > 0 && log) {
       var sent = kind(), sentScore = score;
-      api('/score', { id: player.id, input: sent, score: score, hits: hits, misses: misses, combo: bestCombo }).then(function (j) {
+      if (!round || log.input !== sent) endMsg.textContent = roundErr === 'bot' ? 'התוצאה לא נכנסה לטופ: הדפדפן הזה נשלט על ידי תוכנה.' :
+        'התוצאה נשמרה רק כשיא אישי: לא היה חיבור לשרת בתחילת הסיבוב.';
+      else api('/score', { id: player.id, input: sent, round: round.round, score: score, hits: hits, misses: misses, combo: bestCombo,
+                          log: { size: log.size, fov: cfg.fov, ev: log.ev, path: log.path } }).then(function (j) {
         if (j && j.ok) {
           useServerName(j);
           store('gmAimSent_' + sent, String(Math.max(sentScore, parseInt(store('gmAimSent_' + sent), 10) || 0)));
           topInput = sent; paintTabs(); renderTop(j.top);
-        } else syncBests();   // השרת לא קיבל (או לא זמין): ננסה שוב בכניסה הבאה
+        } else if (j) {
+          endMsg.textContent = (j.error === 'fast' || j.error === 'robot') ? 'התוצאה לא נכנסה לטופ: הקצב של הפגיעות לא נראה אנושי.' :
+            'התוצאה לא נכנסה לטופ: הסיבוב לא עבר את הבדיקה של השרת.';
+        } else endMsg.textContent = 'התוצאה נשמרה רק כשיא אישי: אין חיבור לשרת.';
       });
     }
   }
 
   /* ══════════════ לחיצות במצב הסמן הרגיל ══════════════ */
   arena.addEventListener('pointerdown', function (e) {
-    if (state !== 'play' || mode !== 'classic') return;
+    if (state !== 'play' || mode !== 'classic' || !e.isTrusted) return;
     e.preventDefault();
+    var T = lt();
     if (e.pointerType === 'touch' || e.pointerType === 'pen') { if (input !== 'touch') { input = 'touch'; hudBest.textContent = getBest(); } }
     else if (input !== 'mouse' && e.pointerType === 'mouse') { input = 'mouse'; hudBest.textContent = getBest(); }
     var box = arena.getBoundingClientRect(), x = e.clientX - box.left, y = e.clientY - box.top;
+    if (box.width !== curW || box.height !== curH) {   // גודל אזור המשחק השתנה (למשל מסך מלא): המטרות הבאות לפי הגודל החדש
+      curW = box.width; curH = box.height;
+      if (rec) rec.ev.push(['z', T, curW, curH]);
+    }
     var slack = input === 'touch' ? 8 : 2, hitIndex = -1;
     for (var i = targets.length - 1; i >= 0; i--) {
       var dx = targets[i].x - x, dy = targets[i].y - y, rr = targets[i].r + slack;
       if (dx * dx + dy * dy <= rr * rr) { hitIndex = i; break; }
     }
+    if (rec) { rec.ev.push(['c', T, Math.round(x * 100) / 100, Math.round(y * 100) / 100, hitIndex < 0 ? -1 : targets[hitIndex].k]); if (e.pointerType === 'mouse') recPath(x, y); }
     if (hitIndex < 0) scoreMiss(x, y);
     else {
       var t = targets.splice(hitIndex, 1)[0];
       t.el.classList.add('is-hit');
       (function (el) { setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 220); })(t.el);
-      scoreHit(t, t.x, t.y);
+      scoreHit(t, t.x, t.y, T);
     }
     paintHud(DURATION - (performance.now() - t0));
+  });
+  arena.addEventListener('pointermove', function (e) {   // תנועת הסמן, בשביל ההקלטה
+    if (state !== 'play' || mode !== 'classic' || !e.isTrusted || e.pointerType !== 'mouse') return;
+    var box = arena.getBoundingClientRect();
+    recPath(e.clientX - box.left, e.clientY - box.top);
   });
   arena.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 

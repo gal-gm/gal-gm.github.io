@@ -278,3 +278,39 @@ html.aim-lock, html.aim-lock body { overflow: hidden; overscroll-behavior: none;
 .aim-btn.is-kick svg { width: 20px; height: 20px; fill: currentColor; }
 .aim-or { display: flex; align-items: center; gap: 12px; width: min(440px, 100%); color: var(--mute); font-size: 0.85rem; }
 .aim-or::before, .aim-or::after { content: ""; flex: 1; height: 1px; background: rgba(255, 255, 255, 0.12); }
+
+/* ───── צפייה בהקלטת שיא (aim-replay.js) ───── */
+.top-watch { height: 30px; padding: 0 12px; border-radius: 999px; background: none; border: 1px solid rgba(var(--acc-rgb), 0.45); color: var(--ink); font-family: var(--text); font-weight: 700; font-size: 0.8rem; cursor: pointer; transition: background .2s, border-color .2s; }
+.top-watch:hover { background: rgba(var(--acc-rgb), 0.18); border-color: var(--acc); }
+html.rp-open { overflow: hidden; }
+.rp-back { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(4, 4, 6, 0.78); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.rp-back[hidden] { display: none; }
+.rp-card { width: min(1000px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 18px clamp(14px, 2.4vw, 24px) 16px; border-radius: 24px; background: #0d0d12; border: 1px solid rgba(var(--acc-rgb), 0.35); box-shadow: 0 30px 90px -30px rgba(var(--glow-rgb), 0.6); }
+.rp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.rp-kicker { font-size: 0.8rem; font-weight: 700; color: var(--acc); }
+.rp-title { margin: 2px 0 0; font-family: var(--display); font-weight: 900; font-size: clamp(1.1rem, 3vw, 1.6rem); direction: ltr; unicode-bidi: isolate; text-align: right; }
+.rp-close { flex: none; }
+.rp-stage { position: relative; display: flex; justify-content: center; min-height: 200px; }
+.rp-canvas { display: block; border-radius: 16px; border: 1px solid var(--line); }
+.rp-hud { display: flex; justify-content: center; gap: 28px; margin-bottom: 8px; }
+.rp-hud-item { display: flex; flex-direction: column; align-items: center; }
+.rp-hud-item span { font-size: 0.7rem; color: var(--mute); }
+.rp-hud-item b { direction: ltr; font-family: var(--display); font-weight: 800; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.rp-msg { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; text-align: center; color: var(--mute); font-weight: 700; pointer-events: none; }
+.rp-msg:empty { display: none; }
+.rp-ctrl { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.rp-play { margin-top: 0; min-width: 104px; height: 42px; padding: 0 18px; }
+.rp-seek { flex: 1; min-width: 80px; accent-color: var(--acc-fill); direction: ltr; }
+.rp-speeds { display: flex; gap: 6px; }
+.rp-speed { height: 34px; padding: 0 10px; font-size: 0.8rem; direction: ltr; }
+.rp-speed.is-on { background: var(--acc-fill); border-color: var(--acc-fill); color: var(--on-acc); }
+.rp-stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 14px; }
+.rp-stats div { padding: 10px 8px; border-radius: 12px; background: rgba(255, 255, 255, 0.04); text-align: center; }
+.rp-stats b { display: block; direction: ltr; font-family: var(--display); font-weight: 800; font-size: 1.05rem; }
+.rp-stats span { display: block; margin-top: 2px; font-size: 0.74rem; color: var(--mute); }
+.rp-note { margin: 10px 0 0; font-size: 0.82rem; color: var(--mute); }
+@media (max-width: 700px) {
+  .rp-stats { grid-template-columns: repeat(3, 1fr); }
+  .rp-ctrl { flex-wrap: wrap; }
+  .rp-seek { order: 3; flex-basis: 100%; }
+}
