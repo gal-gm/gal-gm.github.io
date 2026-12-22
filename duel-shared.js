@@ -167,7 +167,7 @@
   }
 
   /* ───────── הוקי: הפיזיקה של הדיסקית. השרת מריץ אותה, והדפדפן מריץ אותה שוב כדי לצייר את הדיסקית במקום הנכון ───────── */
-  var HK = { W: 1.1, H: 1.76, R: 0.04, M: 0.07, GOAL: 0.4, CR: 0.2, MS: 4.5, MAXP: 4.6, WIN: 5, LIMIT: 150000 };
+  var HK = { W: 1.1, H: 1.76, R: 0.04, M: 0.07, GOAL: 0.4, CR: 0.2, MS: 4.2, MAXP: 5.2, WIN: 5, LIMIT: 150000 };
   function hkBounce(P, nx, ny, e) { var v = P.vx * nx + P.vy * ny; if (v < 0) { P.vx -= (1 + e) * v * nx; P.vy -= (1 + e) * v * ny; return -v; } return 0; }
   function hkWalls(P) {                          // קירות, פינות מעוגלות ועמודי השער. מחזיר את עוצמת המכה
     var W = HK.W, H = HK.H, R = HK.R, C = HK.CR, g0 = W / 2 - HK.GOAL / 2, g1 = W / 2 + HK.GOAL / 2, k = 0;
@@ -391,7 +391,7 @@
     return P;
   }
   // עוצמת המכה לפי מהירות היד: תמיד עולה, ונחלשת לאט ליד המקסימום (מכה חזקה יותר תמיד עפה חזק יותר)
-  function hkPower(v) { return HK.MAXP * Math.tanh(1.75 * v / HK.MAXP); }
+  function hkPower(v) { return HK.MAXP * Math.tanh(1.9 * v / HK.MAXP); }
   // מכה של מחבט m בזמן הדיסקית u. m.vx, m.vy = מהירות היד (ממוצע קצר, לא של פריים אחד).
   // יד שמכה: הדיסקית עפה בעיקר לכיוון של היד, ובעוצמה של היד. יד שעומדת: הדיסקית פשוט חוזרת מהמחבט.
   // מכה חוזרת תוך רבע שנייה (דיסקית בין המחבט לקיר) לא צוברת מהירות, ודיסקית שנלחצת לקיר עוצרת את המחבט.
@@ -426,6 +426,6 @@
   }
 
   root.DuelShared = { mapNames: mapNames, mapMs: mapMs, rng: rng, SN: SN, SN_MAPS: SN_MAPS, snBuild: snBuild, snH: snH, snTrace: snTrace, snMove: snMove, snBlocked: snBlocked, snFloor: snFloor, snStep: snStep, snBody: snBody,
-    HK: HK, hkWalls: hkWalls, hkHit: hkHit, hkMallet: hkMallet, hkCap: hkCap, hkFly: hkFly, hkPush: hkPush,
+    HK: HK, hkWalls: hkWalls, hkHit: hkHit, hkMallet: hkMallet, hkCap: hkCap, hkFly: hkFly, hkPush: hkPush, hkPower: hkPower,
     RC_TRACKS: RC_TRACKS, RC: RC, rcTrack: rcTrack, rcProject: rcProject, rcSurface: rcSurface, rcF: rcF, rcClamp: rcClamp, rcDrive: rcDrive };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

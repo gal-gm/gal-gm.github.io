@@ -472,7 +472,7 @@
     var C = { st: null, want: [HK.W / 2, guest ? 0.22 : HK.H - 0.22], puck: { x: HK.W / 2, y: MID, vx: 0, vy: 0 }, mal: { h: { x: HK.W / 2, y: HK.H - 0.22, vx: 0, vy: 0 }, g: { x: HK.W / 2, y: 0.22, vx: 0, vy: 0 } } };
     var my = guest ? 'g' : 'h', air = null, lastSc = null;
     var tl = [], pl = -1, seg = -1, owner = -1;          // tl: כל העדכונים של הדיסקית לפי הסדר { n, u, x, y, vx, vy, k, m, o }
-    var own = null, inGoal = false, slow = 0, qk = 0, more = false, hand = [], sentQ = 0, sentP = 0, sentKey = '', hitAt = 0;
+    var own = null, inGoal = false, slow = 0, qk = 0, more = false, hand = [], free = null, freeAt = -9, sentQ = 0, sentP = 0, sentKey = '', hitAt = 0;
     var ud = 0, ur = 0, urN = -1, passT = 0, passU = 0, lag = 0.17, rate = 1, off = [0, 0], cur = null;      // ur: איפה היריב נמצא עכשיו בזמן הדיסקית (כפי שזה מגיע אליי)
     function panOf(x) { return (guest ? -1 : 1) * (x / HK.W * 2 - 1) * 0.6; }
     function rail(w, P) { var k = Math.min(1, w / 2.5); ctx.sfx('rail', { k: k, pan: panOf(P.x) }); if (fx.rail) fx.rail(P.x, P.y, k); }
@@ -515,7 +515,7 @@
         // מהירות היד: על פני 30 מילישניות. בפריים אחד (360 בשנייה) העכבר זז פיקסל או כלום, והמכות יצאו אקראיות
         hand.push([t, w[0], w[1]]); while (hand.length > 2 && t - hand[1][0] >= 0.03) hand.shift();
         var h0 = hand[0], hd = Math.max(0.012, t - h0[0]); m.vx = (w[0] - h0[1]) / hd; m.vy = (w[1] - h0[2]) / hd;
-        if (d > mx) { var lg = 2.5 / HK.MS; if (Math.hypot(m.vx, m.vy) < 2.5) { m.vx = dx / dt * lg; m.vy = dy / dt * lg; } }      // המחבט עוד רודף אחרי העכבר: זו מכה, לא דחיפה
+        if (d > mx && d > 0.03 && !(ud - freeAt >= 0 && ud - freeAt < 0.3)) { var lg = 2.5 / HK.MS; if (Math.hypot(m.vx, m.vy) < 2.5) { m.vx = dx / dt * lg; m.vy = dy / dt * lg; } }      // המחבט עוד רודף אחרי העכבר: זו מכה, לא דחיפה
       }
       if (!s || !tl.length) { m.x += sx; m.y += sy; return; }
       var live = play && !s.i && now >= s.w;
@@ -530,7 +530,17 @@
           m.x += sx / nn; m.y += sy / nn; if (!own) { rest += h; continue; }
           if (inGoal) { S.hkFly(own, h); ud += h; continue; }
           own.x += own.vx * h; own.y += own.vy * h; var rk = S.hkWalls(own); if (rk > 0.25) rail(rk, own); own.vx *= f; own.vy *= f; ud += h;
+          // הרגע נתתי מכה והיד ממשיכה קדימה: המחבט נשאר מאחורי הדיסקית במקום לתפוס אותה שוב, ואם היד עוד האיצה, המכה מתחזקת
+          if (free) {
+            freeAt = ud; var fa = ud - free.u, fs = Math.hypot(own.vx, own.vy);
+            if (fa < 0 || fa > 0.16 || own.vx * free.x + own.vy * free.y < fs * 0.9) free = null;
+            else {
+              var hf = m.vx * free.x + m.vy * free.y, fp = fa < 0.07 && hf > 0 ? S.hkPower(hf) : 0; if (fp > fs) { own.vx *= fp / fs; own.vy *= fp / fs; more = true; }
+              var gx = m.x - own.x, gy = m.y - own.y, gd = Math.hypot(gx, gy), need = D0 + Math.min(0.04, 0.004 + fa * 0.6); if (gd < need && gd > 1e-6) { m.x = own.x + gx / gd * need; m.y = own.y + gy / gd * need; }
+            }
+          }
           var k = S.hkPush(own, m, ud); S.hkCap(own);
+          if (k > 0.1) { var fv = Math.hypot(own.vx, own.vy); free = fv > 0.2 && m.hold !== ud && m.vx * own.vx + m.vy * own.vy > 0 ? { u: ud, x: own.vx / fv, y: own.vy / fv } : null; }
           if (k > 0.02) { more = true; if (k > qk) qk = k; if (k > 0.15 && t - hitAt > 0.07) { hitAt = t; hit(k, own.x, own.y, me); } if (!hitSent && t - sentQ > 0.01) { sendQ(0, ud, t); hitSent = true; } }      // המכה נשלחת עם הרגע והמקום המדויקים שלה
           if (guest ? own.y < -HK.R * 0.4 : own.y > HK.H + HK.R * 0.4) { sendQ(2, ud, t); inGoal = true; continue; }
           if (guest ? own.y > MID && (own.vy > 0 || own.y > MID + 0.05) : own.y < MID && (own.vy < 0 || own.y < MID - 0.05)) {      // עברה את האמצע: עכשיו היריב מזיז
