@@ -472,7 +472,7 @@
     var C = { st: null, want: [HK.W / 2, guest ? 0.22 : HK.H - 0.22], puck: { x: HK.W / 2, y: MID, vx: 0, vy: 0 }, mal: { h: { x: HK.W / 2, y: HK.H - 0.22, vx: 0, vy: 0 }, g: { x: HK.W / 2, y: 0.22, vx: 0, vy: 0 } } };
     var my = guest ? 'g' : 'h', air = null, lastSc = null;
     var tl = [], pl = -1, seg = -1, owner = -1;          // tl: כל העדכונים של הדיסקית לפי הסדר { n, u, x, y, vx, vy, k, m, o }
-    var own = null, inGoal = false, slow = 0, qk = 0, more = false, sentQ = 0, sentP = 0, sentKey = '', hitAt = 0;
+    var own = null, inGoal = false, slow = 0, qk = 0, more = false, hand = [], sentQ = 0, sentP = 0, sentKey = '', hitAt = 0;
     var ud = 0, ur = 0, urN = -1, passT = 0, passU = 0, lag = 0.17, rate = 1, off = [0, 0], cur = null;      // ur: איפה היריב נמצא עכשיו בזמן הדיסקית (כפי שזה מגיע אליי)
     function panOf(x) { return (guest ? -1 : 1) * (x / HK.W * 2 - 1) * 0.6; }
     function rail(w, P) { var k = Math.min(1, w / 2.5); ctx.sfx('rail', { k: k, pan: panOf(P.x) }); if (fx.rail) fx.rail(P.x, P.y, k); }
@@ -511,7 +511,11 @@
         var w = S.hkMallet(!guest, C.want[0], C.want[1]);
         if (t - sentP > 0.03) { var key = w[0].toFixed(3) + w[1].toFixed(3); if (key !== sentKey || t - sentP > 0.12) { ctx.send({ t: 'p', v: 2, x: +(guest ? HK.W - w[0] : w[0]).toFixed(3), y: +(guest ? HK.H - w[1] : w[1]).toFixed(3) }); sentKey = key; sentP = t; } }
         var dx = w[0] - m.x, dy = w[1] - m.y, d = Math.hypot(dx, dy), mx = HK.MS * dt; if (d > mx) { dx *= mx / d; dy *= mx / d; }
-        m.vx = dx / dt; m.vy = dy / dt; sx = dx; sy = dy;
+        sx = dx; sy = dy;
+        // מהירות היד: על פני 30 מילישניות. בפריים אחד (360 בשנייה) העכבר זז פיקסל או כלום, והמכות יצאו אקראיות
+        hand.push([t, w[0], w[1]]); while (hand.length > 2 && t - hand[1][0] >= 0.03) hand.shift();
+        var h0 = hand[0], hd = Math.max(0.012, t - h0[0]); m.vx = (w[0] - h0[1]) / hd; m.vy = (w[1] - h0[2]) / hd;
+        if (d > mx) { var lg = 2.5 / HK.MS; if (Math.hypot(m.vx, m.vy) < 2.5) { m.vx = dx / dt * lg; m.vy = dy / dt * lg; } }      // המחבט עוד רודף אחרי העכבר: זו מכה, לא דחיפה
       }
       if (!s || !tl.length) { m.x += sx; m.y += sy; return; }
       var live = play && !s.i && now >= s.w;
@@ -530,7 +534,7 @@
           if (k > 0.02) { more = true; if (k > qk) qk = k; if (k > 0.15 && t - hitAt > 0.07) { hitAt = t; hit(k, own.x, own.y, me); } if (!hitSent && t - sentQ > 0.01) { sendQ(0, ud, t); hitSent = true; } }      // המכה נשלחת עם הרגע והמקום המדויקים שלה
           if (guest ? own.y < -HK.R * 0.4 : own.y > HK.H + HK.R * 0.4) { sendQ(2, ud, t); inGoal = true; continue; }
           if (guest ? own.y > MID && (own.vy > 0 || own.y > MID + 0.05) : own.y < MID && (own.vy < 0 || own.y < MID - 0.05)) {      // עברה את האמצע: עכשיו היריב מזיז
-            sendQ(1, ud, t); passT = t; passU = ud; seg++; owner = 1 - me; urN = -1; rate = 1; off = [0, 0]; cur = { x: own.x, y: own.y, vx: own.vx, vy: own.vy }; own = null;
+            sendQ(1, ud, t); ud = Math.max(ud, tl[tl.length - 1].u); passT = t; passU = ud; seg++; owner = 1 - me; urN = -1; rate = 1; off = [0, 0]; cur = { x: own.x, y: own.y, vx: own.vx, vy: own.vy }; own = null;
           }
         }
         if (own && !inGoal) {
@@ -558,11 +562,14 @@
           var T = 0.3; cur = cur || at(ud);
           if (Om) { var up = owner === 1 ? -1 : 1, dist = (Om.y - cur.y) * up - D0, sp = cur.vy * up; if (sp > 0.05) T = dist > 0 ? dist / sp : 0.08; T = clamp(T, 0.05, 0.6); }
           r = clamp(T / (T + gap), 0.12, 1);
-          if (Om && Math.hypot(cur.x - Om.x, cur.y - Om.y) < D0 + 0.01) r = 0;      // הגיעה למחבט שלו: מחכים לראות מה הוא עשה
+          if (Om && Math.hypot(cur.x - Om.x, cur.y - Om.y) < D0 + 0.01) r = 0;
+          if (!spec && Math.hypot(cur.x - m.x, cur.y - m.y) < D0 + 0.02 && (cur.y - MID) * (guest ? -1 : 1) > -0.03) r = 0;      // הגיעה למחבט שלי לפני שהמסירה הגיעה: לא עוברת אותו
+               // הגיעה למחבט שלו: מחכים לראות מה הוא עשה
         } else r = clamp(1 - gap / 0.12, 0, 1.3);
         rate = hold ? 0 : r === 0 ? 0 : rate + (r - rate) * Math.min(1, rest * 30);
         var nu = ud + rest * rate; if (mine) nu = Math.min(nu, L.u + 0.01); nu = Math.max(ud, nu);
         for (i = baseAt(ud) + 1; i < tl.length && tl[i].u <= nu + 1e-6; i++) {      // הפרש קטן בין הניחוש לעדכון הבא (למשל כשהוא דוחף אותה): גולשים
+          if (tl[i].o === me) continue;                    // את שלי כבר ציירתי במקום המדויק
           var A0 = tl[i - 1], F = S.hkFly({ x: A0.x, y: A0.y, vx: A0.vx, vy: A0.vy }, tl[i].u - A0.u); off[0] += F.x - tl[i].x; off[1] += F.y - tl[i].y;
         }
         cur = at(nu, ud); ud = nu;
@@ -573,8 +580,10 @@
       var P = own || cur, q2 = { x: P.x + (own ? 0 : off[0]), y: P.y + (own ? 0 : off[1]), vx: 0, vy: 0 };
       var rests = owner === me && !live;                  // מונחת אצלי ומחכה: היא לא זזה, המחבט שלי נעצר עליה
       if (!own && !s.i && !spec && !rests) S.hkHit(q2, { x: m.x, y: m.y, vx: 0, vy: 0 });
+      // לפני שהדיסקית שלי משתחררת: המחבט נשאר מאחוריה, כדי שלא אמצא את עצמי מכה אותה אחורה לשער שלי
+      var late = rests && play && !s.i ? (guest ? m.y - (q2.y - D0) : q2.y + D0 - m.y) : 0; if (late > 0) m.y += (guest ? -1 : 1) * Math.min(late, 7 * dt);
       ['h', 'g'].forEach(function (id, z) {              // המחבט של היריב מצויר תמיד ליד הדיסקית ולא מעליה (הוא זז, לא היא)
-        if ((z === me && !rests) || s.i) return; var O = M[id], ex = O.x - q2.x, ey = O.y - q2.y, ed = Math.hypot(ex, ey); if (ed >= D0) return;
+        if ((z === me && (!rests || late > 0)) || s.i) return; var O = M[id], ex = O.x - q2.x, ey = O.y - q2.y, ed = Math.hypot(ex, ey); if (ed >= D0) return;
         if (ed < 1e-4) { ex = 0; ey = z ? -1 : 1; ed = 1; } O.x = q2.x + ex / ed * D0; O.y = q2.y + ey / ed * D0;
       });
       C.puck = { x: q2.x, y: q2.y, vx: P.vx, vy: P.vy };
@@ -1294,7 +1303,7 @@
         ray.setFromCamera(ndc, cam); if (!ray.ray.intersectPlane(plane, hit)) return null;
         return [hit.x / K + o.W / 2, hit.z / K + o.H / 2];
       },
-      render: function () { if (shake > 0.004) { cam.position.x += (Math.random() - 0.5) * shake; cam.position.z += (Math.random() - 0.5) * shake; } L.R.render(scene, cam); },
+      render: function () { if (shake > 0.004) { cam.position.x += (Math.random() - 0.5) * shake; cam.position.z += (Math.random() - 0.5) * shake; } L.R.render(scene, cam); cam.position.copy(home); },      // הרעידה רק בציור: העכבר תמיד נמדד מהמצלמה היציבה
       destroy: function () { rings.forEach(function (r) { scene.remove(r.m); }); L.destroy(scene); },
     };
   }

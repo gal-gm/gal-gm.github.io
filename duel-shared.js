@@ -167,7 +167,7 @@
   }
 
   /* ───────── הוקי: הפיזיקה של הדיסקית. השרת מריץ אותה, והדפדפן מריץ אותה שוב כדי לצייר את הדיסקית במקום הנכון ───────── */
-  var HK = { W: 1.1, H: 1.76, R: 0.04, M: 0.07, GOAL: 0.4, CR: 0.2, MS: 5, MAXP: 3.6, WIN: 5, LIMIT: 150000 };
+  var HK = { W: 1.1, H: 1.76, R: 0.04, M: 0.07, GOAL: 0.4, CR: 0.2, MS: 4.5, MAXP: 4.6, WIN: 5, LIMIT: 150000 };
   function hkBounce(P, nx, ny, e) { var v = P.vx * nx + P.vy * ny; if (v < 0) { P.vx -= (1 + e) * v * nx; P.vy -= (1 + e) * v * ny; return -v; } return 0; }
   function hkWalls(P) {                          // קירות, פינות מעוגלות ועמודי השער. מחזיר את עוצמת המכה
     var W = HK.W, H = HK.H, R = HK.R, C = HK.CR, g0 = W / 2 - HK.GOAL / 2, g1 = W / 2 + HK.GOAL / 2, k = 0;
@@ -390,18 +390,35 @@
     }
     return P;
   }
-  // מכה של מחבט בזמן הדיסקית u, בלי "שיגורים":
-  // 1. דיסקית שקופצת הלוך ושוב בין המחבט לקיר לא צוברת מהירות: מכה חוזרת תוך רבע שנייה לא חזקה מהקודמת, אלא אם היד עצמה מהירה יותר.
-  // 2. דיסקית שנלחצת לקיר עוצרת את המחבט (הוא לא עובר מעליה), והיא מחליקה הצידה.
+  // עוצמת המכה לפי מהירות היד: תמיד עולה, ונחלשת לאט ליד המקסימום (מכה חזקה יותר תמיד עפה חזק יותר)
+  function hkPower(v) { return HK.MAXP * Math.tanh(1.75 * v / HK.MAXP); }
+  // מכה של מחבט m בזמן הדיסקית u. m.vx, m.vy = מהירות היד (ממוצע קצר, לא של פריים אחד).
+  // יד שמכה: הדיסקית עפה בעיקר לכיוון של היד, ובעוצמה של היד. יד שעומדת: הדיסקית פשוט חוזרת מהמחבט.
+  // מכה חוזרת תוך רבע שנייה (דיסקית בין המחבט לקיר) לא צוברת מהירות, ודיסקית שנלחצת לקיר עוצרת את המחבט.
   function hkPush(P, m, u) {
-    var vx = m.vx, vy = m.vy, s, q = u - m.hold; if (q >= 0 && q < 0.12) { s = Math.hypot(vx, vy); if (s > 0.6) { m.vx *= 0.6 / s; m.vy *= 0.6 / s; } }
-    var k = hkHit(P, m), hand = 1.9 * Math.hypot(m.vx, m.vy); m.vx = vx; m.vy = vy;
-    if (m.stop) {
-      m.stop = false; m.hold = u;
-      var dx = P.x - m.x, dy = P.y - m.y, d = Math.hypot(dx, dy) || 1, nx = dx / d, ny = dy / d, vn = P.vx * nx + P.vy * ny; P.vx -= vn * nx; P.vy -= vn * ny;
+    var min = HK.R + HK.M, dx = P.x - m.x, dy = P.y - m.y, d = Math.hypot(dx, dy); if (d >= min) return 0;
+    if (d < 1e-6) { dx = 0; dy = m.y > HK.H / 2 ? -1 : 1; d = 1; }
+    var nx = dx / d, ny = dy / d, hx = m.vx, hy = m.vy, h = Math.hypot(hx, hy), q = u - m.hold, s, k = 0;
+    if (q >= 0 && q < 0.12 && h > 0.6) { hx *= 0.6 / h; hy *= 0.6 / h; h = 0.6; }
+    P.x = m.x + nx * min; P.y = m.y + ny * min;
+    var pn = P.vx * nx + P.vy * ny, hn = hx * nx + hy * ny, rv = pn - hn;
+    if (rv < 0) {
+      k = -rv;
+      var ax = P.vx - 1.8 * rv * nx, ay = P.vy - 1.8 * rv * ny;                    // חזרה רגילה
+      if (hn > 0) {
+        var c = hn / h, w = Math.min(1, hn / 0.5), g = 0.7 * Math.min(1, h / 0.6), ex = nx * (1 - g) + hx / h * g, ey = ny * (1 - g) + hy / h * g, e = Math.hypot(ex, ey) || 1;
+        var pw = Math.max(hkPower(h * (0.45 + 0.55 * c)) + 0.35 * Math.max(0, -pn), Math.min(pn, HK.MAXP)), keep = 0.5 / (1 + 2 * h), tx = P.vx - pn * nx, ty = P.vy - pn * ny;
+        ax += (ex / e * pw + tx * keep - ax) * w; ay += (ey / e * pw + ty * keep - ay) * w;
+      }
+      P.vx = ax; P.vy = ay;
     }
-    if (k > 0 || m.hold === u) {
-      q = u - m.hu; s = Math.hypot(P.vx, P.vy); var top = q >= 0 && q < 0.25 ? Math.max(m.hs, hand) : s; if (m.hold === u) top = Math.min(top, 1.2);
+    hkWalls(P); dx = P.x - m.x; dy = P.y - m.y; d = Math.hypot(dx, dy); var pinned = false;
+    if (d < min - 1e-5 && d > 1e-6) {
+      nx = dx / d; ny = dy / d; m.x = P.x - nx * min; m.y = P.y - ny * min; m.hold = u; pinned = true;
+      pn = P.vx * nx + P.vy * ny; P.vx -= pn * nx; P.vy -= pn * ny;
+    }
+    if (k > 0 || pinned) {
+      q = u - m.hu; s = Math.hypot(P.vx, P.vy); var top = q >= 0 && q < 0.25 ? Math.max(m.hs, hkPower(h)) : s; if (pinned) top = Math.min(top, 1.2);
       if (s > top) { P.vx *= top / s; P.vy *= top / s; s = top; }
       m.hu = u; m.hs = s;
     }
