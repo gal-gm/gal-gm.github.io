@@ -477,22 +477,29 @@
     function predict(e) {
       myHit = false;
       var s = C.st, P = { x: s.p[0], y: s.p[1], vx: s.p[2], vy: s.p[3] }, n = Math.max(1, Math.ceil(e / 0.004)), h = e / n, A = C.mal.h, B = C.mal.g;
-      for (var i = 0; i < n; i++) {
-        P.x += P.vx * h; P.y += P.vy * h; S.hkWalls(P); if (s.i) { P.y = clamp(P.y, -0.13, HK.H + 0.13); continue; }
-        var ka = S.hkHit(P, { x: A.x, y: A.y, vx: A.vx, vy: A.vy }), kb = S.hkHit(P, { x: B.x, y: B.y, vx: B.vx, vy: B.vy }); S.hkCap(P);
-        if ((guest ? kb : ka) > 0.05) myHit = true;
-      }
+      fly(P, e, s.i); return P;
+    }
+    // הדיסקית ממשיכה לבד (קירות וחיכוך, בלי מחבטים): המכות נקבעות רק בדפדפן של מי שהדיסקית בחצי שלו
+    function fly(P, e, inGoal) {
+      var n = Math.max(1, Math.ceil(e / 0.004)), h = e / n, fr = Math.pow(0.74, h);
+      for (var i = 0; i < n; i++) { P.x += P.vx * h; P.y += P.vy * h; S.hkWalls(P); if (inGoal) P.y = clamp(P.y, -0.13, HK.H + 0.13); else { P.vx *= fr; P.vy *= fr; } }
       return P;
     }
+    var rel = null;      // רגע אחרי שהדיסקית יצאה מהחצי שלי: השרת עוד לא יודע, אז לא חוזרים אחורה למה שהוא שולח
     C.state = function (s) {
       // שלחתי מכה ועוד לא חזרה מהשרת (עד 350ms): ממשיכים עם הדיסקית שלי, כדי שהיא לא תקפוץ אחורה לרגע
       if (pend && p0() && performance.now() - pend.t < 350 && s.k === pend.k && !s.i && s.sc[0] === C.st.sc[0] && s.sc[1] === C.st.sc[1]) {
         var L = predict(clamp((ctx.now() - at) / 1000, 0, 0.35)); s = Object.assign({}, s, { p: [L.x, L.y, L.vx, L.vy] });
       } else pend = null;
       if (own && p0() && (s.i || ctx.now() < s.w || s.sc[0] !== C.st.sc[0] || s.sc[1] !== C.st.sc[1])) own = null;      // גול / הנחה מחדש: השרת קובע
+      if (rel && p0()) {
+        var ra = (ctx.now() - rel.t) / 1000, onMine = guest ? s.p[1] < HK.H / 2 : s.p[1] > HK.H / 2;
+        if (ra < 0.6 && onMine && !s.i && s.sc[0] === C.st.sc[0] && s.sc[1] === C.st.sc[1]) { var RL = fly({ x: rel.x, y: rel.y, vx: rel.vx, vy: rel.vy }, ra, 0); s = Object.assign({}, s, { p: [RL.x, RL.y, RL.vx, RL.vy] }); }
+        else rel = null;
+      }
       if (own) { ownBad = Math.hypot(s.p[0] - own.x, s.p[1] - own.y) > 0.6 ? ownBad + 1 : 0; if (ownBad > 6) own = null; }      // השרת לא מקבל ממני: חוזרים לשרת
       var old = C.puck, p = C.st, P; C.st = s; at = ctx.now();
-      P = predict(0); off = [old.x - P.x, old.y - P.y]; offAt = performance.now(); if (Math.hypot(off[0], off[1]) > 0.4 || (p && p.i && !s.i)) off = [0, 0];
+      P = predict(0); off = [old.x - P.x, old.y - P.y]; offAt = performance.now(); if (Math.hypot(off[0], off[1]) > 0.9 || (p && p.i && !s.i)) off = [0, 0];
       var pan = (guest ? -1 : 1) * (s.p[0] / HK.W * 2 - 1) * 0.6;
       if (p && s.k !== p.k) { var nh = Math.hypot(s.p[0] - s.h[0], s.p[1] - s.h[1]) < Math.hypot(s.p[0] - s.g[0], s.p[1] - s.g[1]); ctx.sfx('puck', { k: s.o, pan: pan }); if (fx.hit) fx.hit(s.p[0], s.p[1], s.o, nh ? 0 : 1); }
       if (p && s.q !== p.q) { ctx.sfx('rail', { k: s.qo, pan: pan }); if (fx.rail) fx.rail(s.p[0], s.p[1], s.qo); }
@@ -509,7 +516,7 @@
       }
       if (!s) return;
       ['h', 'g'].forEach(function (k) { if (k === my && !spec) return; var m = M[k], a = Math.min(1, dt * 24), ox = m.x, oy = m.y; m.x += (s[k][0] - m.x) * a; m.y += (s[k][1] - m.y) * a; m.vx = (m.x - ox) / dt; m.vy = (m.y - oy) / dt; });
-      var P = predict(clamp((now - at) / 1000, 0, 0.12)), k = Math.exp(-(t - offAt) / 55); P.x += off[0] * k; P.y += off[1] * k;
+      var P = predict(clamp((now - at) / 1000, 0, 0.35)), k = Math.exp(-(t - offAt) / 80); P.x += off[0] * k; P.y += off[1] * k;
       // המחבט שלי פגע בדיסקית כאן: מודיעים לשרת מיד (הוא מאשר אם זה הגיוני), כדי שהיא לא תעבור דרך המחבט בגלל השהיה
       if (HK_CLAIM && !spec && ctx.phase() === 'play' && !s.i && now >= s.w && t - hitAt > 110) {
         var mm = M[my], hq = { x: P.x, y: P.y, vx: P.vx, vy: P.vy };
@@ -522,8 +529,16 @@
       }
       // הדיסקית בחצי שלי (או ממש ליד המחבט שלי): אני מזיז אותה, וכל מכה שלי נקלטת מיד
       if (!spec && ctx.phase() === 'play' && !s.i && now >= s.w) {
-        var mm = M[my], reach = Math.hypot(P.x - mm.x, P.y - mm.y) < HK.R + HK.M + 0.06, side = guest ? P.y < HK.H / 2 : P.y > HK.H / 2;
-        if (!own && (side || reach)) { own = { x: P.x, y: P.y, vx: P.vx, vy: P.vy }; ownSlow = 0; }
+        var side = guest ? P.y < HK.H / 2 : P.y > HK.H / 2, cp = C.puck;
+        if (!own && side) {
+          // מתחילים מאיפה שהיא מצוירת (בלי קפיצה). אם הציור רחוק מהמקום האמיתי, עוברים למקום האמיתי בצעדים קטנים: אם המחבט שלי בדרך, היא נתקלת בו ולא עוברת דרכו
+          own = { x: cp.x, y: cp.y, vx: P.vx, vy: P.vy }; ownSlow = 0; ownBad = 0; rel = null;
+          if (Math.hypot(P.x - cp.x, P.y - cp.y) > 0.12) {
+            var sw = Math.ceil(Math.hypot(P.x - cp.x, P.y - cp.y) / 0.01), sx = (P.x - cp.x) / sw, sy = (P.y - cp.y) / sw, mm0 = M[my];
+            for (var u = 0; u < sw; u++) { own.x += sx; own.y += sy; S.hkWalls(own); if (S.hkHit(own, { x: mm0.x, y: mm0.y, vx: mm0.vx, vy: mm0.vy }) > 0) break; }
+            mm0.stop = false;
+          }
+        }
       } else own = null;
       if (own) {
         var nn = Math.max(1, Math.ceil(dt / 0.004)), hh = dt / nn, mm2 = M[my], ot = M[guest ? 'h' : 'g'];
@@ -536,14 +551,14 @@
         var fr = Math.pow(0.74, dt); own.vx *= fr; own.vy *= fr;
         ownSlow = Math.hypot(own.vx, own.vy) < 0.1 ? ownSlow + dt : 0;          // כמו בשרת: נעצרה ליד קיר, האוויר דוחף אותה לאמצע
         if (ownSlow > 1.6 && (own.x < 0.17 || own.x > HK.W - 0.17 || own.y < 0.17 || own.y > HK.H - 0.17)) { var ddx = HK.W / 2 - own.x, ddy = HK.H / 2 - own.y, dd = Math.hypot(ddx, ddy) || 1; own.vx = ddx / dd * 0.45; own.vy = ddy / dd * 0.45; ownSlow = 0; }
-        var gone = guest ? own.y > HK.H / 2 + HK.R && Math.hypot(own.x - mm2.x, own.y - mm2.y) > HK.R + HK.M + 0.06 : own.y < HK.H / 2 - HK.R && Math.hypot(own.x - mm2.x, own.y - mm2.y) > HK.R + HK.M + 0.06;
+        var gone = guest ? own.y > HK.H / 2 + HK.R : own.y < HK.H / 2 - HK.R;
         var goalIn = guest ? own.y < -HK.R * 0.4 : own.y > HK.H + HK.R * 0.4;
         if (t - ownSent > 33 || gone || goalIn) {
           ctx.send({ t: 'pk', ts: Math.round(now), k: +ownHit.toFixed(2), x: +(guest ? HK.W - own.x : own.x).toFixed(3), y: +(guest ? HK.H - own.y : own.y).toFixed(3), vx: +(guest ? -own.vx : own.vx).toFixed(3), vy: +(guest ? -own.vy : own.vy).toFixed(3) });
           ownSent = t; ownHit = 0;
         }
         P = { x: own.x, y: own.y, vx: own.vx, vy: own.vy };
-        if (gone || goalIn) { C.st = Object.assign({}, s, { p: [own.x, own.y, own.vx, own.vy] }); at = now; off = [0, 0]; own = null; }      // עברה לצד השני: ממשיכים לנחש ממה שאני שלחתי
+        if (gone || goalIn) { C.st = Object.assign({}, s, { p: [own.x, own.y, own.vx, own.vy] }); at = now; off = [0, 0]; if (gone) rel = { t: now, x: own.x, y: own.y, vx: own.vx, vy: own.vy }; own = null; }      // עברה לצד השני: ממשיכים לנחש ממה שאני שלחתי
       }
       // הציור הסופי: לא בתוך קיר ולא מתחת למחבט
       var q = { x: P.x, y: P.y, vx: 0, vy: 0 }; if (!s.i) { for (var i = 0; i < 2; i++) { S.hkHit(q, M.h); S.hkHit(q, M.g); } M.h.stop = M.g.stop = false; }
