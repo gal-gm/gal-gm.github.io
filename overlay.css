@@ -1,0 +1,165 @@
+/* ============================================================
+   GalGM · overlay.css – השכבה של OBS: שיר מהצופים, TTS, GALGAIM, ניצחון של צופה, מסך "מול", ה-1v1 והגלגל של המודים.
+   אותו עיצוב כמו באתר: כרטיסים כהים עם פינות עגולות, סגול, Unbounded ו-Heebo. האותיות גדולות, כי ב-OBS הכול מוקטן.
+   הגודל של כל כרטיס הוא הגודל שבדף המודים ("מיקום על המסך"). התנועה והקונפטי: overlay-cards.js. הלוגיקה: overlay.js.
+   ============================================================ */
+:root {
+  --acc: #a877ff; --acc-rgb: 168, 119, 255; --acc-fill: #7c3aed; --on-acc: #ffffff; --acc2: #e879f9; --gold: #ffd23f; --kick: #53fc18; --ink: #f5f5f0; --mute: rgba(245, 245, 240, 0.72); --line: rgba(255, 255, 255, 0.12);
+  --display: 'Unbounded', 'Heebo', system-ui, sans-serif; --text: 'Heebo', system-ui, 'Segoe UI', sans-serif;
+  --out: cubic-bezier(.16, 1, .3, 1); --in: cubic-bezier(.6, 0, .9, .4); --spring: cubic-bezier(.24, 1.42, .4, 1);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; background: transparent; overflow: hidden; width: 100%; height: 100%; }
+body { font-family: var(--text); color: var(--ink); -webkit-font-smoothing: antialiased; }
+#stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+.slot { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); }
+.slot[hidden], [data-part].part-off { display: none !important; }
+.prime { position: absolute; left: 0; top: 0; width: 800px; opacity: 0.004; pointer-events: none; transform: scale(0.75); transform-origin: 0 0; } .prime > * { position: absolute !important; left: 0; top: 0; }
+#yt, #yt iframe, #yt2, #yt2 iframe { position: absolute; left: 0; top: 0; width: 320px; height: 180px; opacity: 0; pointer-events: none; }   /* שומעים, לא רואים */
+
+/* ═════════ הכרטיס ═════════ */
+.k {
+  --c1: #a877ff; --c2: #6d28d9; --cg: 124, 58, 237; --e1: #c4a3ff; --b: 168, 119, 255; --b1: rgba(54, 28, 100, 0.97); --b2: rgba(22, 15, 38, 0.97); --b3: rgba(12, 10, 19, 0.97);
+  position: relative; display: flex; align-items: center; gap: 24px; direction: rtl; padding: 0 22px 0 30px; border-radius: 30px; box-shadow: 0 22px 54px -10px rgba(0, 0, 0, 0.7), 0 0 50px rgba(var(--cg), 0.36);
+  visibility: hidden; opacity: 0; transform: translateY(40px) scale(0.93); transition: opacity 0.26s ease, transform 0.36s var(--in), visibility 0s 0.38s;
+}
+.k.on { visibility: visible; opacity: 1; transform: none; transition: opacity 0.3s ease, transform 0.75s var(--spring), visibility 0s; }
+.k.is-gold { --c1: #ffe27a; --c2: #f59e0b; --cg: 245, 158, 11; --e1: #ffd95a; --b: 255, 210, 63; --b1: rgba(98, 62, 6, 0.97); --b2: rgba(38, 25, 13, 0.97); --b3: rgba(15, 12, 11, 0.97); }
+.k.is-pink { --c1: #ff6fa6; --c2: #c21a63; --cg: 255, 61, 133; --e1: #ff94bd; --b: 255, 110, 160; --b1: rgba(100, 18, 58, 0.97); --b2: rgba(36, 14, 32, 0.97); --b3: rgba(14, 10, 18, 0.97); }
+.k-bg { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; background: linear-gradient(265deg, var(--b1), var(--b2) 46%, var(--b3)); }
+.k-bg::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2px rgba(var(--b), 0.46), inset 0 3px 0 rgba(255, 255, 255, 0.08); }
+/* ברק אחד שעובר על הכרטיס */
+.k-sweep { position: absolute; top: -10%; bottom: -10%; left: 100%; width: 32%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.2), transparent); transform: skewX(-20deg); }
+.k.flash .k-sweep { animation: k-sweep 1.15s 0.45s cubic-bezier(.4, 0, .3, 1); }
+@keyframes k-sweep { to { transform: translateX(-430%) skewX(-20deg); } }
+
+/* הריבוע עם הסמל */
+.k-ic { position: relative; flex: none; display: grid; place-items: center; width: 98px; height: 98px; border-radius: 27px; background: linear-gradient(150deg, var(--c1), var(--c2)); box-shadow: 0 12px 28px -6px rgba(var(--cg), 0.85), inset 0 2px 0 rgba(255, 255, 255, 0.34); color: #fff; opacity: 0; transform: scale(0.4) rotate(-16deg); transition: opacity 0.2s ease, transform 0.25s var(--in); }
+.k.on .k-ic { opacity: 1; transform: none; transition: opacity 0.2s ease 0.14s, transform 0.85s var(--spring) 0.14s; }
+.k-ic svg { width: 58px; height: 58px; fill: currentColor; } .is-gold .k-ic { color: #2a1700; }
+.k-ic b { font-family: var(--display); font-weight: 900; font-size: 44px; line-height: 1; letter-spacing: -0.04em; direction: ltr; } .k-ic b.is-2 { font-size: 34px; }
+
+/* הטקסט */
+.k-main { position: relative; z-index: 2; flex: 1; min-width: 0; }
+.k-tag { display: flex; align-items: center; gap: 11px; font-family: var(--display); font-weight: 900; font-size: 18px; line-height: 1.3; color: var(--e1); white-space: nowrap; }
+.k-name { margin-top: 2px; text-align: right; font-weight: 900; font-size: 38px; line-height: 1.2; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.k-sub { display: flex; gap: 0.28em; font-weight: 700; font-size: 23px; line-height: 1.3; color: var(--mute); white-space: nowrap; }
+.k-sub[hidden] { display: none; } .k-sub span { flex: none; } .k-sub b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 800; color: #fff; }
+.k-num { position: relative; z-index: 2; flex: none; display: grid; justify-items: center; align-content: center; gap: 6px; padding-right: 26px; border-right: 2px solid rgba(255, 255, 255, 0.13); text-align: center; }
+.k-num[hidden] { display: none; }
+.k-num b { display: block; font-family: var(--display); font-weight: 900; font-size: 38px; line-height: 1; letter-spacing: -0.03em; color: #fff; direction: ltr; font-variant-numeric: tabular-nums; } .is-gold .k-num b { color: #ffe07a; }
+.k-num small { display: block; margin-top: 5px; font-weight: 700; font-size: 18px; line-height: 1; color: var(--mute); }
+.k-num i { font-style: normal; font-weight: 800; font-size: 16px; line-height: 1; padding: 6px 14px; border-radius: 999px; background: rgba(var(--b), 0.24); color: #fff; }
+.k-num i:empty, .k-num b:empty, .k-num small:empty { display: none; } .k-num b.is-mid { font-size: 32px; }
+/* כל שורה נכנסת אחרי הקודמת */
+.k-a { opacity: 0; transform: translateX(30px); transition: opacity 0.14s ease, transform 0.2s var(--in); }
+.k.on .k-a { opacity: 1; transform: none; transition: opacity 0.3s ease calc(0.16s + var(--i, 0) * 0.07s), transform 0.7s var(--out) calc(0.16s + var(--i, 0) * 0.07s); }
+.k-fx { position: absolute; left: -140px; top: -190px; width: calc(100% + 280px); height: calc(100% + 420px); z-index: 1; pointer-events: none; } .k-fx[hidden] { display: none; }
+
+/* ───── שיר מהצופים ───── */
+.k-now { width: 720px; height: 124px; padding: 0 18px 4px 28px; gap: 22px; }
+.np-bg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.5; -webkit-mask-image: linear-gradient(270deg, #000, rgba(0, 0, 0, 0.14)); mask-image: linear-gradient(270deg, #000, rgba(0, 0, 0, 0.14)); }
+.np-thumb { position: relative; flex: none; width: 150px; height: 92px; border-radius: 19px; background: #1d1430 center / cover no-repeat; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.18), 0 12px 24px -6px rgba(0, 0, 0, 0.8); opacity: 0; transform: scale(0.7); transition: opacity 0.2s ease, transform 0.25s var(--in); }
+.k.on .np-thumb { opacity: 1; transform: none; transition: opacity 0.25s ease 0.12s, transform 0.8s var(--spring) 0.12s; }
+.np-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.np-time { font-weight: 700; font-size: 19px; line-height: 1; color: var(--mute); direction: ltr; white-space: nowrap; font-variant-numeric: tabular-nums; } .np-time b { font-weight: 800; color: #fff; } .np-time:empty { display: none; }
+.np-title { margin-top: 3px; font-weight: 800; font-size: 30px; line-height: 1.3; height: 1.3em; color: #fff; white-space: nowrap; overflow: hidden; text-align: right; }
+.np-title.is-long { -webkit-mask-image: linear-gradient(90deg, transparent, #000 18px calc(100% - 18px), transparent); mask-image: linear-gradient(90deg, transparent, #000 18px calc(100% - 18px), transparent); }
+.np-title span { display: inline-block; }
+.np-who { font-size: 21px; } .np-who b { color: var(--kick); }
+.np-track { position: absolute; left: 0; right: 0; bottom: 0; height: 7px; background: rgba(255, 255, 255, 0.13); overflow: hidden; }
+.np-bar { position: absolute; inset: 0; background: linear-gradient(90deg, #7c3aed, var(--acc) 60%, var(--acc2)); transform-origin: 0 50%; transform: scaleX(0); transition: transform 1s linear; }
+.eq { display: inline-flex; gap: 4px; align-items: flex-end; height: 19px; }
+.eq i { width: 5px; height: 100%; border-radius: 3px; background: currentColor; transform: scaleY(0.25); transform-origin: 50% 100%; animation: eq 0.85s ease-in-out infinite; }
+.eq i:nth-child(2) { animation-delay: -0.31s; animation-duration: 0.7s; } .eq i:nth-child(3) { animation-delay: -0.55s; } .eq i:nth-child(4) { animation-delay: -0.12s; animation-duration: 0.64s; }
+@keyframes eq { 50% { transform: scaleY(1); } }
+
+/* ───── TTS ───── */
+.k-tts { width: 800px; min-height: 124px; padding: 16px 22px 18px 30px; }
+.tts-mic { width: 90px; height: 90px; } .tts-mic svg { width: 48px; height: 48px; }
+.tts-mic i { position: absolute; inset: 0; border-radius: inherit; background: rgba(var(--b), 0.5); transform: scale(calc(1 + var(--lv, 0) * 0.34)); opacity: calc(var(--lv, 0) * 0.9); z-index: -1; }      /* הטבעת גדלה עם הקול */
+.tts-wave { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 62px; opacity: 0.34; }
+.tts-who { display: flex; align-items: center; gap: 13px; }
+.tts-name { font-weight: 900; font-size: 27px; line-height: 1.2; color: var(--kick); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tts-voice { flex: none; font-weight: 800; font-size: 16px; line-height: 1; padding: 7px 14px; border-radius: 999px; color: #fff; background: rgba(var(--b), 0.26); } .tts-voice:empty { display: none; }
+.tts-win { --fs: 31px; margin-top: 3px; max-height: calc(var(--fs) * 1.32 * 3 + 2px); overflow: hidden; }
+.tts-text { font-weight: 800; font-size: var(--fs); line-height: 1.32; color: #fff; text-align: right; overflow-wrap: anywhere; transition: transform 0.5s var(--out); }
+.tts-text s { text-decoration: none; opacity: 0.62; transition: opacity 0.18s ease; } .tts-text s.is-said { opacity: 1; }
+
+/* ───── GALGAIM, וצופה ניצח צופה ───── */
+.k-aim, .k-pvp { width: 760px; height: 136px; }
+
+/* ═════════ 1v1 ═════════ */
+#slot-duel { width: 560px; height: 640px; }
+.duel-box { position: absolute; inset: 0; opacity: 0; transform: translateY(24px) scale(0.96); transition: opacity 0.4s ease, transform 0.5s cubic-bezier(.2,.8,.2,1); }
+.duel-box.on { opacity: 1; transform: none; }
+.dg-stage { flex: 1; height: auto; min-height: 0; }
+#slot-duel .dg { height: 100%; --top: 64px; border-radius: 28px; } #slot-duel .dg-top { gap: 10px; padding: 0 14px; } #slot-duel .dg-n { font-size: 19px; } #slot-duel .dg-s { min-width: 44px; height: 42px; font-size: 22px; } #slot-duel .dg-mid { min-width: 104px; max-width: 200px; } #slot-duel .dg-game { font-size: 15px; } #slot-duel .dg-status { font-size: 14px; }
+
+/* 1v1 על המסך: מרגע ש-GalGM מאשר. מתחת לכל ההתראות (הוא הראשון ב-#stage).
+   העמודה השמאלית (המצלמה והצ'אט ב-OBS, x 0-500) נשארת שקופה, והמשחק תופס את כל השאר */
+#duelFull { position: absolute; left: 520px; top: 0; width: 1400px; height: 1080px; overflow: hidden; opacity: 0; transition: opacity 0.4s ease; pointer-events: none; }
+#duelFull .duel-box { background: #08080b; transform: none; transition: none; }      /* שני החצאים של "מול" נכנסים מעל השידור, והקרב מאחור מוכן כשהם נפתחים */
+#duelFull.on { opacity: 1; }
+#duelFull::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(#a877ff, #7c3aed 50%, #ff4d8d); z-index: 20; }
+#duelFull .dg { height: 100%; --top: 92px; border: 0; border-radius: 0; }
+#duelFull .dg-top { gap: 24px; padding: 0 30px 0 38px; } #duelFull .dg-p { gap: 24px; } #duelFull .dg-n { font-size: 38px; font-weight: 900; } #duelFull .dg-s { min-width: 84px; height: 66px; padding: 0 20px; border-radius: 20px; font-size: 40px; font-weight: 900; }
+#duelFull .dg-mid { min-width: 270px; } #duelFull .dg-game { font-size: 28px; line-height: 1.25; } #duelFull .dg-status { font-size: 22px; line-height: 1.3; }
+#duelFull .dg-ask { gap: 14px; } #duelFull .dg-ask-g { font-size: 92px; } #duelFull .dg-ask-m { font-size: 32px; } #duelFull .dg-wait { gap: 16px; padding: 18px 34px; font-size: 29px; } #duelFull .dg-wait .dg-spin { width: 28px; height: 28px; } #duelFull .dg-ask .dg-wait { margin-top: 20px; }
+
+/* ── מסך "מול": שני חצאים שנסגרים אחד על השני באלכסון, והשמות גדולים. התפר: מ-(0, 830) עד (1400, 250) ── */
+.vs { position: absolute; inset: 0; z-index: 10; visibility: hidden; direction: ltr; overflow: hidden; } .vs.on { visibility: visible; }
+.vs-w { position: absolute; inset: 0; } .vs.is-hit .vs-w { animation: vs-shake 0.42s linear; }
+@keyframes vs-shake { 12% { transform: translate(-13px, 9px); } 28% { transform: translate(10px, -8px); } 46% { transform: translate(-7px, 4px); } 66% { transform: translate(4px, -3px); } 84% { transform: translate(-2px, 1px); } }
+.vs-side { position: absolute; inset: 0; transition: transform 0.5s cubic-bezier(.62, 0, .92, .5); }
+.vs-side.is-host { clip-path: polygon(-90px -90px, 1490px -90px, 1490px 213px, -90px 867px); transform: translate(-340px, -820px); }
+.vs-side.is-guest { clip-path: polygon(1490px 213px, 1490px 1170px, -90px 1170px, -90px 867px); transform: translate(340px, 820px); }
+.vs.is-in .vs-side { transform: none; } .vs.is-open .vs-side { transition: transform 0.78s cubic-bezier(.66, 0, .2, 1); }
+.vs-side::before { content: ''; position: absolute; inset: -90px; }
+.is-host.vs-side::before { background: radial-gradient(1000px 640px at 26% 26%, rgba(139, 77, 255, 0.72), rgba(109, 40, 217, 0.26) 58%, rgba(109, 40, 217, 0) 78%), linear-gradient(165deg, #1b0f3c, #0c0819 70%); }
+.is-guest.vs-side::before { background: radial-gradient(1000px 640px at 74% 74%, rgba(255, 61, 133, 0.62), rgba(194, 26, 99, 0.24) 58%, rgba(194, 26, 99, 0) 78%), linear-gradient(165deg, #14070f 30%, #2c0c22); }
+/* נקודות עדינות שזזות לאט, כמו ברקע של האתר */
+.vs-dots { position: absolute; inset: -90px; background: radial-gradient(circle, rgba(255, 255, 255, 0.5) 1.6px, transparent 2.2px) 0 0 / 38px 38px; opacity: 0.2; animation: vs-dots 9s linear infinite; } .is-guest .vs-dots { animation-direction: reverse; }
+@keyframes vs-dots { to { transform: translate(38px, 38px); } }
+.vs-idx { position: absolute; left: 84px; top: 96px; display: flex; align-items: center; gap: 22px; font-family: var(--display); font-weight: 800; font-size: 25px; letter-spacing: 0.2em; color: #cbb0ff; } .vs-idx::after { content: ''; width: 110px; height: 3px; border-radius: 3px; background: currentColor; opacity: 0.7; }
+.vs-name { position: absolute; width: 1190px; padding: 90px; margin: -90px; font-family: var(--display); font-weight: 900; line-height: 1.2; letter-spacing: -0.045em; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.is-host .vs-name { left: 78px; top: 158px; text-align: left; text-shadow: 0 0 46px rgba(168, 119, 255, 0.8); } .is-guest .vs-name { right: 78px; bottom: 170px; text-align: right; text-shadow: 0 0 46px rgba(255, 77, 141, 0.8); }
+.vs-seam { position: absolute; left: -90px; top: 536px; width: 1580px; height: 8px; border-radius: 8px; transform: rotate(-22.5deg) scaleX(0); background: linear-gradient(90deg, #a877ff, #fff 33%, transparent 33.1% 66.9%, #fff 67%, #ff4d8d); opacity: 0; }
+.vs.is-hit .vs-seam { opacity: 1; transform: rotate(-22.5deg) scaleX(1); transition: transform 0.4s var(--out), opacity 0.1s; }
+/* V מלא ו-S עם קו, כמו הכותרות באתר */
+.vs-let { position: absolute; left: 0; right: 0; top: 368px; height: 344px; display: flex; justify-content: center; align-items: center; font-family: var(--display); font-weight: 900; font-size: 300px; line-height: 1; letter-spacing: -0.06em; color: #fff; opacity: 0; transform: scale(2.4); }
+.vs-let b { font-weight: inherit; text-shadow: 0 16px 50px rgba(5, 2, 14, 0.75); } .vs-let i { font-style: normal; color: #14091f; -webkit-text-stroke: 9px #fff; paint-order: stroke fill; margin-left: 10px; }
+.vs.is-hit .vs-let { opacity: 1; transform: none; transition: transform 0.45s cubic-bezier(.2, 1.35, .4, 1), opacity 0.12s; }
+.vs.is-kick .vs-let { animation: vs-kick 0.5s var(--out); } @keyframes vs-kick { 22% { transform: scale(1.16); } }
+.vs-fl { position: absolute; inset: 0; background: #fff; opacity: 0; } .vs.is-hit .vs-fl { animation: vs-fl 0.45s ease-out; } @keyframes vs-fl { from { opacity: 0.7; } }
+.vs-st { position: absolute; left: 50%; bottom: 52px; display: flex; align-items: center; gap: 18px; height: 78px; padding: 0 40px; direction: rtl; white-space: nowrap; border-radius: 999px; background: rgba(12, 9, 20, 0.94); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.2), 0 20px 50px -12px rgba(0, 0, 0, 0.9); font-weight: 800; font-size: 33px; color: #fff; transform: translate(-50%, 170px); }
+.vs-st .dg-spin { width: 34px; height: 34px; border-width: 4px; border-top-color: #fff; }
+.vs.is-hit .vs-st { transform: translate(-50%, 0); transition: transform 0.65s var(--spring) 0.2s; }
+.vs.is-ready .vs-st { background: linear-gradient(135deg, #ffe27a, #f59e0b); color: #1a1000; box-shadow: 0 20px 60px -10px rgba(245, 158, 11, 0.8); } .vs.is-ready .vs-st .dg-spin { border-color: rgba(26, 16, 0, 0.25); border-top-color: #1a1000; }
+.vs.is-open .vs-let { transform: scale(0.3); opacity: 0; transition: transform 0.26s var(--in), opacity 0.2s 0.05s; } .vs.is-open .vs-seam { opacity: 0; transition: opacity 0.12s; } .vs.is-open .vs-st { transform: translate(-50%, 170px); transition: transform 0.28s var(--in); }
+
+/* ═════════ גלגל המזל של המודים ═════════ 760 על 960. הציור: wheel.js, מה מופיע ומתי: wheel-overlay.js */
+.whx { position: relative; width: 760px; height: 960px; direction: rtl; visibility: hidden; transition: visibility 0s 0.6s; }
+.whx.on { visibility: visible; transition-delay: 0s; }
+.whx-glow { position: absolute; left: -120px; top: 72px; width: 1000px; height: 1000px; opacity: 0; transition: opacity 0.5s ease, transform 0.9s var(--out); }
+.whx.on .whx-glow { opacity: 0.7; } .whx.on .whx-glow.is-gold, .whx.is-win .whx-glow:not(.is-gold) { opacity: 0; } .whx.is-win .whx-glow.is-gold { opacity: 0.9; animation: whx-pulse 1.1s ease-in-out infinite alternate; }
+@keyframes whx-pulse { from { opacity: 0.55; } }
+.whx.is-big .whx-glow { transform: translateY(-92px); }
+.whx-w { position: absolute; left: 40px; top: 232px; width: 680px; height: 680px; opacity: 0; transform: translateY(80px) scale(0.6) rotate(-22deg); transition: transform 0.36s var(--in), opacity 0.3s ease 0.06s; }
+.whx.is-big .whx-w { transform: scale(0.6) rotate(-22deg); }
+.whx.on .whx-w { opacity: 1; transform: none; transition: transform 0.95s var(--spring), opacity 0.2s ease; }
+.whx.on.is-big .whx-w { transform: translateY(-92px) scale(1.16); }
+.whx-cv { display: block; width: 100%; height: 100%; }
+.whx-title { position: absolute; left: 10px; right: 10px; top: 0; height: 58px; display: block; text-align: center; font-family: var(--display); font-weight: 900; font-size: 44px; line-height: 58px; letter-spacing: -0.02em; white-space: nowrap; color: #fff; text-shadow: 0 3px 5px rgba(8, 4, 18, 0.9), 0 0 26px rgba(8, 4, 18, 0.95), 0 0 50px rgba(124, 58, 237, 0.9); opacity: 0; transform: translateY(-30px); transition: opacity 0.2s ease, transform 0.3s var(--in); }
+.whx.on .whx-title { opacity: 1; transform: none; transition: opacity 0.3s ease 0.15s, transform 0.7s var(--out) 0.15s; }
+.k-join { position: absolute; left: 0; top: 66px; width: 760px; height: 124px; z-index: 3; } .k-join .k-ic { width: 90px; height: 90px; } .k-join .k-ic svg { width: 50px; height: 50px; }
+.k-join .k-tag { font-size: 20px; }
+.whx-jw { display: flex; align-items: center; gap: 15px; margin-top: 7px; font-weight: 900; font-size: 32px; line-height: 1.1; color: #fff; white-space: nowrap; } .whx-jw span { flex: none; }
+.whx-word { min-width: 0; padding: 4px 22px 5px; overflow: hidden; text-overflow: ellipsis; direction: ltr; unicode-bidi: plaintext; border-radius: 17px; font-weight: 900; font-size: 36px; line-height: 1.2; color: #14092b; background: #fff; }
+.k-join.on .whx-word { animation: whx-word 1.6s ease-in-out 1.2s infinite; } @keyframes whx-word { 50% { background: #dccbff; } }
+.whx-names { position: absolute; left: 0; right: 0; top: 202px; height: 38px; display: flex; justify-content: center; gap: 9px; z-index: 3; opacity: 0; transition: opacity 0.2s ease; } .whx.on .whx-names.on { opacity: 1; }
+.whx-name { max-width: 230px; padding: 0 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: ltr; border-radius: 999px; font-weight: 800; font-size: 20px; line-height: 36px; color: #fff; background: rgba(30, 18, 58, 0.95); box-shadow: inset 0 0 0 1.5px rgba(168, 119, 255, 0.6); }
+.whx-name.is-new { animation: whx-in 0.55s var(--spring); } @keyframes whx-in { from { opacity: 0; transform: translateY(26px) scale(0.6); } }
+.whx-cur { position: absolute; left: 0; right: 0; bottom: 12px; height: 78px; z-index: 3; display: grid; place-items: center; opacity: 0; transition: opacity 0.15s ease; } .whx-cur.on { opacity: 1; }
+.whx-cur b { max-width: 700px; padding: 8px 40px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 999px; font-weight: 900; font-size: 42px; line-height: 1.35; color: #fff; background: rgba(13, 9, 24, 0.95); box-shadow: inset 0 0 0 2px rgba(168, 119, 255, 0.65), 0 16px 40px -10px rgba(0, 0, 0, 0.9); }
+.k-win { position: absolute; left: 0; bottom: 4px; width: 760px; height: 128px; z-index: 4; } .k-win .k-tag { font-size: 21px; } .k-win .k-name { margin-top: 0; font-size: 46px; }

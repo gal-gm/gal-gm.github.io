@@ -13,7 +13,8 @@
   var LABEL = { mouse: 'עכבר', touch: 'מסך מגע', fps: 'FPS' };
 
   var box = null, cv, ctx, el = {}, rp = null, t = 0, speed = 1, playing = false, last = 0, raf = 0, CW = 0, CH = 0, colors = {};
-  var lastFocus = null;
+  var lastFocus = null, GX = null, gcv = null, DPR = 1;
+  function gl() { return !!(GX && GX.ok); }
 
   function h(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
@@ -31,6 +32,11 @@
 
     var stage = h('div', 'rp-stage');
     cv = h('canvas', 'rp-canvas'); ctx = cv.getContext('2d');
+    // החדר והמטרות באותו ציור כמו במשחק (duel-aim.js), על קנבס שמאחורי הקנבס הזה. בלי WebGL2: הציור הישן
+    if (window.GMAimGfx) {
+      gcv = h('canvas', 'rp-canvas rp-gl'); GX = window.GMAimGfx.make(gcv, { alpha: false });
+      if (GX) { stage.appendChild(gcv); GX.lost = function () { gcv.hidden = true; draw(); }; } else gcv = null;
+    }
     var hud = h('div', 'rp-hud');
     el.time = h('b'); el.score = h('b'); el.acc = h('b');
     [['זמן', el.time], ['ניקוד', el.score], ['דיוק', el.acc]].forEach(function (p) {
@@ -94,6 +100,7 @@
     colors.fill = cs.getPropertyValue('--acc-fill').trim() || '#7c3aed';
     colors.acc2 = cs.getPropertyValue('--acc2').trim() || '#e879f9';
     colors.rgb = cs.getPropertyValue('--acc-rgb').trim() || '168, 119, 255';
+    colors.glow = cs.getPropertyValue('--glow-rgb').trim() || '140, 70, 255';
   }
 
   // גודל הקנבס: במצב הסמן הרגיל לפי היחס של אזור המשחק של השחקן, ב-FPS ‏16:9
@@ -107,7 +114,12 @@
     CW = w; CH = hh;
     cv.style.width = w + 'px'; cv.style.height = hh + 'px';
     cv.width = Math.round(w * dpr); cv.height = Math.round(hh * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); DPR = dpr;
+    if (gl()) {
+      gcv.style.width = w + 'px'; gcv.style.height = hh + 'px'; gcv.style.left = cv.offsetLeft + 'px'; gcv.style.top = cv.offsetTop + 'px';
+      GX.size(cv.width, cv.height, dpr); GX.colors({ acc: colors.acc, fill: colors.fill, acc2: colors.acc2, glow: colors.glow });
+      if (rp.input === 'fps') { var p = GX.room3(); if (p) p.then(function () { GX.mix = 1; if (!playing) draw(); }); }
+    }
   }
 
   // מיקום העכבר (או כיוון המבט) ברגע T, בין שתי דגימות
@@ -130,11 +142,13 @@
   }
 
   function bg() {
+    if (gl()) { ctx.clearRect(0, 0, CW, CH); GX.begin(); GX.flat(null, { c0: '#0b0b10', c1: '#0b0b10', glow: colors.glow, glowK: 0.16, grid: 0.035, cell: 44 * CW / SW * DPR, edge: 0.9, corner: 0.8 }); return; }
     var g = ctx.createRadialGradient(CW / 2, CH / 2, 0, CW / 2, CH / 2, Math.max(CW, CH) * 0.7);
     g.addColorStop(0, '#15101f'); g.addColorStop(1, '#07070b');
     ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH);
   }
   function ball(x, y, r, alpha) {
+    if (gl()) { GX.ball(x * DPR, y * DPR, r * DPR, alpha, rp.input === 'fps' ? 0 : 2); return; }
     ctx.save(); ctx.globalAlpha = alpha;
     ctx.shadowColor = colors.fill; ctx.shadowBlur = r * 0.9;
     var g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.4, r * 0.1, x, y, r);
@@ -169,6 +183,7 @@
       var age = Math.min(1, (T - born) / 140);
       ball(x, y, r * (0.4 + 0.6 * age), age);
     });
+    if (gl()) GX.end();
     // לחיצות
     var prevScore = 0;
     rp.marks.forEach(function (m) {
@@ -210,8 +225,10 @@
       if (p[2] < near || q[2] < near) { var u = (near - p[2]) / (q[2] - p[2]), m = [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, near]; if (p[2] < near) p = m; else q = m; }
       var s1 = scr(p), s2 = scr(q); ctx.moveTo(s1[0], s1[1]); ctx.lineTo(s2[0], s2[1]);
     }
-    bg();
     var i;
+    if (gl()) { ctx.clearRect(0, 0, CW, CH); GX.begin(); GX.room(yaw, pitch, focal * DPR); }
+    else {
+    bg();
     ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(' + colors.rgb + ', 0.13)'; ctx.beginPath();
     for (i = -ROOM_X; i <= ROOM_X; i++) { line3([i, FLOOR_Y, 0.2], [i, FLOOR_Y, WALL_Z]); line3([i, CEIL_Y, 0.2], [i, CEIL_Y, WALL_Z]); }
     for (i = 1; i <= WALL_Z; i++) {
@@ -227,6 +244,7 @@
     line3([-ROOM_X, FLOOR_Y, WALL_Z], [ROOM_X, FLOOR_Y, WALL_Z]); line3([ROOM_X, FLOOR_Y, WALL_Z], [ROOM_X, CEIL_Y, WALL_Z]);
     line3([ROOM_X, CEIL_Y, WALL_Z], [-ROOM_X, CEIL_Y, WALL_Z]); line3([-ROOM_X, CEIL_Y, WALL_Z], [-ROOM_X, FLOOR_Y, WALL_Z]);
     ctx.stroke();
+    }
     rp.targets.forEach(function (tg) {
       var born = tg[3], end = tg[4];
       if (T < born) return;
@@ -240,6 +258,7 @@
       var age = Math.min(1, (T - born) / 140);
       ball(s[0], s[1], r * (0.4 + 0.6 * age), age);
     });
+    if (gl()) GX.end();
     // כוונת, והבהוב בכל ירייה
     var flash = 0, prevScore = 0, lastMark = null;
     rp.marks.forEach(function (m) { var d = T - m[0]; if (d >= 0 && d < 450) lastMark = [m, d, m[4] - prevScore]; prevScore = m[4]; });
@@ -285,7 +304,8 @@
     toggle();
   }
 
-  function open(input, name) {
+  // load = הקלטה ממקום אחר (מקרה חשוד), במקום מהטבלה
+  function open(input, name, load) {
     if (!box) build();
     readColors();
     lastFocus = document.activeElement;
@@ -297,12 +317,11 @@
     el.msg.textContent = 'טוען…';
     ctx.clearRect(0, 0, cv.width, cv.height);
     el.close.focus();
-    fetch(API + '/replay?input=' + encodeURIComponent(input) + '&name=' + encodeURIComponent(name))
-      .then(function (r) { return r.json(); })
+    (load || fetch(API + '/replay?input=' + encodeURIComponent(input) + '&name=' + encodeURIComponent(name)).then(function (r) { return r.json(); }))
       .then(function (j) {
         if (box.hidden) return;
         if (j && j.ok && j.replay) show(j.replay);
-        else el.msg.textContent = 'אין הקלטה לשיא הזה. שיאים מלפני 22.12.2026 נשמרו בלי הקלטה.';
+        else el.msg.textContent = load ? 'רק GalGM יכול לראות את ההקלטה הזאת, אחרי התחברות עם קיק.' : 'אין הקלטה לשיא הזה. שיאים מלפני 22.12.2026 נשמרו בלי הקלטה.';
       })
       .catch(function () { el.msg.textContent = 'אין חיבור לשרת. נסו שוב עוד רגע.'; });
   }
@@ -310,7 +329,7 @@
     if (!box) return;
     playing = false; cancelAnimationFrame(raf);
     box.hidden = true; document.documentElement.classList.remove('rp-open');
-    if (location.hash.indexOf('#replay=') === 0) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    if (/^#(replay|suspect)=/.test(location.hash)) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
     if (lastFocus && lastFocus.focus) try { lastFocus.focus(); } catch (e) {}
   }
 
@@ -319,4 +338,13 @@
   // קישור ישיר: aim.html#replay=mouse:NoamWorld
   var m = /^#replay=(mouse|touch|fps):(.{2,25})$/.exec(location.hash);
   if (m) { var nm = ''; try { nm = decodeURIComponent(m[2]); } catch (e) {} if (nm) open(m[1], nm); }
+
+  // מקרה חשוד מדף המודים: aim.html#suspect=12. השרת נותן את ההקלטה רק ל-GalGM עצמו
+  var sm = /^#suspect=(\d+)$/.exec(location.hash);
+  if (sm && window.GMAuth) open('fps', 'מקרה חשוד', fetch(API.replace(/\/aim$/, '/songs') + '/staff/suspect/rec', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify({ session: GMAuth.session(), id: +sm[1] }) })
+    .then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.ok || !j.rec) return j;
+      var b = Uint8Array.from(atob(j.rec), function (c) { return c.charCodeAt(0); });
+      return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text().then(function (t) { var r = JSON.parse(t); r.name = j.who; r.at = r.at || j.at; return { ok: true, replay: r }; });
+    }));
 })();

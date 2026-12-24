@@ -42,7 +42,7 @@
   var soundBtn = $('#soundBtn'), nameBtn = $('#nameBtn'), restartBtn = $('#restartBtn');
   var nameBox = $('#nameBox'), readyBox = $('#readyBox'), nameInput = $('#nameInput'), nameMsg = $('#nameMsg');
   var topBox = $('#topBox'), topList = $('#topList');
-  var scene = $('#scene'), crosshair = $('#crosshair'), gun = $('#gun'), sensBox = $('#sensBox');
+  var scene = $('#scene'), sceneGl = $('#sceneGl'), crosshair = $('#crosshair'), gun = $('#gun'), sensBox = $('#sensBox');
   if (!arena) return;
 
   var canFps = !!(arena.requestPointerLock && window.matchMedia && window.matchMedia('(pointer: fine)').matches);
@@ -74,6 +74,23 @@
     if (T - rec.lastP < 8) return;
     rec.lastP = T;
     rec.path.push(T, Math.round(a), Math.round(b));
+  }
+  /* הדופק של הסיבוב (2026-12-23): פעם ב-3 שניות נשלחת לשרת, ברקע, טביעת אצבע קצרה של מה שקרה עד עכשיו, והשרת חותם עליה עם השעה שלו.
+     כך אי אפשר לשחק בהילוך איטי, ואי אפשר לתקן את הסיבוב אחרי שהוא נגמר. זה לא נוגע במשחק: הזמן, המטרות והניקוד לא מחכים לתשובה. */
+  var BEAT_MS = 3000, canBeat = !!(window.crypto && crypto.subtle && window.TextEncoder);
+  function print(text) {
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)).then(function (b) {
+      return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+    });
+  }
+  function beat() {
+    var r = rec, rd = round;
+    if (!r || !r.chain || !rd || !rd.round) return;
+    var T = lt(), n = r.ev.length, m = r.path.length, ev = r.ev.slice(r.bn, n), path = r.path.slice(r.bm, m), row = [T, n, m, 0, ''];
+    r.bn = n; r.bm = m; r.next = T + BEAT_MS; r.bt.push(row);
+    r.chain = r.chain.then(function (last) { return print(last + '|' + T + '|' + JSON.stringify(ev) + '|' + JSON.stringify(path)); });
+    r.sent.push(r.chain.then(function (h) { return api('/step', { id: player.id, round: rd.round, t: T, n: n, m: m, h: h }); })
+      .then(function (j) { if (j && j.ok) { row[3] = j.s; row[4] = j.g; } }).catch(function () {}));
   }
 
   function store(key, value) {
@@ -186,7 +203,7 @@
         root.setAttribute('data-theme', t[0]);
         store('gmTheme2', t[0]);
         paint(); pop.hidden = true;
-        readColors(); draw();   // הסצנה של מצב FPS מצוירת בצבעי הערכה
+        readColors(); tint(); draw();   // הסצנה מצוירת בצבעי הערכה
         sfx.ui();
       });
       pop.appendChild(dot);
@@ -338,6 +355,13 @@
 
   /* ══════════════ טבלת הטופ (רק כשהשרת זמין) ══════════════ */
   function paintTabs() { $$('.aim-tab').forEach(function (t) { t.classList.toggle('is-on', t.getAttribute('data-input') === topInput); }); }
+  // מדליה מצוירת לשלושת הראשונים, כמו בדף הבית
+  function medal(i) {
+    var c = [['#fff1b8', '#ffcf3d', '#d98a08', '#a86400'], ['#ffffff', '#cfd6e4', '#8791a6', '#5f687c'], ['#ffd9b8', '#e29a5f', '#a85a24', '#7c3d12']][i];
+    return '<svg viewBox="0 0 40 50"><defs><linearGradient id="amd' + i + '" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="' + c[0] + '"/><stop offset="0.45" stop-color="' + c[1] + '"/><stop offset="1" stop-color="' + c[2] + '"/></linearGradient></defs>' +
+      '<path class="md-r" d="M7 0h10l7 18h-9z"/><path class="md-r is-2" d="M33 0H23l-7 18h9z"/><circle cx="20" cy="33" r="16" fill="url(#amd' + i + ')"/><circle cx="20" cy="33" r="12.2" fill="none" stroke="' + c[3] + '" stroke-opacity="0.45" stroke-width="1.6"/>' +
+      '<path fill="' + c[3] + '" d="M20 24.6l2.5 5.2 5.7.8-4.15 4 1 5.7L20 37.6l-5.05 2.7 1-5.7-4.15-4 5.7-.8z"/></svg>';
+  }
   function renderTop(list) {
     if (!list) return;
     topBox.hidden = false;
@@ -351,9 +375,9 @@
     }
     list.forEach(function (row, i) {
       var li = document.createElement('li'), rank = document.createElement('span'), nm = document.createElement('b'), sc = document.createElement('span');
-      rank.className = 'top-rank'; rank.textContent = ('0' + (i + 1)).slice(-2);
+      rank.className = 'top-rank'; if (i < 3) { rank.innerHTML = medal(i); rank.setAttribute('aria-label', 'מקום ' + (i + 1)); } else rank.textContent = ('0' + (i + 1)).slice(-2);
       nm.textContent = row.name;
-      sc.className = 'top-score'; sc.textContent = row.score;
+      sc.className = 'top-score'; sc.textContent = Number(row.score).toLocaleString('en-US');
       if (player.name && row.name.toLowerCase() === player.name.toLowerCase()) li.className = 'is-me';
       li.appendChild(rank); li.appendChild(nm); li.appendChild(sc);
       if (row.rp && window.GMReplay) {   // לשיא יש הקלטה: אפשר לצפות בו
@@ -394,7 +418,7 @@
     $('#sensLabel').textContent = g.label || 'הרגישות במשחק';
     var note = 'סיבוב של ' + fmt(dpc, 4) + ' מעלות לכל ספירת עכבר, כמו ב-' + g.name + '.';
     if (cfg.dpi > 0) note += ' עם ' + cfg.dpi + ' DPI זה יוצא ' + fmt((360 / dpc) / cfg.dpi * 2.54, 1) + ' ס"מ לסיבוב מלא (cm/360).';
-    $('#sensNote').textContent = note;
+    $('#sensNote').textContent = note + ' גם הסנייפר ב-1v1 לוקח את הרגישות מכאן.';
     var list = $('#sensList'); list.innerHTML = '';
     GAMES.forEach(function (o) {
       var li = document.createElement('li'), nm = document.createElement('span'), val = document.createElement('b');
@@ -404,7 +428,9 @@
       li.appendChild(nm); li.appendChild(val); list.appendChild(li);
     });
   }
-  function saveCfg() { store('gmAimFps', JSON.stringify(cfg)); paintSens(); draw(); }
+  var sensT = 0;
+  function sendSens() { if (busy()) sensT = setTimeout(sendSens, 3000); else if (GMAuth.sens) GMAuth.sens(); }      // גם לחשבון, בשביל הסנייפר (auth.js). לא באמצע סיבוב
+  function saveCfg() { store('gmAimFps', JSON.stringify(cfg)); paintSens(); draw(); clearTimeout(sensT); sensT = setTimeout(sendSens, 900); }
   (function initSens() {
     var sel = $('#sensGame');
     GAMES.forEach(function (o) { var op = document.createElement('option'); op.value = o.id; op.textContent = o.name; sel.appendChild(op); });
@@ -425,19 +451,38 @@
   var WALL_Z = 10, ROOM_X = 7, FLOOR_Y = -2.6, CEIL_Y = 3.4, T_R = 0.6;   // החדר והמטרות (ביחידות עולם)
   var yaw = 0, pitch = 0, locked = false, lastFrame = 0, fx = [];         // fx = טבעות פגיעה
   var ctx = scene.getContext ? scene.getContext('2d') : null, W = 0, H = 0, focal = 1;
-  var colors = { acc: '#a877ff', fill: '#7c3aed', acc2: '#e879f9', rgb: '168, 119, 255' };
+  /* הציור החדש (duel-aim.js, כרטיס המסך). כל המספרים של המשחק מחושבים כאן כמו קודם, ולשם עוברים רק המקום, הגודל והשקיפות.
+     אם אין WebGL2, או שהכרטיס נפל באמצע, חוזרים לבד לציור הישן שלמטה. */
+  var GX = sceneGl && window.GMAimGfx ? window.GMAimGfx.make(sceneGl, { alpha: false }) : null;
+  var calm = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;   // מחשב בלי אנימציות: במצב הרגיל המטרה מופיעה ונעלמת מיד, כמו קודם
+  var firedAt = -1e9, swayX = 0, swayY = 0, toX = 0, toY = 0, movedAt = 0, stillAt = 0;
+  var colors = { acc: '#a877ff', fill: '#7c3aed', acc2: '#e879f9', rgb: '168, 119, 255', glow: '140, 70, 255' };
+  function gl() { return !!(GX && GX.ok); }
+  function tint() {                       // צובעים את החדר והאקדח בצבעי הערכה (רק במצב FPS, רק במחשב)
+    if (!gl()) return;
+    GX.colors({ acc: colors.acc, fill: colors.fill, acc2: colors.acc2, glow: colors.glow }); stillAt = 0;
+    if (mode === 'fps') { GX.room3(); var p = GX.gun3(); if (p) p.then(function () { paintGun(); draw(); }); }
+  }
+  function paintScene() { if (sceneGl) sceneGl.hidden = !gl(); scene.hidden = gl() || mode !== 'fps'; }
+  if (GX) GX.lost = function () {          // כרטיס המסך נפל: ממשיכים את אותו סיבוב בציור הישן
+    paintScene(); paintGun(); resizeScene();
+    if (mode === 'classic') targets.forEach(addEl);
+    draw();
+  };
   function readColors() {
     var cs = getComputedStyle(document.documentElement);
     colors.acc = cs.getPropertyValue('--acc').trim() || colors.acc;
     colors.fill = cs.getPropertyValue('--acc-fill').trim() || colors.fill;
     colors.acc2 = cs.getPropertyValue('--acc2').trim() || colors.acc2;
     colors.rgb = cs.getPropertyValue('--acc-rgb').trim() || colors.rgb;
+    colors.glow = cs.getPropertyValue('--glow-rgb').trim() || colors.glow;
   }
   function resizeScene() {
     var box = arena.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
     W = box.width; H = box.height;
     scene.width = Math.round(W * dpr); scene.height = Math.round(H * dpr);
     if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (gl()) { if (mode !== 'fps') dpr = Math.min(window.devicePixelRatio || 1, 3); GX.size(W * dpr, H * dpr, dpr); GX.dpr = dpr; stillAt = 0; }
   }
   // נקודה בעולם → קואורדינטות מצלמה (אחרי סיבוב המבט). z חיובי = לפני המצלמה.
   function toCam(x, y, z) {
@@ -456,7 +501,65 @@
     var s1 = toScreen(p), s2 = toScreen(q);
     ctx.moveTo(s1[0], s1[1]); ctx.lineTo(s2[0], s2[1]);
   }
+  /* ───── הציור החדש ───── */
+  function drawGl() {
+    var now = performance.now(), d = GX.dpr || 1, i;
+    if (mode !== 'fps') {                 // לוח שטוח: מציירים רק כשמשהו זז
+      var inMs = calm && calm.matches ? 10 : 160, outMs = calm && calm.matches ? 10 : 200;
+      if (now - stillAt < 0 && !fx.length) return;
+      GX.begin();
+      GX.flat(null, { c0: '#0b0b10', c1: '#0b0b10', glow: colors.glow, glowK: 0.16, grid: 0.035, cell: 44 * d, edge: 0.9, corner: 0.8 });
+      var busyTill = 0;
+      fx = fx.filter(function (f) { return now - f.at < 320; });
+      fx.forEach(function (f) { GX.glow(f.x * d, f.y * d, f.r * 4.2 * d, colors.acc, 0.16 * (1 - easeOut((now - f.at) / 260))); burst(f, now, f.x * d, f.y * d, f.r * d); });
+      targets.forEach(function (t) {
+        var a = Math.min(1, Math.max(0, now - t0 - t.born) / inMs), k = easeOut(a);
+        if (a < 1) busyTill = 1;
+        GX.ball(t.x * d, t.y * d, t.r * d * (0.4 + 0.6 * k), k, 2);
+      });
+      fx.forEach(function (f) { var k = easeOut(Math.min(1, (now - f.at) / outMs)); if (k < 1) GX.ball(f.x * d, f.y * d, f.r * d * (1 + 0.6 * k), 1 - k, 2); });
+      GX.end();
+      stillAt = busyTill || fx.length ? 0 : now + 1000;      // אין תנועה: פעם בשנייה מספיק
+      return;
+    }
+    lastFrame = now;
+    focal = (W / 2) / Math.tan((cfg.fov / 2) * RAD);
+    GX.hold = state === 'play' || state === 'paused';
+    GX.begin();
+    GX.room(yaw, pitch, focal * d);
+    fx = fx.filter(function (f) { return now - f.at < 320; });
+    var seen = [];
+    fx.forEach(function (f) {
+      var c = toCam(f.x, f.y, f.z); if (c[2] < 0.3) return;
+      var s = toScreen(c), r = focal * T_R / c[2]; seen.push([f, s, r]);          // ב-FPS רק טבעת שמתרחבת, כמו תמיד: רסיסים והילה מבלבלים בין הפגיעה למטרה הבאה
+    });
+    targets.forEach(function (t) {        // אותו מקום, אותו גודל ואותו קצב הופעה כמו בציור הישן
+      var c = toCam(t.x, t.y, t.z);
+      if (c[2] < 0.3) return;
+      var s = toScreen(c), r = focal * t.r / c[2], age = Math.min(1, Math.max(0, now - t0 - t.born) / 140);
+      GX.ball(s[0] * d, s[1] * d, r * (0.4 + 0.6 * age) * d, age, 0);
+    });
+    seen.forEach(function (q) { var k = (now - q[0].at) / 260; if (k < 1) GX.ring(q[1][0] * d, q[1][1] * d, q[2] * (1 + k * 0.9) * d, 3 * d, null, 1 - k); });
+    if (gunOn) {
+      var dt = Math.min(0.1, (now - movedAt) / 1000); movedAt = now;
+      var e = 1 - Math.exp(-dt / 0.06); swayX += (toX - swayX) * e; swayY += (toY - swayY) * e; toX *= Math.exp(-dt / 0.09); toY *= Math.exp(-dt / 0.09);
+      GX.gun(now - firedAt, swayX, swayY);
+    }
+    GX.end();
+  }
+  // רסיסי אור קטנים שעפים מהפגיעה. מצוירים מתחת למטרות, כדי שלא יסתירו אף מטרה
+  function burst(f, now, x, y, r) {
+    var k = (now - f.at) / 320, i, a, sp, q;
+    if (k >= 1) return;
+    q = easeOut(k);
+    for (i = 0; i < 11; i++) {
+      a = f.sd + i * 0.5712 + Math.sin(i * 7.3 + f.sd * 9) * 0.22; sp = 0.72 + (0.9 + 1.6 * Math.abs(Math.sin(i * 12.9 + f.sd * 5))) * q;      // מתחילים בשפת המטרה: מרכז הכוונת נשאר נקי
+      GX.shard(x + Math.cos(a) * r * sp, y + Math.sin(a) * r * sp, r * (0.30 - 0.12 * k), r * 0.075, a, i % 3 ? colors.acc2 : '#ffffff', (1 - k) * 0.9);
+    }
+  }
+  function easeOut(k) { return window.GMAimGfx.easeOut(k); }
   function draw() {
+    if (gl()) { drawGl(); return; }
     if (!ctx || mode !== 'fps') return;
     lastFrame = performance.now();
     focal = (W / 2) / Math.tan((cfg.fov / 2) * RAD);
@@ -511,7 +614,7 @@
       ctx.beginPath(); ctx.arc(s[0], s[1], r, 0, Math.PI * 2); ctx.stroke();
     });
   }
-  (function loop() { if (mode === 'fps') draw(); requestAnimationFrame(loop); })();
+  (function loop() { if (mode === 'fps' || gl()) draw(); requestAnimationFrame(loop); })();
   window.addEventListener('resize', function () { resizeScene(); draw(); });
 
   /* ───── נעילת העכבר ───── */
@@ -536,6 +639,8 @@
     if (yaw > 180) yaw -= 360; else if (yaw < -180) yaw += 360;
     recPath(yaw * 100, pitch * 100);
     // האקדח "נגרר" מעט אחרי תנועת העכבר
+    toX = Math.max(-14, Math.min(14, -(e.movementX || 0) * 0.35)); toY = Math.max(-10, Math.min(10, -(e.movementY || 0) * 0.3));
+    if (gl() && GX.gunReady) return;
     gun.style.setProperty('--gx', Math.max(-14, Math.min(14, -(e.movementX || 0) * 0.35)).toFixed(1) + 'px');
     gun.style.setProperty('--gy', Math.max(-10, Math.min(10, -(e.movementY || 0) * 0.3)).toFixed(1) + 'px');
   });
@@ -573,6 +678,7 @@
   function resume() {
     if (state !== 'paused') return;
     var gap = performance.now() - pausedAt;
+    if (rec) rec.ps.push([Math.max(0, Math.round(pausedAt - t0)), Math.round(gap)]);
     t0 += gap;   // זמני המטרות נמדדים מ-t0, אז גם הם "קופאים" בהפסקה
     pauseScreen.hidden = true;
     if (mode === 'fps') lockPage(true);
@@ -611,7 +717,7 @@
     gunBtn.hidden = !(f && GUN_TOGGLE);
     $('#gunText').textContent = gunOn ? 'נשק: פועל' : 'נשק: כבוי';
     gunBtn.setAttribute('aria-pressed', gunOn ? 'true' : 'false');
-    if (f && gunOn) gun.removeAttribute('hidden'); else gun.setAttribute('hidden', '');   // אלמנט SVG: אין לו המאפיין hidden של HTML
+    if (f && gunOn && !(gl() && GX.gunReady)) gun.removeAttribute('hidden'); else gun.setAttribute('hidden', '');   // אלמנט SVG: אין לו המאפיין hidden של HTML
   }
   function toggleGun() {
     if (mode !== 'fps' || !GUN_TOGGLE) return;
@@ -646,13 +752,15 @@
     store('gmAimMode', mode);
     $$('.aim-mode').forEach(function (b) { b.classList.toggle('is-on', b.getAttribute('data-mode') === mode); });
     var f = mode === 'fps';
-    scene.hidden = !f; crosshair.hidden = !f; sensBox.hidden = !f; $('#fpsHint').hidden = !f;
-    paintGun();
+    crosshair.hidden = !f; sensBox.hidden = !f; $('#fpsHint').hidden = !f;
+    paintScene(); paintGun(); fx = [];
     arena.classList.toggle('is-fps', f);
     clearTargets();
     hudBest.textContent = getBest();
     topInput = kind();
-    if (f) { yaw = pitch = 0; readColors(); resizeScene(); paintSens(); draw(); }
+    readColors(); resizeScene(); tint();
+    if (f) { yaw = pitch = 0; paintSens(); }
+    draw();
     if (serverOk) loadTop();
   }
   $$('.aim-mode').forEach(function (b) { b.addEventListener('click', function () { setMode(b.getAttribute('data-mode')); sfx.ui(); }); });
@@ -686,16 +794,20 @@
       }
       if (clear) break;
     }
-    var el = document.createElement('div');
+    targets.push({ k: serial++, el: null, x: x, y: y, r: r, born: T });
+    if (!gl()) addEl(targets[targets.length - 1]);
+    stillAt = 0;
+  }
+  function addEl(t) {                     // בלי הציור החדש: המטרה היא אלמנט בדף, כמו קודם
+    var el = t.el = document.createElement('div');
     el.className = 'target';
-    el.style.left = x + 'px'; el.style.top = y + 'px';
-    el.style.width = el.style.height = (r * 2) + 'px';
+    el.style.left = t.x + 'px'; el.style.top = t.y + 'px';
+    el.style.width = el.style.height = (t.r * 2) + 'px';
     arena.appendChild(el);
-    targets.push({ k: serial++, el: el, x: x, y: y, r: r, born: T });
   }
   function clearTargets() {
     targets.forEach(function (t) { if (t.el && t.el.parentNode) t.el.parentNode.removeChild(t.el); });
-    targets = [];
+    targets = []; stillAt = 0;
   }
   function pop(x, y, text, miss) {
     var el = document.createElement('div');
@@ -704,6 +816,13 @@
     el.style.left = x + 'px'; el.style.top = y + 'px';
     arena.appendChild(el);
     setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 650);
+    return el;
+  }
+  // בזמן הספירה לאחור מציירים פעם אחת, כמעט שקוף, את מה שיופיע לראשונה באמצע: בלי זה הפגיעה הראשונה תוקעת את התמונה ל-50 אלפיות, והתווית "שיא חדש" ל-150
+  function warm() {
+    var x = arena.clientWidth / 2, y = arena.clientHeight / 2, best = pop(x, y, 'שיא חדש!', false);
+    best.className = 'pop aim-new';
+    [pop(x, y, '+0123456789', false), pop(x, y, '-0123456789', true), best].forEach(function (el) { el.style.opacity = '0.01'; el.setAttribute('aria-hidden', 'true'); });
   }
 
   /* ══════════════ ניקוד: פגיעה ופספוס (משותף לשני המצבים) ══════════════ */
@@ -727,8 +846,8 @@
   // ירייה במצב FPS: בודקים אם קו המבט (מרכז המסך) עובר דרך אחת המטרות
   function shoot() {
     var T = lt();
-    sfx.shot();
-    gun.classList.remove('is-fire'); void gun.getBoundingClientRect(); gun.classList.add('is-fire');
+    sfx.shot(); firedAt = performance.now();
+    if (!(gl() && GX.gunReady)) { gun.classList.remove('is-fire'); void gun.getBoundingClientRect(); gun.classList.add('is-fire'); }
     var best = -1, bestZ = Infinity;
     for (var i = 0; i < targets.length; i++) {
       var c = toCam(targets[i].x, targets[i].y, targets[i].z);
@@ -740,7 +859,7 @@
     if (best < 0) scoreMiss(W / 2, H / 2 - 26);
     else {
       var t = targets.splice(best, 1)[0];
-      fx.push({ x: t.x, y: t.y, z: t.z, at: performance.now() });
+      fx.push({ x: t.x, y: t.y, z: t.z, at: performance.now(), sd: Math.random() * 6 });
       scoreHit(t, W / 2, H / 2 - 26, T);
     }
     paintHud(DURATION - (performance.now() - t0));
@@ -781,6 +900,7 @@
     }
     var n = 3;
     countdown.hidden = false; countdown.textContent = n;
+    warm();
     paintActions();
     sfx.count();
     clearInterval(countTimer);
@@ -830,18 +950,25 @@
     serial = 0;
     var box = arena.getBoundingClientRect();
     curW = box.width; curH = box.height;
-    rec = { input: kind(), ev: [], path: [], lastP: -99, size: [curW, curH] };
+    rec = { input: kind(), ev: [], path: [], lastP: -99, size: [curW, curH], bt: [], ps: [], sent: [], bn: 0, bm: 0, next: 0, chain: canBeat ? Promise.resolve('') : null };
     t0 = performance.now();
     for (var i = 0; i < TARGETS; i++) spawn(0);
     sfx.go();
     clearInterval(timer);
     timer = setInterval(tick, 50);
   }
+  // שולחים את הסיבוב אחרי שהחתימה האחרונה חזרה (לא מחכים לה יותר משנייה וחצי). אם הרשת נפלה: מנסים עוד פעמיים
+  function sendRound(log, body) {
+    var wait = Promise.race([Promise.all(log.sent), new Promise(function (r) { setTimeout(r, 1500); })]);
+    function go(left) { return api('/score', body).then(function (j) { return j || !left ? j : new Promise(function (r) { setTimeout(r, 2500); }).then(function () { return go(left - 1); }); }); }
+    return wait.then(function () { return go(2); });
+  }
   function tick() {
     var left = DURATION - (performance.now() - t0);
     paintHud(left);
     if (mode === 'fps' && performance.now() - lastFrame > 120) draw();   // גיבוי אם הדפדפן לא מצייר פריימים
     if (left <= 0) finish();
+    else if (rec && DURATION - left >= rec.next) beat();
   }
   function finish() {
     if (state !== 'play' && state !== 'paused') return;
@@ -867,13 +994,15 @@
     if (isNew) sfx.best(); else sfx.end();
     // שליחת הסיבוב לשרת: הוא בודק אותו ומחשב את הניקוד בעצמו
     var endMsg = $('#endMsg'), log = rec;
+    beat();                                               // החתימה האחרונה: כל הסיבוב
     endMsg.textContent = ''; rec = null;
     if (player.name && score > 0 && log) {
       var sent = kind(), sentScore = score;
       if (!round || log.input !== sent) endMsg.textContent = roundErr === 'bot' ? 'התוצאה לא נכנסה לטופ: הדפדפן הזה נשלט על ידי תוכנה.' :
         'התוצאה נשמרה רק כשיא אישי: לא היה חיבור לשרת בתחילת הסיבוב.';
-      else api('/score', { id: player.id, input: sent, round: round.round, score: score, hits: hits, misses: misses, combo: bestCombo,
-                          log: { size: log.size, fov: cfg.fov, ev: log.ev, path: log.path } }).then(function (j) {
+      else sendRound(log, { id: player.id, input: sent, round: round.round, score: score, hits: hits, misses: misses, combo: bestCombo,
+                          log: { size: log.size, fov: cfg.fov, ev: log.ev, path: log.path, bt: log.bt, ps: log.ps } }).then(function (j) {
+        if (j && j.ok && j.held) endMsg.textContent = 'התוצאה מחכה לאישור של GalGM. אם הכול תקין היא תיכנס לטופ.';
         if (j && j.ok) {
           useServerName(j);
           store('gmAimSent_' + sent, String(Math.max(sentScore, parseInt(store('gmAimSent_' + sent), 10) || 0)));
@@ -907,8 +1036,8 @@
     if (hitIndex < 0) scoreMiss(x, y);
     else {
       var t = targets.splice(hitIndex, 1)[0];
-      t.el.classList.add('is-hit');
-      (function (el) { setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 220); })(t.el);
+      if (t.el) { t.el.classList.add('is-hit'); (function (el) { setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 220); })(t.el); }
+      else fx.push({ x: t.x, y: t.y, r: t.r, at: performance.now(), sd: Math.random() * 6 });
       scoreHit(t, t.x, t.y, T);
     }
     paintHud(DURATION - (performance.now() - t0));

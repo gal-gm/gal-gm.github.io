@@ -9,7 +9,7 @@
   var H = D.h, fitCanvas = H.fitCanvas, rrect = H.rrect, colors = H.colors;
   var TAU = Math.PI * 2;
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
-  function font(px, w, fam) { return (w || 800) + ' ' + Math.round(px) + 'px ' + (fam || 'Heebo, sans-serif'); }
+  function font(px, w, fam) { return (w || 800) + ' ' + Math.round(px) + 'px ' + (fam || 'Heebo, Arial, sans-serif'); }
   function label(g, txt, x, y, px, col, w) { g.font = font(px, w); g.fillStyle = col || '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, x, y); }
   function isTouch() { return window.matchMedia('(pointer: coarse)').matches; }
 
@@ -18,53 +18,6 @@
   function loadThree() {
     if (!threeP) threeP = import(new URL('lib/three.module.js', document.baseURI).href).catch(function (e) { threeP = null; throw e; });
     return threeP;
-  }
-  // קנבס תלת-ממד מתחת לקנבס של המשחק (שנשאר למעלה בשביל כיתובים ומגע). מסתתר יחד איתו בזמן הגלגל
-  function glLayer(T, cv) {
-    var gl = document.createElement('canvas'); gl.className = 'dg-gl';
-    cv.parentNode.insertBefore(gl, cv);
-    var sync = function () { gl.hidden = cv.hidden; };
-    var mo = new MutationObserver(sync); mo.observe(cv, { attributes: true, attributeFilter: ['hidden'] }); sync();
-    var R = new T.WebGLRenderer({ canvas: gl, antialias: true, powerPreference: 'high-performance' });
-    R.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-    R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
-    R.outputColorSpace = T.SRGBColorSpace; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.1;
-    var w0 = 0, h0 = 0;
-    return {
-      R: R, el: gl,
-      size: function () {                                   // true כשהגודל השתנה
-        var r = gl.getBoundingClientRect(), w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
-        if (w === w0 && h === h0) return false; w0 = w; h0 = h; R.setSize(w, h, false); return true;
-      },
-      w: function () { return w0; }, h: function () { return h0; },
-      destroy: function (scene) {
-        mo.disconnect();
-        if (scene) scene.traverse(function (o) {
-          if (o.geometry) o.geometry.dispose();
-          if (o.material) [].concat(o.material).forEach(function (m) { if (m.map) m.map.dispose(); if (m.emissiveMap) m.emissiveMap.dispose(); m.dispose(); });
-        });
-        R.dispose(); try { R.forceContextLoss(); } catch (e) {} gl.remove();
-      },
-    };
-  }
-  // סביבה להשתקפויות (בלי זה מתכת ומבריק נראים שחורים): חדר קטן עם כמה לוחות אור
-  function envMap(T, R) {
-    var pm = new T.PMREMGenerator(R), es = new T.Scene(); es.background = new T.Color('#121219');
-    function lite(c, x, y, z, w, h) { var m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: c, side: T.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); es.add(m); }
-    lite('#ffffff', 0, 10, 0, 14, 14); lite('#9a8fff', 10, 3, 2, 6, 10); lite('#ffffff', -9, 4, 6, 5, 9); lite('#ff6fb0', 2, 3, -10, 9, 4); lite('#5a6bff', -6, 1, -8, 6, 3);
-    var tx = pm.fromScene(es, 0.04).texture; pm.dispose();
-    es.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
-    return tx;
-  }
-  function gradTex(T) {                                     // פס שקוף-צבע-שקוף, לזוהר על הרצפה
-    var c = document.createElement('canvas'); c.width = 4; c.height = 64; var g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 64);
-    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = gr; g.fillRect(0, 0, 4, 64); return new T.CanvasTexture(c);
-  }
-  function radTex(T) {                                      // עיגול זוהר
-    var c = document.createElement('canvas'); c.width = c.height = 64; var g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c);
   }
   // מצלמה בזווית שמכניסה את כל הלוח למסך. sgn = -1 מסובב 180 (האורח רואה את עצמו למטה)
   function fitBoard(T, cam, cx, cz, W, H, sgn, tilt, pad, out) {
@@ -82,15 +35,23 @@
 
   /* ═════════════ אופנועי אור ═════════════
      מקלדת: חצים / WASD, ורווח או Shift לבוסט. טלפון: מחליקים לכיוון, וכפתור בוסט בפינה. כל שחקן רואה את עצמו למטה.
-     תלת-ממד: אופנועים זוהרים, קיר אור מאחורי כל אחד, מצלמה מלמעלה בזווית. אם אין WebGL, נשאר הציור השטוח. */
-  var CY = { W: 50, H: 78, V0: 10.8, VMAX: 27.4, DRAIN: 0.55, FILL: 0.11 };
-  function Cycles(ctx) {
-    var st = null, at = 0, cv = ctx.canvas, flip = ctx.role === 'guest', down = false, sx = 0, sy = 0, deadAt = [0, 0], pid = -1, bpid = -1, hold = false, snd = null, lastHum = 0, wasOn = false;
-    var DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+     cyclesCore = הכול חוץ מהציור. הציור עצמו ב-duel-cycles.js, וכאן נשאר ציור שטוח למי שאין לו תלת-ממד. */
+  var CY = { W: 50, H: 78, V0: 10.8, V1: 17.1, RAMP: 25000, BOOST: 1.6, VMAX: 27.4, DRAIN: 0.55, FILL: 0.11 };
+  /* איך זה נשאר חלק כשהשרת רחוק: כל אופנוע מצויר משבצת אחת מאחורי מה שכבר נקבע, אז תמיד ידוע לאן הוא פונה בפינה הבאה.
+     האופנוע שלי מצויר קצת לפני השרת, בדיוק הזמן שלוקח ללחיצה להגיע אליו, ופונה מיד במשבצת הבאה. מספר המשבצת נשלח לשרת, והוא פונה באותו מקום בדיוק.
+     מסלול = [פינה, פינה, ..., המשבצת האחרונה], n = כמה משבצות הוא באורך, S = איפה האופנוע מצויר עליו */
+  function cyclesCore(ctx) {
+    var st = null, at = 0, cv = ctx.canvas, flip = ctx.role === 'guest', spec = ctx.role === 'spec', my = flip ? 1 : 0, down = false, sx = 0, sy = 0, deadAt = [0, 0], pid = -1, bpid = -1, hold = false, snd = null, wasOn = false;
+    var DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0], B = null, me = null, turns = [], full = new Uint8Array(CY.W * CY.H), off = [[0, 0, 0, 60], [0, 0, 0, 60]], shown = [null, null], rev = [0, 0], lead = 80, hc = null, hcT = -9, told = false;
     cv.style.touchAction = 'none';
-    function geo() { var f = fitCanvas(cv), s = Math.min(f.w / CY.W, f.h / CY.H) * 0.98; return { f: f, s: s, x0: (f.w - CY.W * s) / 2, y0: (f.h - CY.H * s) / 2 }; }
-    function send(d) { if (ctx.role === 'spec' || ctx.phase() !== 'play') return; ctx.send({ t: 'd', d: d }); ctx.sfx('turn'); }
-    function boost(on) { if (on === hold || ctx.role === 'spec') return; hold = on; ctx.send({ t: 'b', on: on ? 1 : 0 }); }
+    // d = לאן, על המסך שלי. פונים במשבצת שהאופנוע נכנס אליה עכשיו, ואם לחצו מהר פעמיים, השנייה במשבצת שאחריה
+    function send(d) {
+      if (spec || ctx.phase() !== 'play' || !st || st.n || st.x[my]) return; heads(); var w = flip ? (d + 2) & 3 : d, q = turns[turns.length - 1], n0 = me ? me.n : B[my].n, d0 = me ? me.d : B[my].d, n = n0;
+      if (q && q.n >= n0) { d0 = q.d; n = q.n + 1; } if (w === d0 || w === ((d0 + 2) & 3) || n - n0 > 2 || (me && me.done)) return;
+      turns.push({ n: n, d: w, t: performance.now() }); ctx.send({ t: 'd', d: d, n: n, r: st.r }); ctx.sfx('turn');
+    }
+    function boost(on) { if (on === hold || spec) return; hold = on; ctx.send({ t: 'b', on: on ? 1 : 0 }); }
+    if (ctx.again && !spec) ctx.again(function () { ctx.send({ t: 'b', on: hold ? 1 : 0 }); });
     function kd(e) {
       var c = H.key(e), k = { arrowup: 0, w: 0, arrowright: 1, d: 1, arrowdown: 2, s: 2, arrowleft: 3, a: 3 }[c];
       if (c === 'space' || c === 'shift') { e.preventDefault(); if (!e.repeat) boost(e.type === 'keydown'); return; }
@@ -115,348 +76,147 @@
       window.addEventListener('keydown', kd); window.addEventListener('keyup', kd); window.addEventListener('blur', blur);
       cv.addEventListener('pointerdown', pd); window.addEventListener('pointermove', pm); window.addEventListener('pointerup', pu); window.addEventListener('pointercancel', pu);
     }
-    function barOf(k) { var e = live() ? (ctx.now() - at) / 1000 : 0; return clamp(st.b[k][0] + (st.b[k][1] ? -CY.DRAIN : CY.FILL) * e, 0, 1); }
+    function barOf(k) { if (k === my && me) return me.bar; var e = live() ? (ctx.now() - at) / 1000 : 0; return clamp(st.b[k][0] + (st.b[k][1] ? -CY.DRAIN : CY.FILL) * e, 0, 1); }
     function live() { return st && !st.n && ctx.now() >= st.w && ctx.phase() === 'play'; }
     function sound() {
       if (ctx.phase() === 'over' || !st) { if (snd) { snd.forEach(function (h) { h.stop(); }); snd = null; } return; }
-      if (ctx.role === 'spec') return;
+      if (spec) return;
       if (!snd) snd = [ctx.loop('hum'), ctx.loop('hum'), ctx.loop('jet')];
-      var me = flip ? 1 : 0, Hd = heads(), a = Hd[me], b = Hd[1 - me], on = live() && st.b[me][1], sg = flip ? -1 : 1, d = Math.hypot(a.x - b.x, a.y - b.y), r = function (k) { return clamp((st.v[k] - CY.V0) / (CY.VMAX - CY.V0), 0, 1.2); }, idle = live() ? 1 : 0.5;
-      snd[0].set({ v: a.dead ? 0 : 0.15 * idle, r: idle < 1 ? 0 : 0.25 + r(me) });
-      snd[1].set({ v: b.dead ? 0 : 0.13 * idle / (1 + Math.pow(d / 12, 1.6)), r: idle < 1 ? 0 : 0.32 + r(1 - me), pan: clamp((b.x - a.x) * sg / 14, -0.9, 0.9) });
+      var Hd = heads(), a = Hd[my], b = Hd[1 - my], on = a.on, sg = flip ? -1 : 1, d = Math.hypot(a.x - b.x, a.y - b.y), r = function (q) { return clamp((q.v - CY.V0) / (CY.VMAX - CY.V0), 0, 1.2); }, idle = live() ? 1 : 0.5;
+      snd[0].set({ v: a.dead ? 0 : 0.15 * idle, r: idle < 1 ? 0 : 0.25 + r(a) });
+      snd[1].set({ v: b.dead ? 0 : 0.13 * idle / (1 + Math.pow(d / 12, 1.6)), r: idle < 1 ? 0 : 0.32 + r(b), pan: clamp((b.x - a.x) * sg / 14, -0.9, 0.9) });
       snd[2].set({ v: on && !a.dead ? 0.15 : 0 }); if (on && !wasOn) ctx.sfx('turbo', { n: 1, v: 0.7 }); wasOn = !!on;
     }
-    // מיקום הראש עכשיו (כולל התקדמות חלקה בין צעדים)
+    function steps(p) { for (var n = 0, i = 2; i < p.length; i += 2) n += Math.abs(p[i] - p[i - 2]) + Math.abs(p[i + 1] - p[i - 1]); return n; }
+    function wall(x, y) { return x < 0 || y < 0 || x >= CY.W || y >= CY.H || full[y * CY.W + x] > 0; }
+    function fill(p) { for (var i = 0, x = p[0], y = p[1]; ; ) { full[y * CY.W + x] = 1; while (i < p.length && x === p[i] && y === p[i + 1]) i += 2; if (i >= p.length) return; if (x !== p[i] && y !== p[i + 1]) return; x += Math.sign(p[i] - x); y += Math.sign(p[i + 1] - y); } }
+    // המסלול עד S משבצות: כל הפינות עד שם, המשבצת האחרונה שעברנו, והנקודה המדויקת
+    function cut(p, n, S, d) {
+      var i = p.length - 2, back = Math.max(0, n - Math.max(0, S)), l = 0, dx, dy, m, q;
+      for (; i >= 2; i -= 2) { l = Math.abs(p[i] - p[i - 2]) + Math.abs(p[i + 1] - p[i - 1]); if (l > back) break; back -= l; }
+      if (i < 2) { for (i = 2; i < p.length; i += 2) if (p[i] !== p[0] || p[i + 1] !== p[1]) { d = p[i] > p[0] ? 1 : p[i] < p[0] ? 3 : p[i + 1] > p[1] ? 2 : 0; break; } return { pts: [p[0], p[1], p[0], p[1]], x: p[0], y: p[1], d: d }; }
+      dx = Math.sign(p[i] - p[i - 2]); dy = Math.sign(p[i + 1] - p[i - 1]); m = l - back; q = p.slice(0, i); q.push(p[i - 2] + dx * Math.floor(m + 1e-6), p[i - 1] + dy * Math.floor(m + 1e-6));
+      return { pts: q, x: p[i - 2] + dx * m, y: p[i - 1] + dy * m, d: dy < 0 ? 0 : dx > 0 ? 1 : dy > 0 ? 2 : 3 };
+    }
+    // האופנוע שלי נוסע עד הרגע t (שעון השרת): אותה מהירות, אותו בוסט ואותן פניות כמו שיהיו בשרת
+    function drive(t) {
+      if (!me) { var b0 = B[my]; if (t < st.w || t < b0.t) return; me = { p: b0.p.slice(), n: b0.n, x: b0.p[b0.p.length - 2], y: b0.p[b0.p.length - 1], d: b0.d, S: b0.n + b0.f - 1, t: Math.max(b0.t, st.w), bar: b0.bar, on: b0.on, v: b0.v, cor: 0, H: [], done: false }; if (hold) ctx.send({ t: 'b', on: 1 }); }      // מחזיקים בוסט מהסיבוב הקודם: שגם השרת ידע
+      for (var dt = clamp(t - me.t, 0, 600) / 1000; dt > 0; dt -= 0.02) {
+        var h = Math.min(dt, 0.02), go, c; me.t += h * 1000; me.on = hold && me.bar > (me.on ? 0 : 0.12); me.bar = clamp(me.bar + (me.on ? -CY.DRAIN : CY.FILL) * h, 0, 1);
+        me.v = (CY.V0 + (CY.V1 - CY.V0) * clamp((me.t - st.w) / CY.RAMP, 0, 1)) * (me.on ? CY.BOOST : 1); go = me.v * h; c = clamp(me.cor * (1 - Math.exp(-6 * h)), -go * 0.6, go * 1.5); me.cor -= c; me.S += go + c;
+        while (me.S > me.n) {
+          var q = null; turns.forEach(function (x) { if (x.n === me.n) q = x; }); if (q && !q.done && q.d !== me.d && q.d !== ((me.d + 2) & 3)) { me.p.push(me.x, me.y); me.d = q.d; } if (q) q.done = true;
+          var nx = me.x + DX[me.d], ny = me.y + DY[me.d]; if (wall(nx, ny)) { me.S = me.n; if (!me.done) { me.done = true; ctx.send({ t: 'c', n: me.n, r: st.r }); } break; }      // קיר: עוצרים, והשרת מחליט
+          me.x = nx; me.y = ny; me.n++; me.p[me.p.length - 2] = nx; me.p[me.p.length - 1] = ny; full[ny * CY.W + nx] = 1;
+        }
+      }
+      me.t = Math.max(me.t, t); me.H.push([t, me.S]); if (me.H.length > 60) me.H.shift();
+    }
+    // השרת שלח מצב: אותו מסלול כמו אצלי? אם לא (פנייה שלא הספיקה להגיע), עוברים למסלול שלו
+    function check(b) {
+      if (!me) return; if (st.n || st.x[my]) { me = null; return; }
+      var c = b.n <= me.n ? cut(me.p, me.n, b.n, me.d) : null, bx = b.p[b.p.length - 2], by = b.p[b.p.length - 1], now = performance.now(), i, a, z, u, s;
+      if (!c || Math.abs(c.x - bx) + Math.abs(c.y - by) > 0.01) {
+        if (c && turns.some(function (x) { return x.done && x.n < b.n && now - x.t < ctx.rtt() + 260; })) return;      // הפנייה שלי עוד בדרך אליו
+        me.p = b.p.slice(); me.n = b.n; me.x = bx; me.y = by; me.d = b.d; me.done = false; me.cor = 0; turns = turns.filter(function (x) { x.done = false; return x.n >= b.n; }); rev[my]++;
+        s = b.n + b.f - 1; if (Math.abs(me.S - s) > 4 || me.S < s) me.S = s; me.H = []; return;
+      }
+      turns = turns.filter(function (x) { return x.n >= b.n - 1; });
+      // היריב כבר עבר במשבצת שבדרך שלי: אעצר בה, כמו שיקרה בשרת
+      full.fill(0); fill(B[1 - my].p); for (i = b.n + 1; i <= me.n; i++) { c = cut(me.p, me.n, i, me.d); if (!wall(c.x, c.y)) continue; c = cut(me.p, me.n, i - 1, me.d); me.p = c.pts; me.n = i - 1; me.x = c.x; me.y = c.y; me.d = c.d; if (me.S > me.n) { me.S = me.n; rev[my]++; } me.done = true; return; }
+      for (i = me.H.length - 1; i > 0 && me.H[i][0] > b.t; i--); a = me.H[i]; z = me.H[i + 1]; if (!a || a[0] > b.t || !z || me.done) return;
+      u = (b.t - a[0]) / Math.max(0.1, z[0] - a[0]); me.cor = clamp(b.n + b.f - 1 - a[1] - (z[1] - a[1]) * u, -2, 2) * 0.6;
+    }
     function heads() {
-      var now = ctx.now(), moving = live();
-      return [0, 1].map(function (k) {
-        var pts = st[k ? 'g' : 'h'], d = st.d[k], hx = pts[pts.length - 2], hy = pts[pts.length - 1];
-        // ממשיכים לנסוע ישר גם כשהעדכון מהשרת מאחר (עד 0.4 שנייה), כדי שהמשחק לא ייראה קפוא כשהאינטרנט מקרטע (למשל בזמן סטרים)
-        var e = moving ? Math.min(5, st.f[k] + Math.min(0.4, (now - at) / 1000) * st.v[k]) : 0;
-        if (!st.x[k] && e > 0) { hx = clamp(hx + DX[d] * e, -0.4, CY.W - 0.6); hy = clamp(hy + DY[d] * e, -0.4, CY.H - 0.6); }
-        return { pts: pts, x: hx, y: hy, d: d, dead: st.x[k], moving: moving && !st.x[k] };
+      var pn = performance.now(); if (hc && pn - hcT < 1.2) return hc; hcT = pn; var T = ctx.now(), on = live(); lead += ((ctx.rtt() || 60) + 4 + Math.min(40, ctx.jit() * 1.2) - lead) * 0.02; lead = Math.min(lead, 170);
+      if (!spec && !st.n && !st.x[my] && ctx.phase() === 'play') drive(T + lead);
+      return hc = [0, 1].map(function (k) {
+        var b = B[k], q, S, e = 0, v = st.v[k], go = on, bo = !!st.b[k][1], o = off[k], z;
+        if (k === my && me) { q = cut(me.p, me.n, me.S, me.d); v = me.v; go = true; bo = me.on; }
+        else {
+          S = b.n + b.f - 1 + (on && !b.dead ? Math.min(0.4, Math.max(0, T - b.t) / 1000) * b.v : 0); if (b.dead) S = Math.min(S, b.n);
+          q = cut(b.p, b.n, S, b.d); if (S > b.n) { for (; e < S - b.n; e++) if (wall(q.x + DX[b.d] * (Math.floor(e) + 1), q.y + DY[b.d] * (Math.floor(e) + 1))) break; e = Math.min(e, S - b.n); q.d = b.d; q.x += DX[b.d] * e; q.y += DY[b.d] * e; }      // עוד לא ידוע אם הוא פנה: ממשיכים ישר
+        }
+        // קפיצה קטנה (הוא פנה ועוד לא ידעתי): האופנוע גולש למקום הנכון
+        z = shown[k]; if (z && z.src !== (k === my && me ? 'me' + rev[k] : st) && !b.dead && z.r === st.r) { var g = Math.exp(-(pn - o[2]) / o[3]), dt = Math.min(60, pn - z.t) / 1000 * v; o[0] = z.x + DX[z.d] * dt - q.x + 0 * g; o[1] = z.y + DY[z.d] * dt - q.y; if (Math.hypot(o[0], o[1]) < 0.02 || Math.hypot(o[0], o[1]) > 6) o[0] = o[1] = 0; o[2] = pn; o[3] = st.n ? 130 : 60; }
+        z = Math.exp(-(pn - o[2]) / o[3]); q.ox = b.dead ? 0 : o[0] * z; q.oy = b.dead ? 0 : o[1] * z; q.dead = st.x[k]; q.moving = go && !st.x[k]; q.v = v; q.on = q.moving && bo; q.rev = rev[k];
+        shown[k] = { x: q.x + q.ox, y: q.y + q.oy, d: q.d, t: pn, r: st.r, src: k === my && me ? 'me' + rev[k] : st }; return q;
       });
     }
+    var C = {
+      st: null, flip: flip, deadAt: deadAt, touch: isTouch, heads: heads, barOf: barOf, on: function (k) { return !!st && heads()[k].on; }, live: live, btn: btn, sound: sound,
+      hint: function () { return isTouch() ? 'מחליקים עם האצבע כדי לפנות · כפתור הבוסט בפינה' : 'חצים או WASD כדי לפנות · רווח = בוסט'; },
+      state: function (s, ts) {
+        for (var k = 0; k < 2; k++) if (s.x[k] && !(st && st.x[k] && st.r === s.r)) { deadAt[k] = performance.now(); ctx.sfx('boom', { v: ctx.role === 'spec' || (k === 1) === flip ? 1 : 0.75 }); }
+        if (st && s.sc[0] + s.sc[1] > st.sc[0] + st.sc[1] && Math.max(s.sc[0], s.sc[1]) < 3) ctx.sfx('point', { me: ctx.role === 'spec' || s.sc[flip ? 1 : 0] > st.sc[flip ? 1 : 0], at: 0.45 });
+        if (st && st.r !== s.r) { me = null; turns = []; shown = [null, null]; off = [[0, 0, 0, 60], [0, 0, 0, 60]]; rev = [rev[0] + 1, rev[1] + 1]; }
+        C.st = st = s; at = s.t || ts || ctx.now(); hc = null; ctx.score(s.sc[0], s.sc[1]); if (!told && !spec) { told = true; ctx.send({ t: 'c', n: -1, r: s.r }); }
+        B = [0, 1].map(function (j) { var p = s[j ? 'g' : 'h']; return { p: p, n: steps(p), d: s.d[j], f: s.f[j], v: s.v[j], t: at, dead: !!s.x[j], bar: s.b[j][0], on: !!s.b[j][1] }; }); check(B[my]);
+        full.fill(0); fill(me ? me.p : B[my].p); fill(B[1 - my].p);
+      },
+      status: function () {
+        if (!st || ctx.phase() !== 'play') return '';
+        if (st.n) return st.x[0] && st.x[1] ? 'שניהם התרסקו' : '\u2068' + ctx.names[st.x[0] ? 'host' : 'guest'] + '\u2069 התרסק';
+        if (ctx.now() < st.w) return 'סיבוב ' + st.r + ' · ראשון ל-3';
+        return 'סיבוב ' + st.r;
+      },
+      destroy: function () {
+        window.removeEventListener('keydown', kd); window.removeEventListener('keyup', kd); window.removeEventListener('blur', blur); window.removeEventListener('pointercancel', pu);
+        cv.removeEventListener('pointerdown', pd); window.removeEventListener('pointermove', pm); window.removeEventListener('pointerup', pu);
+      },
+    };
+    return C;
+  }
 
-    /* ── תלת-ממד ── */
-    var T = null, L = null, scene = null, cam = null, bikes = [], pools = [[], []], mats = [], unit = null, plane = null, fx = [], dead3 = [false, false], lastR = 0, gone = false;
-    function wx(x) { return x + 0.5 - CY.W / 2; }
-    function wz(y) { return y + 0.5 - CY.H / 2; }
-    // אופנוע אור: גוף אחד ארוך ונמוך שמכסה את החלק העליון של שני הגלגלים, גלגלים עבים שזוהרים מבפנים עם מרכז ריק,
-    // קו אור שמתעקל לאורך הגוף, ורוכב ששוכב כמעט שטוח על האופנוע
-    function mkBike(col) {
-      var g = new T.Group(), C = new T.Color(col), Y = new T.Vector3(0, 1, 0), light = C.clone().lerp(new T.Color('#ffffff'), 0.55);
-      var shell = new T.MeshPhysicalMaterial({ color: '#06060a', roughness: 0.1, metalness: 0.5, clearcoat: 1, clearcoatRoughness: 0.06 });
-      var tread = new T.MeshStandardMaterial({ color: '#0b0b10', roughness: 0.7, metalness: 0.15 });
-      var suit = new T.MeshPhysicalMaterial({ color: '#2a2a36', roughness: 0.3, metalness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.2 });
-      var helm = new T.MeshPhysicalMaterial({ color: '#0a0a0f', roughness: 0.08, metalness: 0.6, clearcoat: 1 });
-      var neon = new T.MeshBasicMaterial({ color: C, toneMapped: false });
-      var glowFace = new T.MeshBasicMaterial({ color: light, toneMapped: false, side: T.DoubleSide });
-      var WX = 1.0, WY = 0.62, WR = 0.62;
-      function limb(a, b, r, mat) {
-        var A = new T.Vector3(a[0], a[1], a[2]), B = new T.Vector3(b[0], b[1], b[2]), d = B.clone().sub(A), len = d.length();
-        var m = new T.Mesh(new T.CapsuleGeometry(r, Math.max(0.01, len - 2 * r), 6, 12), mat);
-        m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(Y, d.normalize()); g.add(m); return m;
-      }
-      // גלגלים עבים: צמיג כהה בחוץ, טבעת זוהרת רחבה בצדדים ובפנים, מרכז ריק
-      var wheels = [];
-      [WX, -WX].forEach(function (x) {
-        var w = new T.Group(); w.position.set(x, WY, 0); g.add(w);
-        var t = new T.Mesh(new T.TorusGeometry(0.53, 0.1, 18, 64), tread); t.scale.z = 2.1; w.add(t);
-        var band = new T.Mesh(new T.CylinderGeometry(0.36, 0.36, 0.42, 56, 1, true), new T.MeshStandardMaterial({ color: '#0a0a10', roughness: 0.4, metalness: 0.6, side: T.DoubleSide })); band.rotation.x = Math.PI / 2; w.add(band);
-        [-0.21, 0.21].forEach(function (z) {
-          var face = new T.Mesh(new T.RingGeometry(0.36, 0.5, 64), glowFace); face.position.z = z; w.add(face);
-          var edge = new T.Mesh(new T.TorusGeometry(0.5, 0.016, 8, 64), neon); edge.position.z = z; w.add(edge);
-        });
-        [-0.21, 0.21].forEach(function (z) { var e2 = new T.Mesh(new T.TorusGeometry(0.36, 0.014, 8, 56), neon); e2.position.z = z; w.add(e2); });
-        var spin = new T.Group(); w.add(spin);
-        wheels.push(spin);
-      });
-      // הגוף: צורה אחת מהזנב עד האף, עם קשתות מעל הגלגלים
-      var sh = new T.Shape(), AR = WR + 0.05;
-      sh.moveTo(1.74, WY);
-      sh.quadraticCurveTo(1.8, 1.3, 1.22, 1.34); sh.quadraticCurveTo(0.7, 1.36, 0.4, 1.16);
-      sh.quadraticCurveTo(0.0, 1.04, -0.45, 1.1); sh.quadraticCurveTo(-0.95, 1.3, -1.4, 1.28);
-      sh.quadraticCurveTo(-1.8, 1.2, -1.74, WY);
-      sh.lineTo(-WX - AR, WY); sh.absarc(-WX, WY, AR, Math.PI, 0, true);
-      sh.lineTo(-WX + AR, 0.36); sh.lineTo(WX - AR, 0.36); sh.lineTo(WX - AR, WY);
-      sh.absarc(WX, WY, AR, Math.PI, 0, true); sh.lineTo(1.74, WY);
-      var body = new T.Mesh(new T.ExtrudeGeometry(sh, { depth: 0.5, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.1, bevelSegments: 6, curveSegments: 28 }), shell);
-      body.position.z = -0.25; g.add(body);
-      // קווי אור: קשת לאורך הקצה מעל כל גלגל, וקו אחד שמתעקל לאורך הצד
-      [WX, -WX].forEach(function (x) {
-        [-0.36, 0.36].forEach(function (z) { var l = new T.Mesh(new T.TorusGeometry(AR + 0.02, 0.022, 8, 48, Math.PI), neon); l.position.set(x, WY, z); g.add(l); });
-      });
-      var sweep = new T.CatmullRomCurve3([[-1.6, 1.08], [-1.05, 1.0], [-0.45, 0.66], [0.05, 0.52], [0.42, 0.74], [0.8, 1.14], [1.5, 1.2]].map(function (p) { return new T.Vector3(p[0], p[1], 0); }));
-      var sg = new T.TubeGeometry(sweep, 60, 0.028, 8, false);
-      [-0.362, 0.362].forEach(function (z) { var m = new T.Mesh(sg, neon); m.position.z = z; g.add(m); });
-      var spine = new T.CatmullRomCurve3([[-1.62, 1.18], [-1.2, 1.3], [-0.8, 1.24]].map(function (p) { return new T.Vector3(p[0], p[1], 0); }));
-      g.add(new T.Mesh(new T.TubeGeometry(spine, 24, 0.022, 8, false), neon));
-      // ידיות
-      var chrome = new T.MeshStandardMaterial({ color: '#c9ccd6', roughness: 0.3, metalness: 0.8 });
-      [-1, 1].forEach(function (s) { limb([0.66, 1.06, s * 0.3], [0.84, 1.06, s * 0.36], 0.04, chrome); });
-      // רוכב שוכב קדימה, ברכיים בצד האופנוע
-      var hip = [-0.62, 1.4], sho = [0.34, 1.52];
-      limb([hip[0], hip[1], 0], [sho[0], sho[1], 0], 0.2, suit);
-      limb([hip[0] + 0.12, hip[1] + 0.2, 0], [sho[0] - 0.05, sho[1] + 0.2, 0], 0.024, neon);
-      [-1, 1].forEach(function (s) { limb([hip[0] + 0.1, hip[1] + 0.12, s * 0.16], [sho[0] - 0.02, sho[1] + 0.13, s * 0.16], 0.018, neon); });           // פס על הגב
-      [-1, 1].forEach(function (s) {
-        limb([sho[0], sho[1] - 0.05, s * 0.2], [0.56, 1.22, s * 0.34], 0.065, suit);                  // זרוע
-        limb([0.56, 1.22, s * 0.34], [0.8, 1.08, s * 0.36], 0.055, suit);                              // אמה
-        limb([hip[0], hip[1] - 0.05, s * 0.2], [-0.12, 0.92, s * 0.44], 0.095, suit);                  // ירך
-        limb([-0.12, 0.92, s * 0.44], [-0.72, 0.66, s * 0.44], 0.085, suit);                           // שוק
-        limb([-0.72, 0.66, s * 0.44], [-0.9, 0.62, s * 0.44], 0.06, suit);                             // מגף
-        limb([sho[0] + 0.03, sho[1] - 0.07, s * 0.275], [0.56, 1.26, s * 0.41], 0.02, neon);          // פס על הזרוע
-        limb([hip[0] + 0.02, hip[1] - 0.04, s * 0.3], [-0.12, 0.98, s * 0.54], 0.02, neon);           // פס על הירך
-        limb([-0.14, 0.86, s * 0.52], [-0.7, 0.6, s * 0.52], 0.018, neon);                              // פס על השוק
-      });
-      var head = new T.Mesh(new T.SphereGeometry(0.21, 28, 20), helm); head.scale.set(1.25, 0.95, 0.95); head.position.set(0.64, 1.64, 0); g.add(head);
-      var ring = new T.Mesh(new T.TorusGeometry(0.205, 0.016, 6, 40), neon); ring.position.copy(head.position); ring.rotation.y = Math.PI / 2; ring.scale.set(0.95, 0.95, 1.25); g.add(ring);
-      var visor = new T.Mesh(new T.SphereGeometry(0.213, 28, 10, Math.PI - 0.8, 1.6, 1.25, 0.45), new T.MeshBasicMaterial({ color: C, toneMapped: false, side: T.DoubleSide }));
-      visor.scale.copy(head.scale); visor.position.copy(head.position); g.add(visor);
-      // אורות קדמי ואחורי
-      var lamp = new T.Mesh(new T.BoxGeometry(0.04, 0.05, 0.4), new T.MeshBasicMaterial({ color: '#ffffff', toneMapped: false })); lamp.position.set(1.8, 0.9, 0); lamp.rotation.z = -1.0; g.add(lamp);
-      var tl = new T.Mesh(new T.BoxGeometry(0.04, 0.05, 0.4), neon); tl.position.set(-1.8, 0.95, 0); tl.rotation.z = 1.0; g.add(tl);
-      var glow = new T.Mesh(plane, new T.MeshBasicMaterial({ map: radTex(T), color: C, transparent: true, opacity: 0.6, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }));
-      glow.rotation.x = -Math.PI / 2; glow.position.y = 0.03; glow.scale.set(5, 2.6, 1); g.add(glow);
-      var pl = new T.PointLight(C, 16, 10, 1.4); pl.position.set(0, 1.6, 0); g.add(pl);
-      g.traverse(function (o) { if (o.isMesh && o !== glow) o.castShadow = true; });
-      var jets = [['#ffffff', 2.6, 0.5], [col, 4.6, 1.1]].map(function (q) {
-        var j = new T.Mesh(plane, new T.MeshBasicMaterial({ map: radTex(T), color: q[0], transparent: true, opacity: 0.95, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, side: T.DoubleSide }));
-        j.rotation.x = -Math.PI / 2; j.position.set(-1.7 - q[1] * 0.4, 0.9, 0); j.scale.set(q[1], q[2], 1); j.visible = false; g.add(j); return j;
-      });
-      g.rotation.order = 'YXZ'; g.scale.set(1.05, 1.05, 1.4); g.userData = { wheels: wheels, yaw: 0, jets: jets };
-      return g;
-    }
-    function build(m) {
-      T = m; L = glLayer(T, cv); var c = colors();
-      scene = new T.Scene(); scene.background = new T.Color('#04040a'); scene.fog = new T.Fog('#04040a', 90, 220);
-      scene.environment = envMap(T, L.R); scene.environmentIntensity = 0.75;
-      cam = new T.PerspectiveCamera(40, 1, 0.5, 500);
-      unit = new T.BoxGeometry(1, 1, 1); plane = new T.PlaneGeometry(1, 1);
-      scene.add(new T.HemisphereLight('#7c82ff', '#08080f', 0.7));
-      var sun = new T.DirectionalLight('#ffffff', 1.0); sun.position.set(-25, 70, 35); sun.castShadow = true;
-      sun.shadow.mapSize.set(2048, 2048); var sc = sun.shadow.camera;
-      sc.left = -CY.W / 2 - 4; sc.right = CY.W / 2 + 4; sc.top = CY.H / 2 + 4; sc.bottom = -CY.H / 2 - 4; sc.far = 200; sc.updateProjectionMatrix();
-      scene.add(sun);
-      // רצפה עם רשת זוהרת
-      var gc = document.createElement('canvas'); gc.width = gc.height = 256; var g2 = gc.getContext('2d');
-      g2.fillStyle = '#000'; g2.fillRect(0, 0, 256, 256);
-      g2.strokeStyle = 'rgba(255,255,255,0.16)'; g2.lineWidth = 2; g2.beginPath();
-      for (var i = 1; i < 5; i++) { var p = i * 256 / 5; g2.moveTo(p, 0); g2.lineTo(p, 256); g2.moveTo(0, p); g2.lineTo(256, p); }
-      g2.stroke(); g2.strokeStyle = 'rgba(255,255,255,0.75)'; g2.lineWidth = 5; g2.strokeRect(0, 0, 256, 256);
-      var tex = new T.CanvasTexture(gc); tex.wrapS = tex.wrapT = T.RepeatWrapping; tex.repeat.set(CY.W / 5, CY.H / 5); tex.anisotropy = 8;
-      var floor = new T.Mesh(new T.PlaneGeometry(CY.W, CY.H), new T.MeshStandardMaterial({ color: '#0c0c16', roughness: 0.35, metalness: 0.55, emissive: '#5a48b0', emissiveMap: tex, emissiveIntensity: 0.6, envMapIntensity: 0.12 }));
-      floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
-      var outer = new T.Mesh(new T.PlaneGeometry(800, 800), new T.MeshStandardMaterial({ color: '#030306', roughness: 1 }));
-      outer.rotation.x = -Math.PI / 2; outer.position.y = -0.8; scene.add(outer);
-      // קירות הזירה
-      var wm = new T.MeshStandardMaterial({ color: '#1b1b28', roughness: 0.45, metalness: 0.5 }), em = new T.MeshBasicMaterial({ color: '#cfd2ff' });
-      [[0, -CY.H / 2 - 0.35, CY.W + 1.4, 0.7], [0, CY.H / 2 + 0.35, CY.W + 1.4, 0.7], [-CY.W / 2 - 0.35, 0, 0.7, CY.H], [CY.W / 2 + 0.35, 0, 0.7, CY.H]].forEach(function (w) {
-        var b = new T.Mesh(new T.BoxGeometry(w[2], 1.8, w[3]), wm); b.position.set(w[0], 0.1, w[1]); b.castShadow = b.receiveShadow = true; scene.add(b);
-        var e = new T.Mesh(new T.BoxGeometry(w[2] + 0.02, 0.1, w[3] + 0.02), em); e.position.set(w[0], 1.02, w[1]); scene.add(e);
-      });
-      var gt = gradTex(T);
-      [c.host, c.guest].forEach(function (col, k) {
-        var C = new T.Color(col);
-        mats[k] = {
-          wall: new T.MeshBasicMaterial({ color: C, transparent: true, opacity: 0.86, side: T.DoubleSide, toneMapped: false }),
-          top: new T.MeshBasicMaterial({ color: C.clone().lerp(new T.Color('#ffffff'), 0.72), toneMapped: false }),
-          glow: new T.MeshBasicMaterial({ map: gt, color: C, transparent: true, opacity: 1, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }),
-        };
-        bikes[k] = mkBike(col); if (ctx.role === 'spec') bikes[k].scale.set(1.55, 1.55, 2.05); scene.add(bikes[k]);
-      });
-    }
-    function seg(k, i, x1, z1, x2, z2) {
-      var P = pools[k], s = P[i];
-      if (!s) {
-        s = new T.Group();
-        var w = new T.Mesh(unit, mats[k].wall); w.position.y = 0.6; w.scale.set(1, 1.2, 0.2);
-        var t = new T.Mesh(unit, mats[k].top); t.position.y = 1.23; t.scale.set(1, 0.1, 0.3);
-        var g = new T.Mesh(plane, mats[k].glow); g.rotation.x = -Math.PI / 2; g.position.y = 0.02; g.scale.set(1, 3.6, 1);
-        s.add(w, t, g); scene.add(s); P[i] = s;
-      }
-      var len = Math.abs(x2 - x1) + Math.abs(z2 - z1);
-      s.visible = len > 0.01;
-      s.position.set((x1 + x2) / 2, 0, (z1 + z2) / 2);
-      s.rotation.y = Math.abs(x2 - x1) >= Math.abs(z2 - z1) ? 0 : Math.PI / 2;
-      s.children.forEach(function (o) { o.scale.x = len + 0.2; });
-    }
-    function boom(k, x, z) {
-      var C = new T.Color(k ? colors().guest : colors().host), mat = new T.MeshBasicMaterial({ color: C, transparent: true });
-      var ring = new T.Mesh(new T.RingGeometry(0.7, 1.1, 48), new T.MeshBasicMaterial({ color: C, transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
-      ring.rotation.x = -Math.PI / 2; ring.position.set(x, 0.05, z); scene.add(ring);
-      var parts = [];
-      for (var i = 0; i < 46; i++) {
-        var m = new T.Mesh(unit, mat); m.scale.setScalar(0.1 + Math.random() * 0.2); m.position.set(x, 0.5, z);
-        m.userData.v = new T.Vector3((Math.random() - 0.5) * 11, 3 + Math.random() * 8, (Math.random() - 0.5) * 11);
-        m.userData.r = new T.Vector3(Math.random() * 9, Math.random() * 9, 0);
-        scene.add(m); parts.push(m);
-      }
-      fx.push({ t: performance.now(), mat: mat, ring: ring, parts: parts });
-    }
-    function stepFx(dt) {
-      var now = performance.now();
-      fx = fx.filter(function (f) {
-        var k = (now - f.t) / 1300;
-        if (k >= 1) { f.parts.forEach(function (m) { scene.remove(m); }); scene.remove(f.ring); f.ring.geometry.dispose(); f.ring.material.dispose(); f.mat.dispose(); return false; }
-        f.mat.opacity = 1 - k * k;
-        f.ring.scale.setScalar(1 + k * 7); f.ring.material.opacity = 1 - k;
-        f.parts.forEach(function (m) {
-          var v = m.userData.v; v.y -= 22 * dt; m.position.addScaledVector(v, dt);
-          if (m.position.y < 0.08) { m.position.y = 0.08; v.y *= -0.35; v.x *= 0.7; v.z *= 0.7; }
-          m.rotation.x += m.userData.r.x * dt; m.rotation.y += m.userData.r.y * dt;
-        });
-        return true;
-      });
-    }
-    var camInit = false, camTg = null, camPos = null, camWant = null;
-    function moveCam(dt) {
-      var sgn = flip ? -1 : 1, H = heads(), cx, cz, w, h;
-      if (ctx.role === 'spec') {                  // צופים: שני האופנועים בתמונה
-        var x0 = Math.min(H[0].x, H[1].x), x1 = Math.max(H[0].x, H[1].x), y0 = Math.min(H[0].y, H[1].y), y1 = Math.max(H[0].y, H[1].y);
-        w = Math.min(CY.W + 2, Math.max(30, x1 - x0 + 22)); h = Math.min(CY.H + 2, Math.max(30, y1 - y0 + 22));
-        cx = wx((x0 + x1) / 2); cz = wz((y0 + y1) / 2);
-      } else {                                    // שחקן: המצלמה אחרי האופנוע שלו, קצת קדימה לכיוון הנסיעה
-        var me = H[flip ? 1 : 0]; var bo = moveCam.b = (moveCam.b || 0) + ((live() && st.b[flip ? 1 : 0][1] ? 1 : 0) - (moveCam.b || 0)) * Math.min(1, dt * 4); w = 18 + bo * 4; h = 23 + bo * 5;
-        cx = wx(me.x) + DX[me.d] * 5; cz = wz(me.y) + DY[me.d] * 5 - sgn * 3;
-      }
-      cx = Math.max(-CY.W / 2 + w / 2 - 3, Math.min(CY.W / 2 - w / 2 + 3, cx)); cz = Math.max(-CY.H / 2 + h / 2 - 3, Math.min(CY.H / 2 - h / 2 + 3, cz));
-      if (!camWant) { camWant = new T.Vector3(); camTg = new T.Vector3(); }
-      var tw = new T.Vector3(cx, 0, cz);
-      fitBoard(T, cam, cx, cz, w, h, sgn, 0.88, 0.92, camWant);
-      var k = camInit ? Math.min(1, dt * 3.2) : 1; camInit = true;
-      cam.position.lerp(camWant, k); camTg.lerp(tw, k); if (k === 1) camTg.copy(tw);
-      cam.lookAt(camTg.x, 0, camTg.z + sgn * h * 0.03);
-      var mine = flip ? 1 : 0, sk = ctx.role === 'spec' ? 1 : (performance.now() - deadAt[mine]) / 450;
-      if (sk < 1 && st.x[mine]) { var amp = 0.5 * (1 - sk); cam.position.x += (Math.random() - 0.5) * amp; cam.position.y += (Math.random() - 0.5) * amp; }
-      cam.updateMatrixWorld();
-    }
-    function render3D(dt) {
-      if (L.size()) { cam.aspect = L.w() / L.h(); cam.updateProjectionMatrix(); camInit = false; }
-      if (st) moveCam(dt);
-      if (st) {
-        if (st.r !== lastR) { lastR = st.r; dead3 = [false, false]; }
-        heads().forEach(function (H, k) {
-          var a = H.pts.slice(0, -2).concat([H.x, H.y]), n = 0, i;
-          for (i = 0; i + 3 < a.length; i += 2) seg(k, n++, wx(a[i]), wz(a[i + 1]), wx(a[i + 2]), wz(a[i + 3]));
-          for (i = n; i < pools[k].length; i++) pools[k][i].visible = false;
-          var b = bikes[k], u = b.userData, yaw = Math.atan2(-DY[H.d], DX[H.d]);
-          if (st.r !== u.r) { u.r = st.r; u.yaw = yaw; }
-          var diff = Math.atan2(Math.sin(yaw - u.yaw), Math.cos(yaw - u.yaw));
-          u.yaw += diff * Math.min(1, dt * 16);
-          b.position.set(wx(H.x), 0, wz(H.y));
-          b.rotation.y = u.yaw; b.rotation.x = Math.max(-0.45, Math.min(0.45, -diff * 0.5));
-          if (H.moving) u.wheels.forEach(function (w) { w.rotation.z -= st.v[k] * dt / 0.37; });
-          var jet = H.moving && st.b[k][1]; u.jets.forEach(function (j, i) { j.visible = !!jet; if (jet) j.scale.x = (i ? 4.6 : 2.6) * (0.8 + Math.random() * 0.4); });
-          if (H.dead && !dead3[k]) { dead3[k] = true; boom(k, b.position.x, b.position.z); }
-          b.visible = !H.dead;
-        });
-      }
-      stepFx(dt);
-      L.R.render(scene, cam);
-    }
-    function boostHud(g, f) {
+  /* הציור השטוח */
+  function Cycles(ctx) {
+    var C = cyclesCore(ctx), cv = ctx.canvas, flip = C.flip, deadAt = C.deadAt;
+    function geo() { var f = fitCanvas(cv), s = Math.min(f.w / CY.W, f.h / CY.H) * 0.98; return { f: f, s: s, x0: (f.w - CY.W * s) / 2, y0: (f.h - CY.H * s) / 2 }; }
+    function boostHud(g, f, st) {
       if (ctx.role === 'spec') return;
-      var k = flip ? 1 : 0, c = colors(), col = k ? c.guest : c.host, v = barOf(k), on = st.b[k][1], d = f.dpr;
+      var k = flip ? 1 : 0, c = colors(), col = k ? c.guest : c.host, v = C.barOf(k), on = C.on(k), d = f.dpr;
       if (isTouch()) {
-        var b = btn(f); g.beginPath(); g.arc(b.x, b.y, b.r, 0, TAU); g.fillStyle = on ? col : 'rgba(8,8,16,0.72)'; g.fill();
+        var b = C.btn(f); g.beginPath(); g.arc(b.x, b.y, b.r, 0, TAU); g.fillStyle = on ? col : 'rgba(8,8,16,0.72)'; g.fill();
         g.lineWidth = 7 * d; g.strokeStyle = 'rgba(255,255,255,0.18)'; g.stroke(); g.beginPath(); g.arc(b.x, b.y, b.r, -Math.PI / 2, -Math.PI / 2 + TAU * v); g.strokeStyle = on ? '#fff' : col; g.stroke();
         label(g, 'בוסט', b.x, b.y + d, 17 * d, v > 0.12 || on ? '#fff' : 'rgba(255,255,255,0.45)', 900); return;
       }
       var w = Math.min(260 * d, f.w * 0.45), x = f.w / 2 - w / 2, y = f.h - 34 * d;
       rrect(g, x - 4 * d, y - 4 * d, w + 8 * d, 22 * d, 11 * d); g.fillStyle = 'rgba(6,6,12,0.78)'; g.fill();
       if (v > 0.02) { rrect(g, x, y, Math.max(14 * d, w * v), 14 * d, 7 * d); g.fillStyle = on ? '#fff' : col; g.globalAlpha = v < 0.12 && !on ? 0.4 : 1; g.fill(); g.globalAlpha = 1; }
-      g.font = '800 ' + 13 * d + 'px Heebo, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 4 * d; g.strokeStyle = 'rgba(0,0,0,0.8)'; g.strokeText('בוסט (רווח)', f.w / 2, y - 14 * d); g.fillStyle = '#fff'; g.fillText('בוסט (רווח)', f.w / 2, y - 14 * d);
+      g.font = '800 ' + 13 * d + 'px Heebo, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 4 * d; g.strokeStyle = 'rgba(0,0,0,0.8)'; g.strokeText('בוסט (רווח)', f.w / 2, y - 14 * d); g.fillStyle = '#fff'; g.fillText('בוסט (רווח)', f.w / 2, y - 14 * d);
     }
-    function hud() {
-      var f = fitCanvas(cv), g = cv.getContext('2d'), now = ctx.now(), v = new T.Vector3();
-      g.clearRect(0, 0, f.w, f.h);
-      if (!st) return;
-      // מפה קטנה של כל הזירה
-      var ms = Math.min(f.w * 0.26, f.h * 0.2 * CY.W / CY.H) / CY.W, mx = 10 * f.dpr, my = 10 * f.dpr, c = colors();
-      rrect(g, mx - 3 * f.dpr, my - 3 * f.dpr, CY.W * ms + 6 * f.dpr, CY.H * ms + 6 * f.dpr, 6 * f.dpr); g.fillStyle = 'rgba(6,6,12,0.78)'; g.fill();
-      g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = f.dpr; g.stroke();
-      var MX = function (x) { return mx + ((flip ? CY.W - 1 - x : x) + 0.5) * ms; }, MY = function (y) { return my + ((flip ? CY.H - 1 - y : y) + 0.5) * ms; };
-      heads().forEach(function (H, k) {
-        var col = k ? c.guest : c.host, a = H.pts.slice(0, -2).concat([H.x, H.y]);
-        g.strokeStyle = col; g.lineWidth = Math.max(1.5 * f.dpr, ms * 0.8); g.lineJoin = 'round'; g.beginPath(); g.moveTo(MX(a[0]), MY(a[1]));
-        for (var i = 2; i < a.length; i += 2) g.lineTo(MX(a[i]), MY(a[i + 1]));
-        g.stroke(); g.fillStyle = H.dead ? col : '#fff'; g.beginPath(); g.arc(MX(H.x), MY(H.y), Math.max(2.5 * f.dpr, ms * 1.4), 0, TAU); g.fill();
-      });
-      boostHud(g, f);
-      if (now < st.w && ctx.role !== 'spec') {
-        var b = bikes[flip ? 1 : 0]; v.set(b.position.x, 2.6, b.position.z).project(cam);
-        var x = (v.x + 1) / 2 * f.w, y = (1 - v.y) / 2 * f.h, s = 15 * f.dpr;
-        label(g, 'אתה', x, y - s * 1.2, s * 1.3, '#fff', 900);
-        g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x - s * 0.45, y - s * 0.25); g.lineTo(x + s * 0.45, y - s * 0.25); g.lineTo(x, y + s * 0.3); g.closePath(); g.fill();
-        if (st.r === 1) {
-          var t = isTouch() ? 'מחליקים עם האצבע כדי לפנות · כפתור הבוסט בפינה' : 'חצים או WASD כדי לפנות · רווח = בוסט';
-          g.font = '700 ' + (15 * f.dpr) + 'px Heebo, sans-serif'; var tw = g.measureText(t).width + 30 * f.dpr;
-          rrect(g, f.w / 2 - tw / 2, f.h * 0.45 - 20 * f.dpr, tw, 40 * f.dpr, 20 * f.dpr); g.fillStyle = 'rgba(0,0,0,0.6)'; g.fill();
-          label(g, t, f.w / 2, f.h * 0.45, 15 * f.dpr, '#fff', 700);
-        }
-      }
-    }
-    loadThree().then(function (m) {
-      if (gone) return;
-      try { build(m); } catch (e) { if (L) L.destroy(scene); T = null; L = null; scene = null; if (window.console) console.warn('cycles 3d off', e); }
-    }).catch(function () {});
-
-    /* ── הציור השטוח (גיבוי כשאין תלת-ממד) ── */
-    function draw2D() {
-      var G = geo(), g = cv.getContext('2d'), c = colors(), S = G.s, now = ctx.now();
-      g.clearRect(0, 0, G.f.w, G.f.h);
-      rrect(g, G.x0, G.y0, CY.W * S, CY.H * S, 12 * G.f.dpr); g.fillStyle = '#08080c'; g.fill();
-      g.strokeStyle = 'rgba(255,255,255,0.045)'; g.lineWidth = 1;
-      g.beginPath();
-      for (var gx = 5; gx < CY.W; gx += 5) { g.moveTo(G.x0 + gx * S, G.y0); g.lineTo(G.x0 + gx * S, G.y0 + CY.H * S); }
-      for (var gy = 5; gy < CY.H; gy += 5) { g.moveTo(G.x0, G.y0 + gy * S); g.lineTo(G.x0 + CY.W * S, G.y0 + gy * S); }
-      g.stroke();
-      rrect(g, G.x0, G.y0, CY.W * S, CY.H * S, 12 * G.f.dpr); g.strokeStyle = c.line; g.lineWidth = 2; g.stroke();
-      if (!st) return;
-      var X = function (x) { return G.x0 + ((flip ? CY.W - 1 - x : x) + 0.5) * S; }, Y = function (y) { return G.y0 + ((flip ? CY.H - 1 - y : y) + 0.5) * S; };
-      heads().forEach(function (H, k) {
-        var col = k ? c.guest : c.host, pts = H.pts, i;
-        g.lineJoin = 'round'; g.lineCap = 'round';
-        g.beginPath(); g.moveTo(X(pts[0]), Y(pts[1]));
-        for (i = 2; i < pts.length - 2; i += 2) g.lineTo(X(pts[i]), Y(pts[i + 1]));
-        g.lineTo(X(H.x), Y(H.y));
-        g.strokeStyle = col; g.globalAlpha = 0.4; g.lineWidth = S * 1.6; g.stroke();
-        g.globalAlpha = 1; g.lineWidth = S * 0.75; g.shadowColor = col; g.shadowBlur = S * 1.4; g.stroke(); g.shadowBlur = 0;
-        g.fillStyle = H.dead ? col : '#fff'; g.beginPath(); g.arc(X(H.x), Y(H.y), S * 0.55, 0, TAU); g.fill();
-        if (H.dead) {
-          var q = Math.min(1, (performance.now() - deadAt[k]) / 700);
-          g.globalAlpha = 1 - q; g.strokeStyle = col; g.lineWidth = S * 0.4;
-          g.beginPath(); g.arc(X(H.x), Y(H.y), S * (1 + q * 5), 0, TAU); g.stroke(); g.globalAlpha = 1;
-        }
-        if (now < st.w && ctx.role === (k ? 'guest' : 'host')) label(g, 'אתה', X(H.x), Y(H.y) + S * 2.4, S * 1.6, '#fff');
-      });
-      if (now < st.w && ctx.role !== 'spec' && st.r === 1) label(g, isTouch() ? 'מחליקים עם האצבע כדי לפנות · כפתור הבוסט בפינה' : 'חצים או WASD כדי לפנות · רווח = בוסט', G.f.w / 2, G.y0 + CY.H * S * 0.5, S * 1.6, 'rgba(255,255,255,0.75)');
-      boostHud(g, G.f);
-    }
-
     return {
-      state: function (s) {
-        for (var k = 0; k < 2; k++) if (s.x[k] && !(st && st.x[k] && st.r === s.r)) { deadAt[k] = performance.now(); ctx.sfx('boom', { v: ctx.role === 'spec' || (k === 1) === flip ? 1 : 0.75 }); }
-        if (st && s.sc[0] + s.sc[1] > st.sc[0] + st.sc[1] && Math.max(s.sc[0], s.sc[1]) < 3) ctx.sfx('point', { me: ctx.role === 'spec' || s.sc[flip ? 1 : 0] > st.sc[flip ? 1 : 0], at: 0.45 });
-        st = s; at = ctx.now(); ctx.score(s.sc[0], s.sc[1]);
-      },
-      status: function () {
-        if (!st || ctx.phase() !== 'play') return '';
-        if (st.n) return st.x[0] && st.x[1] ? 'שניהם התרסקו' : ctx.names[st.x[0] ? 'host' : 'guest'] + ' התרסק';
-        if (ctx.now() < st.w) return 'סיבוב ' + st.r + ' · ראשון ל-3';
-        return 'סיבוב ' + st.r;
-      },
-      frame: function (dt) {
-        if (st) sound();
-        if (L) { render3D(Math.min(0.05, dt || 0.016)); hud(); } else draw2D();
-      },
-      destroy: function () {
-        gone = true;
-        window.removeEventListener('keydown', kd); window.removeEventListener('keyup', kd); window.removeEventListener('blur', blur); window.removeEventListener('pointercancel', pu);
-        cv.removeEventListener('pointerdown', pd); window.removeEventListener('pointermove', pm); window.removeEventListener('pointerup', pu);
-        if (L) { fx.forEach(function (f) { f.parts.forEach(function (m) { scene.remove(m); }); }); L.destroy(scene); L = null; }
+      state: C.state, status: C.status, destroy: C.destroy,
+      frame: function () {
+        var st = C.st, G = geo(), g = cv.getContext('2d'), c = colors(), S = G.s, now = ctx.now(); if (st) C.sound();
+        g.clearRect(0, 0, G.f.w, G.f.h);
+        rrect(g, G.x0, G.y0, CY.W * S, CY.H * S, 12 * G.f.dpr); g.fillStyle = '#08080c'; g.fill();
+        g.strokeStyle = 'rgba(255,255,255,0.045)'; g.lineWidth = 1;
+        g.beginPath();
+        for (var gx = 5; gx < CY.W; gx += 5) { g.moveTo(G.x0 + gx * S, G.y0); g.lineTo(G.x0 + gx * S, G.y0 + CY.H * S); }
+        for (var gy = 5; gy < CY.H; gy += 5) { g.moveTo(G.x0, G.y0 + gy * S); g.lineTo(G.x0 + CY.W * S, G.y0 + gy * S); }
+        g.stroke();
+        rrect(g, G.x0, G.y0, CY.W * S, CY.H * S, 12 * G.f.dpr); g.strokeStyle = c.line; g.lineWidth = 2; g.stroke();
+        if (!st) return;
+        var X = function (x) { return G.x0 + ((flip ? CY.W - 1 - x : x) + 0.5) * S; }, Y = function (y) { return G.y0 + ((flip ? CY.H - 1 - y : y) + 0.5) * S; };
+        C.heads().forEach(function (H, k) {
+          var col = k ? c.guest : c.host, pts = H.pts, i;
+          g.lineJoin = 'round'; g.lineCap = 'round';
+          g.beginPath(); g.moveTo(X(pts[0]), Y(pts[1]));
+          for (i = 2; i < pts.length - 2; i += 2) g.lineTo(X(pts[i]), Y(pts[i + 1]));
+          g.lineTo(X(H.x), Y(H.y));
+          g.strokeStyle = col; g.globalAlpha = 0.4; g.lineWidth = S * 1.6; g.stroke();
+          g.globalAlpha = 1; g.lineWidth = S * 0.75; g.shadowColor = col; g.shadowBlur = S * 1.4; g.stroke(); g.shadowBlur = 0;
+          g.fillStyle = H.dead ? col : '#fff'; g.beginPath(); g.arc(X(H.x), Y(H.y), S * 0.55, 0, TAU); g.fill();
+          if (H.dead) {
+            var q = Math.min(1, (performance.now() - deadAt[k]) / 700);
+            g.globalAlpha = 1 - q; g.strokeStyle = col; g.lineWidth = S * 0.4;
+            g.beginPath(); g.arc(X(H.x), Y(H.y), S * (1 + q * 5), 0, TAU); g.stroke(); g.globalAlpha = 1;
+          }
+          if (now < st.w && ctx.role === (k ? 'guest' : 'host')) label(g, 'אתה', X(H.x), Y(H.y) + S * 2.4, S * 1.6, '#fff');
+        });
+        if (now < st.w && ctx.role !== 'spec' && st.r === 1) label(g, C.hint(), G.f.w / 2, G.y0 + CY.H * S * 0.5, S * 1.6, 'rgba(255,255,255,0.75)');
+        boostHud(g, G.f, st);
       },
     };
   }
@@ -470,7 +230,7 @@
   function hockeyCore(ctx, fx) {
     var S = window.DuelShared, guest = ctx.role === 'guest', spec = ctx.role === 'spec', me = spec ? -1 : guest ? 1 : 0, MID = HK.H / 2, D0 = HK.R + HK.M, MARGIN = 0.03;
     var C = { st: null, want: [HK.W / 2, guest ? 0.22 : HK.H - 0.22], puck: { x: HK.W / 2, y: MID, vx: 0, vy: 0 }, mal: { h: { x: HK.W / 2, y: HK.H - 0.22, vx: 0, vy: 0 }, g: { x: HK.W / 2, y: 0.22, vx: 0, vy: 0 } } };
-    var my = guest ? 'g' : 'h', air = null, lastSc = null;
+    var my = guest ? 'g' : 'h', air = null, lastSc = null, TR = H.trail ? { h: H.trail(ctx, { jump: 1, soft: 60 }), g: H.trail(ctx, { jump: 1, soft: 60 }) } : null;      // TR: התנועה של המחבט השני, חלקה. רק לציור
     var tl = [], pl = -1, seg = -1, owner = -1;          // tl: כל העדכונים של הדיסקית לפי הסדר { n, u, x, y, vx, vy, k, m, o }
     var own = null, inGoal = false, slow = 0, qk = 0, more = false, hand = [], free = null, freeAt = -9, sentQ = 0, sentP = 0, sentKey = '', hitAt = 0;
     var ud = 0, ur = 0, urN = -1, passT = 0, passU = 0, lag = 0.17, rate = 1, off = [0, 0], cur = null;      // ur: איפה היריב נמצא עכשיו בזמן הדיסקית (כפי שזה מגיע אליי)
@@ -491,8 +251,8 @@
       if (x.u <= 0) return;
       if (x.n !== urN) { if (passT && x.n === seg) lag = lag * 0.6 + clamp((t - passT) - (x.u - passU), 0.02, 0.45) * 0.4; urN = x.n; ur = x.u; } else ur = Math.max(ur, x.u);
     }
-    C.state = function (s) {
-      var t = performance.now() / 1000, p = C.st; C.st = s; if (!s.b) return;
+    C.state = function (s, n) {
+      var t = performance.now() / 1000, p = C.st; C.st = s; if (TR && n > 0) { TR.h.add(n, s.h); TR.g.add(n, s.g); } if (!s.b) return;
       if (s.pl !== pl) { pl = s.pl; tl = []; own = null; inGoal = false; ud = ur = 0; urN = -1; passT = 0; rate = 1; off = [0, 0]; seg = s.n; owner = s.ow; qk = 0; }
       if (s.n > seg) { if (!own && owner !== me) { passT = t; passU = s.b[s.b.length - 1][1]; } seg = s.n; owner = s.ow; if (own) { own = null; inGoal = false; } }      // own: השרת לקח ממני (לא ענו לו הרבה זמן)
       var was = !own && tl.length ? at(ud) : null, neu = false;
@@ -509,7 +269,7 @@
       var s = C.st, now = ctx.now(), t = performance.now() / 1000, M = C.mal, m = M[my], play = !spec && ctx.phase() === 'play', rest = dt = Math.max(0.0005, dt), sx = 0, sy = 0, i;
       if (play) {
         var w = S.hkMallet(!guest, C.want[0], C.want[1]);
-        if (t - sentP > 0.03) { var key = w[0].toFixed(3) + w[1].toFixed(3); if (key !== sentKey || t - sentP > 0.12) { ctx.send({ t: 'p', v: 2, x: +(guest ? HK.W - w[0] : w[0]).toFixed(3), y: +(guest ? HK.H - w[1] : w[1]).toFixed(3) }); sentKey = key; sentP = t; } }
+        if (t - sentP > 0.03) { var key = w[0].toFixed(3) + w[1].toFixed(3); if (key !== sentKey || t - sentP > 0.12) { ctx.send({ t: 'p', v: 2, e: Math.round(ctx.echo ? ctx.echo() : ctx.now()), x: +(guest ? HK.W - w[0] : w[0]).toFixed(3), y: +(guest ? HK.H - w[1] : w[1]).toFixed(3) }); sentKey = key; sentP = t; } }
         var dx = w[0] - m.x, dy = w[1] - m.y, d = Math.hypot(dx, dy), mx = HK.MS * dt; if (d > mx) { dx *= mx / d; dy *= mx / d; }
         sx = dx; sy = dy;
         // מהירות היד: על פני 30 מילישניות. בפריים אחד (360 בשנייה) העכבר זז פיקסל או כלום, והמכות יצאו אקראיות
@@ -521,7 +281,9 @@
       var live = play && !s.i && now >= s.w;
       // הדיסקית הגיעה אליי: מכאן אני מזיז אותה, מאיפה שהיא מצוירת
       if (live && !own && owner === me && ud >= tl[tl.length - 1].u - 1e-4 && (guest ? C.puck.y < MID + 0.06 : C.puck.y > MID - 0.06)) {
-        var v = cur || tl[tl.length - 1]; own = { x: C.puck.x, y: guest ? Math.min(MID + 0.03, C.puck.y) : Math.max(MID - 0.03, C.puck.y), vx: v.vx, vy: v.vy }; slow = 0; inGoal = false; off = [0, 0]; rate = 1;
+        // המהירות: לפי הידיעה האחרונה מהיריב (גם אם היא הגיעה ממש עכשיו, יחד עם המסירה). המקום: איפה שהיא מצוירת, ואם זה רחוק מהאמת (אינטרנט גרוע) גולשים לאמת
+        var v = at(ud), fx0 = Math.hypot(C.puck.x - v.x, C.puck.y - v.y) > 0.12, qx = fx0 ? v.x : C.puck.x, qy = fx0 ? v.y : C.puck.y; off = fx0 ? [C.puck.x - v.x, C.puck.y - v.y] : [0, 0];
+        own = { x: qx, y: guest ? Math.min(MID + 0.03, qy) : Math.max(MID - 0.03, qy), vx: v.vx, vy: v.vy }; slow = 0; inGoal = false; rate = 1;
       }
       if (own && !live && !inGoal) own = null;
       if (own) {
@@ -556,7 +318,7 @@
       } else { m.x += sx; m.y += sy; }
       // המחבט של היריב: כשהוא מזיז את הדיסקית, המקום שלו מגיע יחד איתה, אז הם תמיד מתאימים
       ['h', 'g'].forEach(function (id, z) {
-        if (z === me) return; var O = M[id], g = s[id], bi = baseAt(ud), A = tl[bi], B = tl[bi + 1], a = Math.min(1, dt * 32), ox = O.x, oy = O.y;
+        if (z === me) return; var sm = TR && TR[id].at(), O = M[id], g = sm || s[id], bi = baseAt(ud), A = tl[bi], B = tl[bi + 1], a = Math.min(1, dt * (sm ? 60 : 32)), ox = O.x, oy = O.y;
         if (!own && A.o === z && A.m) { g = A.m; if (B && B.o === z && B.m && B.u > A.u) { var q = clamp((ud - A.u) / (B.u - A.u), 0, 1); g = [A.m[0] + (B.m[0] - A.m[0]) * q, A.m[1] + (B.m[1] - A.m[1]) * q]; a = Math.min(1, dt * 60); } }
         O.x += (g[0] - O.x) * a; O.y += (g[1] - O.y) * a; O.vx = (O.x - ox) / dt; O.vy = (O.y - oy) / dt;
       });
@@ -587,7 +349,7 @@
       }
       var ol = Math.hypot(off[0], off[1]), dk = ol > 1e-4 ? Math.max(0, 1 - Math.min(ol * (1 - Math.exp(-dt / 0.06)), 4.5 * dt) / ol) : 0; off[0] *= dk; off[1] *= dk;      // תיקון גדול (אינטרנט גרוע): גלישה מהירה, לא קפיצה
       // הציור הסופי: לא בתוך קיר ולא מתחת למחבט
-      var P = own || cur, q2 = { x: P.x + (own ? 0 : off[0]), y: P.y + (own ? 0 : off[1]), vx: 0, vy: 0 };
+      var P = own || cur, q2 = { x: P.x + off[0], y: P.y + off[1], vx: 0, vy: 0 };
       var rests = owner === me && !live;                  // מונחת אצלי ומחכה: היא לא זזה, המחבט שלי נעצר עליה
       if (!own && !s.i && !spec && !rests) S.hkHit(q2, { x: m.x, y: m.y, vx: 0, vy: 0 });
       // לפני שהדיסקית שלי משתחררת: המחבט נשאר מאחוריה, כדי שלא אמצא את עצמי מכה אותה אחורה לשער שלי
@@ -641,18 +403,125 @@
 
   /* ═════════════ בלוקים נופלים ═════════════
      זזים: חצים / WASD, או מחזיקים אצבע במקום שרוצים ללכת. דחיפה: E (או רווח), או הכפתור בפינה. */
-  var BK = { W: 7, H: 9, PR: 0.28, REACH: 1.05 };
+  var BK = { W: 7, H: 9, PR: 0.28, REACH: 1.05, SPD: 2.7 };
   // הצלילים של המשחק: אזהרה, אריחים שנשברים, דחיפה, נפילה ונקודה
-  function bkSounds(ctx, s, st) {
+  function bkSounds(ctx, s, st, own) {                    // own = הדחיפה שלי כבר נשמעה כשלחצתי
     if (!st) return; var w = 0, f = 0, spec = ctx.role === 'spec', my = ctx.role === 'guest' ? 1 : 0;
     if (s.r === st.r) for (var i = 0; i < s.t.length; i++) { if (s.t[i] === '#' && st.t[i] !== '#') f++; else if (s.t[i] !== '0' && st.t[i] === '0') w++; }
     if (w) ctx.sfx('warn', { v: 0.7 }); if (f) ctx.sfx('crumble', { v: Math.min(1, 0.55 + f * 0.12) });
     ['h', 'g'].forEach(function (k, j) {
       var o = k === 'h' ? 'g' : 'h', mine = spec || j === my;
-      if (s[k][5] !== st[k][5]) ctx.sfx(s[o][2] !== st[o][2] ? 'punch' : 'whiff', { v: mine ? 1 : 0.75 });
+      if (s[k][5] !== st[k][5] && (s[o][2] !== st[o][2] || !own || j !== my)) ctx.sfx(s[o][2] !== st[o][2] ? 'punch' : 'whiff', { v: mine ? 1 : 0.75 });
       if (s[k][4] && !st[k][4]) ctx.sfx('fall', { v: mine ? 1 : 0.7 });
     });
     if (s.sc[0] + s.sc[1] > st.sc[0] + st.sc[1] && Math.max(s.sc[0], s.sc[1]) < 2) ctx.sfx('point', { me: spec || s.sc[my] > st.sc[my], at: 0.55 });
+  }
+  /* blocksCore = הכול חוץ מהציור: מקשים, מגע, ג'ויסטיק, רשת, צלילים וכיתוב. הציור ב-duel-blocks.js.
+     view = { size(): [רוחב, גובה], unit(f): כמה פיקסלים משבצת, me(f): איפה השחקן שלי על המסך, push(): דחפתי עכשיו }
+     הדמות שלי זזה מיד, לפי אותם חוקים כמו בשרת, ולא מחכה לו. השרת מחליט: אם הוא לא מסכים היא גולשת בעדינות למקום שלו.
+     מישהו דחף אותי, נפלתי או שהסיבוב לא התחיל: מציירים אותי לפי השרת, כמו את היריב. */
+  function blocksCore(ctx, view) {
+    var cv = ctx.canvas, spec = ctx.role === 'spec', me = ctx.role === 'guest' ? 1 : 0, my = me ? 'g' : 'h', keys = {}, hold = null, joy = null, sent = '', sentAt = 0, lastF = null, TA = Math.PI * 2;
+    var tr = [0, 1].map(function () { return H.trail(ctx, { jump: 1.6, soft: 120 }); }), P = null, HP = [], cor = [0, 0], shown = null, mode = '', sm = [0, 0], smT = 0, lastT = 0, cool = 0, pushT = 0, C = { st: null, live: false, me: me, my: my, spec: spec };
+    cv.style.touchAction = 'none';
+    function touch() { return window.matchMedia && window.matchMedia('(pointer: coarse)').matches; }
+    function cl(v, a, b) { return v < a ? a : v > b ? b : v; }
+    C.touch = touch;
+    // הפס הפנוי מתחת ללוח (בטלפון: ג'ויסטיק משמאל, דחיפה מימין)
+    C.res = function () { var z = view.size(), w = z[0], h = z[1]; return !spec && w < h * 0.95 ? (touch() ? Math.min(h * 0.27, 190) : Math.min(h * 0.16, 96)) : 0; };
+    function btnR(f) { var u = view.unit(f), d = f.dpr; return touch() ? cl(u * 0.95, 46 * d, 70 * d) : cl(u * 0.62, 28 * d, 46 * d); }
+    C.btn = function (f) { var r = btnR(f), rs = C.res(); return { x: f.w - r - 16 * f.dpr, y: rs && touch() ? f.h - rs * f.dpr / 2 : f.h - r - 14 * f.dpr, r: r }; };
+    C.joyPos = function (f) { var d = f.dpr, sh = C.res() * d, r = cl((sh || f.h * 0.22) * 0.36, 40 * d, 68 * d); return { x: 18 * d + r, y: sh ? f.h - sh / 2 : f.h - r - 18 * d, r: r }; };
+    C.joy = function () { return joy; };
+    function free(T) { var s = C.st, q = s && s[my]; return !spec && C.live && ctx.phase() === 'play' && T >= s.w && !s.n && !q[4] && q[2] <= T; }      // מותר לי לזוז עכשיו?
+    C.cool = function () { return C.st ? Math.max(C.st[my][3], cool) : 0; };      // עד מתי אי אפשר לדחוף שוב
+    function push() {
+      if (spec || ctx.phase() !== 'play') return; var T = ctx.now(), o = C.at(1 - me); ctx.send({ t: 'push', e: Math.round(T), o: Math.round(o.t || T) });
+      if (!free(T) || C.cool() > T) return; pushT = T; cool = T + ctx.rtt() + 2500; ctx.sfx('whiff', { v: 1 }); if (view.push) view.push();
+    }
+    function kd(e) {
+      var k = H.key(e);
+      if (k === 'e' || k === 'space' || k === 'enter') { e.preventDefault(); if (e.type === 'keydown' && !e.repeat) push(); return; }
+      if (/^(arrowup|arrowdown|arrowleft|arrowright|w|a|s|d)$/.test(k)) { keys[k] = e.type === 'keydown'; e.preventDefault(); }
+    }
+    function blurKeys() { keys = {}; hold = null; joy = null; }
+    function local(e) { var r = cv.getBoundingClientRect(), f = lastF || fitCanvas(cv); return { f: f, x: (e.clientX - r.left) * f.dpr, y: (e.clientY - r.top) * f.dpr }; }
+    function pd(e) {
+      var p = local(e), b = C.btn(p.f); e.preventDefault();
+      if (Math.hypot(p.x - b.x, p.y - b.y) < b.r * 1.25) { push(); return; }
+      if (e.button === 2) { push(); return; }
+      if (touch()) { var j = C.joyPos(p.f), rs = C.res(); if (Math.hypot(p.x - j.x, p.y - j.y) < j.r * 1.7 || (rs && p.y > p.f.h - rs * p.f.dpr && p.x < b.x - b.r * 1.3)) { joy = { id: e.pointerId, x: p.x, y: p.y }; return; } }
+      hold = { id: e.pointerId, x: p.x, y: p.y };
+    }
+    function pm(e) { var p; if (hold && e.pointerId === hold.id) { p = local(e); hold.x = p.x; hold.y = p.y; } if (joy && e.pointerId === joy.id) { p = local(e); joy.x = p.x; joy.y = p.y; } }
+    function pu(e) { if (hold && e.pointerId === hold.id) hold = null; if (joy && e.pointerId === joy.id) joy = null; }
+    function noMenu(e) { e.preventDefault(); }
+    if (!spec) {
+      window.addEventListener('keydown', kd); window.addEventListener('keyup', kd); window.addEventListener('blur', blurKeys);
+      cv.addEventListener('pointerdown', pd); window.addEventListener('pointermove', pm); window.addEventListener('pointerup', pu); window.addEventListener('pointercancel', pu);
+      cv.addEventListener('contextmenu', noMenu);
+    }
+    /* כל תמונה: לאן אני רוצה ללכת (על המסך: ימינה ולמטה חיובי). מחזיר את הכיוון גם לציור */
+    C.dir = [0, 0];
+    C.frame = function (f) {
+      lastF = f; if (spec || !C.live || ctx.phase() !== 'play') { C.dir = [0, 0]; P = null; return; }
+      var pn = performance.now(), vx = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0), vy = (keys.arrowdown || keys.s ? 1 : 0) - (keys.arrowup || keys.w ? 1 : 0), u = view.unit(f);
+      if (hold) {
+        var m = view.me(f), dx = hold.x - m[0], dy = hold.y - m[1], l = Math.hypot(dx, dy);
+        if (l > u * 0.15) { vx = dx / l * Math.min(1, l / (u * 0.6)); vy = dy / l * Math.min(1, l / (u * 0.6)); } else { vx = 0; vy = 0; }
+      }
+      if (joy) {
+        var J = C.joyPos(f), jx = joy.x - J.x, jy = joy.y - J.y, jl = Math.hypot(jx, jy);
+        if (jl > J.r * 0.16) { var k = Math.min(1, jl / (J.r * 0.75)); vx = jx / jl * k; vy = jy / jl * k; } else { vx = 0; vy = 0; }
+      }
+      C.dir = [vx, vy];
+      var key = vx.toFixed(2) + ',' + vy.toFixed(2);
+      var T = ctx.now(); if (key !== sent || pn - sentAt > 400) { ctx.send({ t: 'v', x: +vx.toFixed(2), y: +vy.toFixed(2), e: Math.round(T) }); sent = key; sentAt = pn; }
+      drive(T, Math.min(0.1, (pn - lastT) / 1000), vx, vy); lastT = pn;
+    };
+    function drive(T, dt, vx, vy) {
+      if (!free(T)) { P = null; return; } if (!P) { var a = C.at(me); P = [a[0], a[1]]; HP = []; cor = [0, 0]; }
+      var l = Math.max(1, Math.hypot(vx, vy)), sg = me ? -1 : 1, o = tr[1 - me].at(), dx, dy, d, w; P[2] = vx / l * sg * BK.SPD; P[3] = vy / l * sg * BK.SPD; P[0] += P[2] * dt; P[1] += P[3] * dt;
+      if (o && !C.st[me ? 'h' : 'g'][4]) { dx = P[0] - o[0]; dy = P[1] - o[1]; d = Math.hypot(dx, dy); if (d < BK.PR * 2 && d > 1e-6) { w = (BK.PR * 2 - d) * (1 - Math.pow(0.5, dt / 0.033)) / d; P[0] += dx * w; P[1] += dy * w; } }
+      w = 1 - Math.exp(-9 * dt); dx = cor[0] * w; dy = cor[1] * w; cor[0] -= dx; cor[1] -= dy; P[0] += dx; P[1] += dy; HP.forEach(function (h) { h[1] += dx; h[2] += dy; });
+      P[0] = cl(P[0], 0.05, BK.W - 0.05); P[1] = cl(P[1], 0.05, BK.H - 0.05); HP.push([T, P[0], P[1]]); while (HP.length > 2 && T - HP[1][0] > 700) HP.shift();
+    }
+    // השרת אמר איפה הייתי ברגע ts. שם נמצאת התנועה שלי עד לפני הלוך-חזור אחד, אז משווים לאותו רגע אצלי ומתקנים קצת בכל פעם
+    function fix(q, ts) {
+      var t = ts - ctx.rtt() + 16, i = HP.length - 1, a, b, u, ex, ey, g; if (!P || !HP.length || HP[0][0] > t || q[2] > ts - 60) return; while (i > 0 && HP[i][0] > t) i--; a = HP[i]; b = HP[i + 1] || a; u = b[0] > a[0] ? cl((t - a[0]) / (b[0] - a[0]), 0, 1) : 0;
+      ex = q[0] - a[1] - (b[1] - a[1]) * u; ey = q[1] - a[2] - (b[2] - a[2]) * u; g = Math.hypot(ex, ey);
+      if (g > 0.9) { var k = Math.exp(-(performance.now() - smT) / 90); sm = [sm[0] * k - ex, sm[1] * k - ey]; smT = performance.now(); P[0] += ex; P[1] += ey; HP.forEach(function (h) { h[1] += ex; h[2] += ey; }); cor = [0, 0]; }
+      else { g = g < 0.045 && !P[2] && !P[3] ? 0 : 0.6; cor = [ex * g, ey * g]; }
+    }
+    /* מקומות השחקנים: השרת שולח 30 פעם בשנייה עם השעה שלו, וכאן ממלאים ביניהן. הודעה שמאחרת לא מקפיצה אף אחד */
+    C.state = function (s) {
+      var ts = s.ts || ctx.now(), old = C.live ? C.st : null, own = pushT && s[my][5] > pushT;
+      if (old && s.r !== old.r) { tr[0].clear(); tr[1].clear(); P = shown = null; sm = [0, 0]; cool = pushT = 0; }
+      tr[0].add(ts, [s.h[0], s.h[1]]); tr[1].add(ts, [s.g[0], s.g[1]]); if (own) pushT = 0; else if (pushT && ts > pushT + ctx.rtt() + 250) cool = pushT = 0;      // השרת לא קיבל את הדחיפה
+      C.early = !!own; bkSounds(ctx, s, old, own); C.st = s; C.live = true; fix(s[my], ts); ctx.score(s.sc[0], s.sc[1]);
+    };
+    C.at = function (k) {
+      var own = k === me && P, v = own ? null : tr[k].at(), r = own ? [P[0], P[1], P[2] || 0, P[3] || 0] : v ? [cl(v[0], -0.6, BK.W + 0.6), cl(v[1], -0.6, BK.H + 0.6), v.vx || 0, v.vy || 0] : [3.5, k ? 1.5 : 7.5, 0, 0], t, q;
+      r.t = v ? v.t : ctx.now(); if (k !== me || spec) return r;
+      // מעבר בין "אני מזיז" ל"השרת מזיז": בלי קפיצה
+      t = performance.now(); if (mode !== (own ? 'me' : 'srv')) { mode = own ? 'me' : 'srv'; if (shown) { sm = [shown[0] - r[0], shown[1] - r[1]]; smT = t; } } q = Math.exp(-(t - smT) / 90); r[0] += sm[0] * q; r[1] += sm[1] * q; shown = [r[0], r[1]]; return r;
+    };
+    C.status = function () {
+      var st = C.st; if (!C.live || ctx.phase() !== 'play') return '';
+      var now = ctx.now();
+      if (st.n) { var a = st.h[4], b = st.g[4]; return a && b ? 'שניהם נפלו' : a ? ctx.names.host + ' נפל' : b ? ctx.names.guest + ' נפל' : 'סיבוב נגמר'; }
+      if (now < st.w) return 'סיבוב ' + st.r + ' · ראשון ל-2';
+      if (spec) return 'סיבוב ' + st.r;
+      var cd = C.cool() - now;
+      return cd > 0 ? 'דחיפה בעוד ' + (cd / 1000).toFixed(1) : 'דחיפה מוכנה';
+    };
+    C.hint = function () { return touch() ? 'ג\'ויסטיק משמאל לזוז · דחיפה מימין' : 'חצים / WASD לזוז · E לדחוף'; };
+    C.destroy = function () {
+      window.removeEventListener('keydown', kd); window.removeEventListener('keyup', kd); window.removeEventListener('blur', blurKeys);
+      cv.removeEventListener('pointerdown', pd); window.removeEventListener('pointermove', pm); window.removeEventListener('pointerup', pu); window.removeEventListener('pointercancel', pu);
+      cv.removeEventListener('contextmenu', noMenu);
+    };
+    return C;
   }
   function Blocks(ctx) {
     var st = null, cv = ctx.canvas, flip = ctx.role === 'guest', keys = {}, hold = null, sent = '', sentAt = 0, pos = { h: [3.5, 7.5], g: [3.5, 1.5] };
@@ -779,14 +648,16 @@
      fx = { shot(ירייה, שלי?), spawn() } (לא חובה) ── */
   function snCore(ctx, fx) {
     var S = window.DuelShared, SN = S.SN, M = S.snBuild(S.SN_MAPS[(ctx.map | 0) % S.SN_MAPS.length]), N = M.N, role = ctx.role, spec = role === 'spec', cv = ctx.canvas; fx = fx || {};
-    var myK = role === 'guest' ? 'g' : 'h', opK = role === 'guest' ? 'h' : 'g', keys = {}, ver = -1, fix = -1, sentAt = 0, bufs = { h: [], g: [] }, lastSid = 0, stepD = 0, snd = null, fellSnd = false, wasWait = false;
+    var myK = role === 'guest' ? 'g' : 'h', opK = role === 'guest' ? 'h' : 'g', keys = {}, ver = -1, fix = -1, sentAt = 0, T = { h: H.trail(ctx, { ang: [3], jump: 2.5 }), g: H.trail(ctx, { ang: [3], jump: 2.5 }) }, lastSid = 0, stepD = 0, snd = null, fellSnd = false, wasWait = false;
+    var clk = 0, clkAt = 0, lastAu = 0, hid = { on: 0, x: 0, y: 0, t: 0 };      // clk = השעון של התנועה שלי (השרת בודק לפיו). hid = היריב מוסתר: השרת לא שולח איפה הוא, רק אם שומעים אותו
     var me = { x: N / 2, y: N / 2, z: 0, a: 0, p: 0, vz: 0, g: true, vx: 0, vy: 0 };
     var C = { M: M, N: N, SN: SN, st: null, me: me, myK: myK, opK: opK, scoped: false, scopeAt: 0, kick: 0, moving: 0, speed: 0, bob: 0, flashAt: -1e9, hitAt: -1e9, landK: 0, fallAt: -1e9, bloom: 0.16 };
-    var opp = { x: 0, y: 0, z: 0, d: 0, air: false, seen: false }, GROUND = { sun: 'sand', sky: 'stone', lava: 'stone', maze: 'metal' }[M.key] || 'stone';
+    var opp = { x: 0, y: 0, z: 0, d: 0, air: false, seen: false }, GROUND = { sun: 'sand', sky: 'grass', lava: 'stone', maze: 'metal' }[M.key] || 'stone', PLANK = M.key === 'lava' || M.key === 'maze' ? 'metal' : 'wood', ENV = M.key;
     function now() { return ctx.now(); }
     function scope(on) { if (C.scoped === on) return; C.scoped = on; if (on) C.scopeAt = performance.now(); ctx.sfx('scope', { out: !on }); }
     var look = spec ? null : H.mouseLook(cv, {
-      move: function (dx, dy) { var k = look.sens() * (C.scoped ? 0.0006 : 0.0023); me.a += dx * k; me.p = clamp(me.p - dy * k, -1.4, 1.4); },
+      sens: H.snSens,      // הרגישות מהממיר (כמו ב-GALGAIM). עם הכוונת הסיבוב איטי באותו יחס כמו תמיד
+      move: function (dx, dy) { var k = H.snSens.rad() * (C.scoped ? 0.0006 / 0.0023 : 1); me.a += dx * k; me.p = clamp(me.p - dy * k, -1.4, 1.4); },
       down: function (b) { if (b === 2) { if (alive(myK)) scope(true); } else if (b === 0) shoot(); },
       up: function (b) { if (b === 2) scope(false); }, lost: function () { scope(false); },
     });
@@ -805,16 +676,19 @@
     }
     function shoot() {
       if (!C.ready()) return;
-      var b = bloomNow(), r = b * Math.sqrt(Math.random()), q = Math.random() * TAU, p = clamp((C.autoPitch ? C.autoPitch() : me.p) + Math.sin(q) * r, -1.45, 1.45), a = me.a + Math.cos(q) * r / Math.max(0.3, Math.cos(me.p));
-      send(true); ctx.send({ t: 'shot', a: Math.round(a * 1e4) / 1e4, p: Math.round(p * 1e4) / 1e4 });
-      C.flashAt = performance.now(); C.kick = 1; ctx.sfx('shot');
+      // שולחים לאן הכוונת מצביעה. כמה הכדור סוטה קובע השרת (bloomNow רק מציירת את אותו עיגול על המסך)
+      var a = me.a, p = C.autoPitch ? C.autoPitch() : me.p, o = drawnAt();
+      if (!(ctx.srv >= 2)) { var r = bloomNow() * Math.sqrt(Math.random()), q = Math.random() * TAU; p = clamp(p + Math.sin(q) * r, -1.45, 1.45); a += Math.cos(q) * r / Math.max(0.3, Math.cos(me.p)); }
+      send(true); ctx.send({ t: 'shot', k: +clk.toFixed(1), a: Math.round(a * 1e4) / 1e4, p: Math.round(p * 1e4) / 1e4, o: o });
+      C.flashAt = performance.now(); C.kick = 1; ctx.sfx('shot', { env: ENV });
     }
-    function send(force) { if (ctx.phase() !== 'play' || (!force && performance.now() - sentAt < 45)) return; sentAt = performance.now(); ctx.send({ t: 'pos', v: ver, f: fix, x: +me.x.toFixed(3), y: +me.y.toFixed(3), z: +me.z.toFixed(3), a: +me.a.toFixed(4), p: +me.p.toFixed(4) }); }
-    C.posAt = function (k, t) {                                 // שחקן אחר באיחור קטן, כדי שהתנועה תהיה חלקה
-      var b = bufs[k]; if (!b.length) return null; var tt = t - 110, d = function (a, c) { return Math.atan2(Math.sin(a - c), Math.cos(a - c)); };
-      for (var i = b.length - 1; i > 0; i--) if (b[i - 1].t <= tt) { var p = b[i - 1], q = b[i], u = clamp((tt - p.t) / Math.max(1, q.t - p.t), 0, 1); return { x: p.x + (q.x - p.x) * u, y: p.y + (q.y - p.y) * u, z: p.z + (q.z - p.z) * u, a: p.a + d(q.a, p.a) * u, p: p.p + (q.p - p.p) * u }; }
-      return b[0];
-    };
+    function send(force) {
+      var t = performance.now(); if (ctx.phase() !== 'play') { if (!spec && t - clkAt > 400) { clkAt = t; ctx.send({ t: 'k', k: +clk.toFixed(1) }); } return; }      // עוד לפני ההתחלה: השרת לומד את השעון שלי
+      if (!force && t - sentAt < 45) return; sentAt = t;
+      ctx.send({ t: 'pos', k: +clk.toFixed(1), v: ver, f: fix, x: +me.x.toFixed(3), y: +me.y.toFixed(3), z: +me.z.toFixed(3), a: +me.a.toFixed(4), p: +me.p.toFixed(4), s: C.scoped ? Math.max(1, Math.round(t - C.scopeAt)) : 0, j: me.g ? 0 : 1, w: +C.speed.toFixed(2), o: drawnAt() });
+    }
+    function drawnAt() { var p = C.posAt(opK, performance.now()); return p && p.ts ? Math.round(p.ts) : 0; }      // מאיזה רגע (בשעון השרת) היריב שמצויר עכשיו על המסך
+    C.posAt = function (k) { var v = T[k].at(); return v ? { ts: v.t, x: v[0], y: v[1], z: v[2], a: v[3], p: v[4] } : null; };      // שחקן אחר באיחור קטן, כדי שהתנועה תהיה חלקה
     C.sees = function (o) {                                     // יש קו ראייה נקי מהעין שלי לאמצע הגוף שלו?
       var d = Math.hypot(o.x - me.x, o.y - me.y), z0 = me.z + SN.EYE; return [0.9, 0.45].some(function (h) { return S.snTrace(M, me.x, me.y, z0, Math.atan2(o.y - me.y, o.x - me.x), Math.atan2(o.z + h - z0, d), d).side === -1; });
     };
@@ -822,27 +696,30 @@
       var dx = x - me.x, dy = y - me.y, d = Math.hypot(dx, dy); return { v: 1 / (1 + Math.pow(d / far, 1.7)), pan: d < 0.4 ? 0 : (-dx * Math.sin(me.a) + dy * Math.cos(me.a)) / d * 0.9, d: d };
     }
     C.frame = function (dt) {
-      var s = C.st; C.kick = Math.max(0, C.kick - dt * 6); C.landK = Math.max(0, C.landK - dt * 5);
-      if (spec || !s) return;
-      var t = now(), play = ctx.phase() === 'play' && t >= s.w && alive(myK) && !held();
+      var s = C.st; C.kick = Math.max(0, C.kick - dt * 6); C.landK = Math.max(0, C.landK - dt * 5); clk += dt * 1000;
+      if (spec) return; if (!s) { send(false); return; }
+      var t = now(), cut = ctx.quiet && ctx.quiet() > 1500, play = ctx.phase() === 'play' && t >= s.w && alive(myK) && !held() && !(cut && me.g);      // cut = החיבור נפל: נוחתים ועומדים במקום, כי השרת לא יקבל תנועה ישנה יותר
       if (keys.arrowleft) me.a -= 2.2 * dt; if (keys.arrowright) me.a += 2.2 * dt;
       if (wasWait && t >= s.w && ctx.phase() === 'play') { wasWait = false; ctx.sfx('tap'); }
       var f = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0), r = (keys.d ? 1 : 0) - (keys.a ? 1 : 0), l = Math.hypot(f, r) || 1, sp = C.scoped ? SN.AIM : keys.shift ? SN.WALK : SN.RUN;
-      if (!play) { f = r = 0; }
+      if (!play) { f = r = 0; } if (cut) f = r = me.vx = me.vy = 0;
       var tx = (Math.cos(me.a) * f - Math.sin(me.a) * r) / l * sp, ty = (Math.sin(me.a) * f + Math.cos(me.a) * r) / l * sp, k = Math.min(1, dt * (me.g ? 15 : 3.5)); me.vx += (tx - me.vx) * k; me.vy += (ty - me.vy) * k;
       if (play) for (var n = Math.max(1, Math.ceil(dt / 0.012)), i = 0; i < n; i++) {
-        var ox = me.x, oy = me.y, e = S.snStep(M, me, me.vx, me.vy, keys.space && i === 0, dt / n);
+        var ox = me.x, oy = me.y, e = S.snStep(M, me, me.vx, me.vy, keys.space && i === 0 && !cut, dt / n);
         if (me.x === ox) me.vx *= 0.6; if (me.y === oy) me.vy *= 0.6;
         if (e === 'jump') ctx.sfx('jump', { v: 0.6 }); if (e === 'land') { ctx.sfx('land', { v: 0.6 }); C.landK = 1; }
       }
       C.speed = play ? Math.hypot(me.vx, me.vy) : 0; var loud = C.speed > 2.2 && me.g;
       if (me.g) { C.bob += C.speed * dt * 3.4; stepD += C.speed * dt; }
-      if (stepD > 1.12) { stepD = 0; if (loud) ctx.sfx('step', { v: 0.3, s: M.at(Math.floor(me.x), Math.floor(me.y)) === '=' ? 'metal' : GROUND, gap: 120 }); }
+      if (stepD > 1.12) { stepD = 0; if (loud) ctx.sfx('step', { v: 0.3, s: M.at(Math.floor(me.x), Math.floor(me.y)) === '=' ? PLANK : GROUND, gap: 120 }); }
       C.moving += (clamp(me.g ? C.speed / SN.RUN : 0, 0, 1) - C.moving) * Math.min(1, dt * 9); C.bloom += (bloomNow() - C.bloom) * Math.min(1, dt * 14);
       if (me.z < -0.9 && !fellSnd) { fellSnd = true; C.fallAt = performance.now(); scope(false); ctx.sfx('fall'); if (M.key === 'sun') ctx.sfx('splash', { at: 0.12 }); }
       send(false); others(dt); ambient();
     };
     function others(dt) {                                       // הצעדים, הקפיצות והנחיתות של היריב: לפי מרחק, צד, ואם יש קיר בינינו
+      if (hid.on) {                                             // מוסתר. אם הוא רץ קרוב, שומעים את הצעדים שלו מהכיוון הכללי
+        opp.on = false; hid.t += dt; if (hid.on === 2 && alive(opK) && hid.t > 1.12 / SN.RUN) { hid.t = 0; var h = from(hid.x, hid.y, 4.2); ctx.sfx('step', { v: 1.15 * h.v, pan: h.pan, lp: 1500, s: GROUND, gap: 0 }); } return;
+      }
       var o = C.posAt(opK, performance.now()); if (!o) return; if (!opp.on || !alive(opK)) { opp.on = true; opp.x = o.x; opp.y = o.y; opp.z = o.z; opp.d = 0; opp.v = 0; return; }
       var mv = Math.hypot(o.x - opp.x, o.y - opp.y), v = mv / Math.max(dt, 0.004); opp.v += (Math.min(6, v) - opp.v) * Math.min(1, dt * 12); if (mv < 1) opp.d += mv;
       var fl = S.snFloor(M, o.x, o.y, o.z), air = o.z > fl + 0.1, q = from(o.x, o.y, 4.2), lp = C.sees(o) ? 9000 : 1500;
@@ -856,17 +733,19 @@
     }
     C.onState = function (s) {
       var t = performance.now(), prev = C.st, P = s[myK], moved = false;
-      if (s.v !== ver) { moved = true; ver = s.v; bufs.h = []; bufs.g = []; opp.on = false; me.p = 0; wasWait = true; C.newRound = true; }
+      if (s.v !== ver) { moved = true; ver = s.v; T.h.clear(); T.g.clear(); opp.on = false; me.p = 0; wasWait = true; C.newRound = true; }
       else if (P[4] !== fix) moved = true;
       if (moved && !spec) { me.x = P[0]; me.y = P[1]; me.z = P[6]; if (s.v !== (prev && prev.v) || (prev && P[8] !== prev[myK][8])) { me.a = P[2]; me.p = 0; } me.vz = me.vx = me.vy = 0; me.g = true; fellSnd = false; }
       fix = P[4]; if (moved && fx.spawn) fx.spawn();
-      ['h', 'g'].forEach(function (k) { var O = s[k], b = bufs[k]; if (b.length && Math.hypot(b[b.length - 1].x - O[0], b[b.length - 1].y - O[1]) > 2.5) b.length = 0; b.push({ t: t, x: O[0], y: O[1], z: O[6], a: O[2], p: O[7] }); if (b.length > 20) b.shift(); });
+      var O2 = spec ? null : s[opK]; hid.on = O2 ? O2[10] || 0 : 0; if (hid.on) { hid.x = O2[0]; hid.y = O2[1]; }
+      (s.au || []).forEach(function (q) { if (q[0] <= lastAu) return; lastAu = q[0]; if (!prev || !hid.on) return; var h = from(q[2], q[3], 4.2); ctx.sfx(q[1] === 'j' ? 'jump' : 'land', { v: (q[1] === 'j' ? 0.8 : 1) * h.v, pan: h.pan, lp: 1500 }); });
+      ['h', 'g'].forEach(function (k) { var O = s[k]; if (k === opK && hid.on) T[k].clear(); else T[k].add((s.ts || now()) - (O[11] || 0), [O[0], O[1], O[6], O[2], O[7]]); });
       C.st = s; if (!spec && !alive(myK)) scope(false);
       (s.s || []).forEach(function (q) {
         if (q.i <= lastSid) return; lastSid = q.i; if (!prev) return; var mine = !spec && (q.w === 0) === (role !== 'guest'), far = from(q.x, q.y, 16), end = Math.max(s.sc[0], s.sc[1]) >= 3; if (fx.shot) fx.shot(q, mine);
-        if (spec) { ctx.sfx('shot', { bolt: false }); return; }
+        if (spec) { ctx.sfx('shot', { bolt: false, env: ENV }); return; }
         if (!mine) {
-          ctx.sfx('shot', { v: 0.3 + far.v * 0.7, pan: far.pan, lp: clamp(16000 / (1 + far.d / 6), 1800, 16000), bolt: false, gap: 0 });
+          ctx.sfx('shot', { v: 0.3 + far.v * 0.7, pan: far.pan, lp: clamp(16000 / (1 + far.d / 6), 1800, 16000), bolt: false, gap: 0, env: ENV });
           if (q.h) { ctx.sfx('hurt'); if (!end) ctx.sfx('point', { me: false, at: 0.5 }); }
           else { var e = from(q.x + Math.cos(q.a) * q.l, q.y + Math.sin(q.a) * q.l, 4); if (e.v > 0.12 && q.s >= 0) ctx.sfx('ricochet', { v: e.v, pan: e.pan }); }
         } else if (q.h) { C.hitAt = t; ctx.sfx('hitmark'); if (!end) ctx.sfx('point', { me: true, at: 0.28 }); }
@@ -924,9 +803,11 @@
     var S = window.DuelShared, RC = S.RC, K = S.rcTrack(ctx.map | 0), role = ctx.role, spec = role === 'spec'; fx = fx || {};
     var myK = role === 'guest' ? 'g' : 'h', opK = role === 'guest' ? 'h' : 'g', myI = role === 'guest' ? 1 : 0;
     var s0 = K.at(0.004, myI ? 2.6 : -2.6), car = { x: s0.x, y: s0.y, a: s0.a, vx: 0, vy: 0, i: -1, air: 0, spin: 0, rs: 0, dr: 0, ch: 0, tb: 0, steer: 0, fwd: 0, lat: 0, surf: 'road' };
-    var keys = {}, sentAt = 0, lastEv = 0, laps = 0, lapAt = -1e9, startAt = 0, over = false, N = ctx.phase;
+    var keys = {}, sentAt = 0, lastEv = 0, laps = 0, lapAt = -1e9, startAt = 0, over = false, N = ctx.phase, clk = 0, clkAt = 0, fix = -1;      // clk = השעון של הנסיעה (השרת בודק לפיו), fix = כמה פעמים השרת הזיז אותי
     var C = { K: K, RC: RC, car: car, st: null, gloveAt: [0, 0], blockAt: [0, 0], myK: myK, opK: opK, myI: myI, boosting: false, sup: false, spWas: false };
     var snd = null, opp = { x: 0, y: 0, v: 0, n: 0 };
+    // המכוניות של האחרים: לפי המקום, הכיוון והמהירות האחרונים שלהן, איפה הן עכשיו (מכונית לא מחליפה כיוון בבת אחת, אז זה מדויק)
+    var T = [0, 1].map(function () { return H.trail(ctx, { ang: [2], ahead: spec ? 0 : 150, soft: 260, jump: 8 }); }); C.where = function (i) { return T[i].at(); };
     function kd(e) {
       var k = H.key(e); if (!/^(w|a|s|d|q|e|space|shift|arrowup|arrowdown|arrowleft|arrowright)$/.test(k)) return;
       var down = e.type === 'keydown'; e.preventDefault();
@@ -955,7 +836,8 @@
     // o = היריב כמו שהוא מצויר אצלי { x, y }
     C.step = function (dt, o) {
       if (spec) return;
-      var t = performance.now(), play = N() === 'play' && C.st;
+      var t = performance.now(), play = N() === 'play' && C.st && !(ctx.quiet && ctx.quiet() > 4500); clk += dt * 1000;
+      if (N() !== 'play' && t - clkAt > 400) { clkAt = t; ctx.send({ t: 'k', k: +clk.toFixed(1) }); }      // עוד לפני ההתחלה: השרת לומד את השעון שלי
       C.boosting = !!(play && keys.space && bar() > 0.01 && !car.rs);
       if (play && keys.space && !C.spWas && !C.boosting && !car.rs) { C.emptyAt = t; ctx.sfx('miss', { v: 0.5 }); }      // לחץ על בוסט כשהמד ריק: מראים למה זה לא עובד
       if (C.boosting && !C.spWas && bar() >= 0.95 && !C.sup) { C.sup = true; ctx.sfx('turbo', { n: 2 }); if (fx.turbo) fx.turbo(3); }      // לחיצה על בוסט עם מד מלא = סופר בוסט
@@ -970,7 +852,7 @@
         var dx = car.x - o.x, dy = car.y - o.y, d = Math.hypot(dx, dy);
         if (d < 2 && d > 0.01 && !car.rs) { car.x += dx / d * (2 - d) * 0.5; car.y += dy / d * (2 - d) * 0.5; var vn = (car.vx * dx + car.vy * dy) / d; if (vn < -3 && !car.bump) { car.bump = 0.4; ctx.sfx('bump', { v: 0.6 }); } }
         if (t - sentAt > 50) {
-          ctx.send({ t: 'pos', x: +car.x.toFixed(2), y: +car.y.toFixed(2), a: +car.a.toFixed(3), b: C.sup ? 2 : C.boosting ? 1 : 0, air: car.air > 0 ? 1 : 0, rs: car.back ? 1 : 0, dr: car.dr, tb: car.tb > 0 ? 1 : 0 });
+          ctx.send({ t: 'pos', k: +clk.toFixed(1), e: lastEv, f: Math.max(0, fix), x: +car.x.toFixed(2), y: +car.y.toFixed(2), a: +car.a.toFixed(3), b: C.sup ? 2 : C.boosting ? 1 : 0, air: car.air > 0 ? 1 : 0, rs: car.back ? 1 : 0, dr: car.dr, tb: car.tb > 0 ? 1 : 0 });
           sentAt = t; car.back = false;
         }
       } else { car.steer = 0; car.dr = 0; }
@@ -984,15 +866,15 @@
       snd.me.set({ v: car.rs ? 0 : 0.09 + (C.gas || C.boosting || rev ? 0.03 : 0), rev: rev, r: rev ? 0.5 + Math.random() * 0.08 : car.air ? r * 1.12 : r, load: C.gas || C.boosting || rev ? 1 : 0.15, lp: car.air ? 2600 : 18000 });
       var ov = Math.min(40, Math.hypot(o.x - opp.x, o.y - opp.y) / Math.max(dt, 0.004)); opp.v += (ov - opp.v) * Math.min(1, dt * 6); opp.x = o.x; opp.y = o.y;
       var dx = o.x - car.x, dy = o.y - car.y, d = Math.hypot(dx, dy), side = (-dx * Math.sin(car.a) + dy * Math.cos(car.a)) / Math.max(d, 3);
-      snd.op.set({ v: 0.07 / (1 + Math.pow(d / 9, 1.7)), r: Math.min(1.4, opp.v / RC.MAXV * 0.92) * 1.06, load: opp.v > 3 ? 0.8 : 0.1, pan: side * 0.85, lp: clamp(16000 / (1 + d / 8), 900, 16000) });
+      snd.op.set({ v: 0.07 / (1 + Math.pow(d / 9, 1.7)), r: Math.min(1.4, opp.v / RC.MAXV * 0.92) * 1.06, load: opp.v > 3 ? 0.8 : 0.1, pan: side * 0.85, lp: clamp(16000 / (1 + d / 8), 900, 16000), far: true });
       var slide = ground ? clamp((Math.abs(car.lat) - 2.2) / 5, 0, 1) : 0, rough = ground && car.surf !== 'road' ? clamp(sp / 8, 0, 1) : 0;
       if (car.spin > 0) slide = Math.max(slide, 0.8);
       snd.tire.set({ v: (car.dr && ground ? Math.max(0.35, slide) : slide) * (car.surf === 'road' ? 0.08 : 0.03), p: clamp(sp / 15, 0, 1) });
       snd.wind.set({ v: clamp((sp - 7) / 16, 0, 1) * 0.13 + rough * 0.2, f: rough ? 260 + sp * 16 : 380 + sp * 45 });
       snd.jet.set({ v: C.sup ? 0.16 : C.boosting ? 0.1 : car.tb > 0 ? 0.07 : 0 });
     }
-    C.onState = function (s, at) {                              // at(i) = איפה המכונית של שחקן i, בשביל טבעת המגן
-      var t = performance.now(), prev = C.st;
+    C.onState = function (s, at, ts) {                          // at(i) = איפה המכונית של שחקן i, בשביל טבעת המגן. ts = מאיזה רגע המצב הזה
+      var t = performance.now(), prev = C.st; ['h', 'g'].forEach(function (k, i) { if (spec || i !== myI) T[i].add((ts || ctx.now()) - (s[k][15] || 0), [s[k][0], s[k][1], s[k][2]]); });
       (s.ev || []).forEach(function (e) {
         if (e.i <= lastEv) return; lastEv = e.i; var mine = e.r === myI, v = spec || mine ? 1 : 0.6;
         if (e.k === 'glove') { C.gloveAt[e.r] = t; ctx.sfx(e.h ? 'punch' : 'whiff', { v: v }); }
@@ -1001,11 +883,15 @@
         if (e.k === 'spin') { ctx.sfx('spin', { v: v }); if (mine && !spec) { car.spin = 1; car.vx += e.kx || 0; car.vy += e.ky || 0; car.dr = 0; car.ch = 0; } }
       });
       if (prev && s[myK][3] > prev[myK][3] + 0.05) ctx.sfx('orb');
+      // חזרנו באמצע מירוץ (רענון, ניתוק, כרטיס מסך שנפל): ממשיכים מהמקום שהשרת זוכר
+      if (!prev && !spec && N() === 'play' && Math.hypot(s[myK][0] - car.x, s[myK][1] - car.y) > 3) { car.x = s[myK][0]; car.y = s[myK][1]; car.a = s[myK][2]; car.vx = car.vy = 0; car.i = -1; startAt = -1e9; }
+      // השרת הזיז אותי (הרשת נתקעה להרבה זמן): ממשיכים משם
+      var fx2 = s[myK][14]; if (fx2 !== undefined && !spec) { if (fix >= 0 && fx2 !== fix) { car.x = s[myK][0]; car.y = s[myK][1]; car.i = -1; car.air = 0; } fix = fx2; }
       C.st = s;
       var lp = Math.max(0, Math.floor(s[myK][7]));
       if (!spec && lp > laps) { laps = lp; if (lp < RC.LAPS) { lapAt = t; ctx.sfx('lap'); } }
       // השרת במקום אחר לגמרי (רשת שנתקעה): הוא קובע
-      if (!spec && N() === 'play' && !car.rs) { var d = Math.hypot(s[myK][0] - car.x, s[myK][1] - car.y); C.off = d > 14 ? (C.off || 0) + 1 : 0; if (C.off > 45) { car.x = s[myK][0]; car.y = s[myK][1]; car.i = -1; C.off = 0; } }
+      if (!spec && fix < 0 && N() === 'play' && !car.rs) { var d = Math.hypot(s[myK][0] - car.x, s[myK][1] - car.y); C.off = d > 14 ? (C.off || 0) + 1 : 0; if (C.off > 45) { car.x = s[myK][0]; car.y = s[myK][1]; car.i = -1; C.off = 0; } }
     };
     C.keys = function () { return keys; };
     C.bar = bar;
@@ -1134,7 +1020,7 @@
       var bw = Math.min(260 * dpr, W * 0.4), bx = W / 2 - bw / 2, by = Hh - 34 * dpr;
       rrect(g, bx, by, bw, 14 * dpr, 7 * dpr); g.fillStyle = 'rgba(255,255,255,0.12)'; g.fill();
       if (bar() > 0) { rrect(g, bx, by, Math.max(14 * dpr, bw * bar()), 14 * dpr, 7 * dpr); g.fillStyle = '#2fd4ff'; g.fill(); }
-      var empty = C.emptyAt && t - C.emptyAt < 1600;
+      var empty = C.emptyAt && performance.now() - C.emptyAt < 1600;
       label(g, empty ? 'הבוסט ריק · דריפט ממלא אותו' : 'בוסט (רווח)', W / 2, by - 12 * dpr, 13 * dpr, empty ? '#ff6b6b' : 'rgba(255,255,255,0.75)');
       // אגרוף ומלכודת
       [['E', 'אגרוף', 8, 5000], ['Q', 'מלכודת', 9, 7000]].forEach(function (b, i) {
@@ -1155,11 +1041,10 @@
       g.restore();
     }
     return {
-      state: function (s) {
-        C.onState(s);
+      state: function (s, n) {
+        C.onState(s, null, n);
         var O = s[opK];
         if (!oppView) oppView = { x: O[0], y: O[1], a: O[2] };
-        oppView.tx = O[0]; oppView.ty = O[1]; oppView.ta = O[2];
         st = s; ctx.score(C.pct('h'), C.pct('g'));
       },
       status: function () {
@@ -1169,10 +1054,7 @@
       frame: function (dt) {
         var f = fitCanvas(cv), g = cv.getContext('2d');
         C.step(dt, oppView || { x: 1e6, y: 1e6 });
-        if (oppView && oppView.tx !== undefined) {
-          var a = Math.min(1, dt * 12); oppView.x += (oppView.tx - oppView.x) * a; oppView.y += (oppView.ty - oppView.y) * a;
-          oppView.a += Math.atan2(Math.sin(oppView.ta - oppView.a), Math.cos(oppView.ta - oppView.a)) * a;
-        }
+        var w = oppView && C.where(1 - myI); if (w) { oppView.x = w[0]; oppView.y = w[1]; oppView.a = w[2]; }
         var cam, sc;
         if (role === 'spec') {
           if (!specCam) {
@@ -1190,422 +1072,12 @@
     };
   }
 
-  /* ═════════════ שולחן תלת-ממד: הוקי ופונג ═════════════
-     אותם חוקים ואותו שרת. הציור עבר לתלת-ממד, והעכבר/האצבע נמדדים על השולחן עצמו.
-     אם אין WebGL או שהספרייה לא נטענה, חוזרים לגרסה השטוחה. */
-  function hasGL() { try { var c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
-  function with3D(old, make) {
-    return function (ctx) {
-      if (!old) return make(ctx, function () {});
-      if (!hasGL()) return old(ctx);
-      var last = null, cur = null, dead = false, swapped = false;
-      function fallback() {
-        if (dead || swapped) return; swapped = true;
-        try { if (cur) cur.destroy(); } catch (e) {}
-        cur = old(ctx); if (last) cur.state(last);
-      }
-      cur = make(ctx, fallback);
-      return {
-        state: function (s) { last = s; cur.state(s); },
-        status: function () { return cur.status ? cur.status() : ''; },
-        frame: function (dt) { cur.frame(dt); },
-        destroy: function () { dead = true; if (cur.destroy) cur.destroy(); },
-      };
-    };
-  }
-  var PG3 = { W: 1, H: 1.6, PW: 0.24, PT: 0.03, PY: 0.07, R: 0.022 };
-  // שולחן משותף. מידות בשרת: רוחב o.W, אורך o.H. בעולם: פי 10. GalGM בצד z חיובי (למטה אצלו)
-  // o.ice: שולחן הוקי בהיר עם פינות מעוגלות ושערים. בלי: שולחן ניאון כהה
-  function tableKit(T, ctx, o) {
-    var L = glLayer(T, ctx.canvas), K = 10, W = o.W * K, Hh = o.H * K, flip = ctx.role === 'guest', c = colors(), CR = (o.corner || 0) * K, ice = !!o.ice;
-    var scene = new T.Scene(); scene.background = new T.Color('#07070f'); scene.fog = new T.Fog('#07070f', 50, 120);
-    scene.environment = envMap(T, L.R); scene.environmentIntensity = ice ? 0.75 : 0.6;
-    var cam = new T.PerspectiveCamera(36, 1, 0.1, 300);
-    scene.add(new T.HemisphereLight(ice ? '#ffffff' : '#a3a8ff', ice ? '#5a6a99' : '#0a0a14', ice ? 1.5 : 0.8));
-    var sun = new T.DirectionalLight('#ffffff', ice ? 1.7 : 1.25); sun.position.set(-4, 26, 5); sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048); var sc = sun.shadow.camera; sc.left = -12; sc.right = 12; sc.top = 14; sc.bottom = -14; sc.far = 70; sc.updateProjectionMatrix();
-    sun.shadow.bias = -0.0005; scene.add(sun);
-    function round(w, h, r) { var s = new T.Shape(), x = w / 2, y = h / 2; s.moveTo(-x + r, -y); s.lineTo(x - r, -y); if (r) s.absarc(x - r, -y + r, r, -Math.PI / 2, 0); s.lineTo(x, y - r); if (r) s.absarc(x - r, y - r, r, 0, Math.PI / 2); s.lineTo(-x + r, y); if (r) s.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI); s.lineTo(-x, -y + r); if (r) s.absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5); return s; }
-    // משטח עם קווים
-    var tc = document.createElement('canvas'); tc.width = 1024; tc.height = Math.round(1024 * o.H / o.W); var g = tc.getContext('2d');
-    o.lines(g, tc.width, tc.height, c);
-    var tex = new T.CanvasTexture(tc); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8;
-    var topG = new T.PlaneGeometry(W, Hh);
-    if (CR) { topG = new T.ShapeGeometry(round(W, Hh, CR), 24); var tp = topG.attributes.position, uv = []; for (var i = 0; i < tp.count; i++) uv.push(tp.getX(i) / W + 0.5, tp.getY(i) / Hh + 0.5); topG.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); }
-    var top = new T.Mesh(topG, ice ? new T.MeshPhysicalMaterial({ map: tex, roughness: 0.3, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 0.5 }) : new T.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: '#ffffff', emissiveIntensity: 0.55, roughness: 0.16, metalness: 0.35, envMapIntensity: 0.25 }));
-    top.rotation.x = -Math.PI / 2; top.receiveShadow = true; scene.add(top);
-    var TH = 0.95;                                            // עובי המסגרת
-    var body = new T.Mesh(new T.ExtrudeGeometry(round(W + TH * 2, Hh + TH * 2, CR ? CR + TH : 0.8), { depth: 1.7, bevelEnabled: false, curveSegments: 20 }), new T.MeshStandardMaterial({ color: ice ? '#1b2440' : '#0e0e17', roughness: 0.55, metalness: 0.3 }));
-    body.rotation.x = -Math.PI / 2; body.position.y = -1.72; body.receiveShadow = true; scene.add(body);
-    // הילה צבעונית על הרצפה מתחת לשולחן, לכל צד הצבע שלו
-    var fl = document.createElement('canvas'); fl.width = fl.height = 256; var fg = fl.getContext('2d'); fg.fillStyle = '#07070f'; fg.fillRect(0, 0, 256, 256); fg.strokeStyle = 'rgba(140,130,255,0.35)'; fg.lineWidth = 3; fg.strokeRect(0, 0, 256, 256);
-    var ft = new T.CanvasTexture(fl); ft.wrapS = ft.wrapT = T.RepeatWrapping; ft.repeat.set(60, 60); ft.anisotropy = 8; ft.colorSpace = T.SRGBColorSpace;
-    var floor = new T.Mesh(new T.PlaneGeometry(300, 300), new T.MeshBasicMaterial({ map: ft, toneMapped: false })); floor.rotation.x = -Math.PI / 2; floor.position.y = -6; scene.add(floor);
-    [[1, c.host], [-1, c.guest]].forEach(function (q) {
-      var h = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: radTex(T), color: new T.Color(q[1]), transparent: true, opacity: 0.55, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }));
-      h.rotation.x = -Math.PI / 2; h.position.set(0, -5.9, q[0] * Hh * 0.42); h.scale.set(46, 34, 1); scene.add(h);
-    });
-    // מסגרת: כל רבע בנפרד, עם פס אור בצבע של מי שיושב בצד הזה
-    var rm = new T.MeshPhysicalMaterial({ color: ice ? '#f4f7ff' : '#1c1c2a', roughness: ice ? 0.35 : 0.5, metalness: ice ? 0.05 : 0.35, clearcoat: 0.6, clearcoatRoughness: 0.2 });
-    var gw = o.goal ? o.goal * K : 0, RH = 0.62, leds = [];
-    [1, -1].forEach(function (sz) {
-      var col = new T.Color(sz > 0 ? c.host : c.guest), lm = new T.MeshBasicMaterial({ color: col.clone().lerp(new T.Color('#ffffff'), 0.18), toneMapped: false }); leds.push(lm);
-      [1, -1].forEach(function (sx) {
-        var inn = [[W / 2, 0]], out = [], n, a; inn.push([W / 2, Hh / 2 - Math.max(CR, 0.01)]);
-        if (CR) for (n = 1; n <= 14; n++) { a = n / 14 * Math.PI / 2; inn.push([W / 2 - CR + Math.cos(a) * CR, Hh / 2 - CR + Math.sin(a) * CR]); }
-        if (gw) { inn.push([gw / 2, Hh / 2]); out.push([gw / 2, Hh / 2 + TH]); } else out.push([W / 2, Hh / 2 + TH]);
-        var OR = CR ? CR + TH : 0.8; for (n = 0; n <= 10; n++) { a = Math.PI / 2 - n / 10 * Math.PI / 2; out.push([W / 2 + TH - OR + Math.cos(a) * OR, Hh / 2 + TH - OR + Math.sin(a) * OR]); }
-        out.push([W / 2 + TH, 0]);
-        var sh = new T.Shape(); inn.concat(out).forEach(function (p, i) { if (i) sh.lineTo(p[0] * sx, -p[1] * sz); else sh.moveTo(p[0] * sx, -p[1] * sz); });
-        var m = new T.Mesh(new T.ExtrudeGeometry(sh, { depth: RH, bevelEnabled: false }), rm); m.rotation.x = -Math.PI / 2; m.castShadow = m.receiveShadow = true; scene.add(m);
-        var led = function (pts, r, y, off) { var cu = new T.CatmullRomCurve3(pts.map(function (p) { return new T.Vector3((p[0] + off) * sx, y, p[1] * sz); }), false, 'centripetal'), t = new T.Mesh(new T.TubeGeometry(cu, 90, r, 8, false), lm); scene.add(t); };
-        var dense = []; for (n = 0; n + 1 < inn.length; n++) { var p = inn[n], q = inn[n + 1], k = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.8)); for (a = 0; a < k; a++) dense.push([p[0] + (q[0] - p[0]) * a / k, p[1] + (q[1] - p[1]) * a / k]); } dense.push(inn[inn.length - 1]);
-        led(dense, 0.055, RH + 0.02, 0.12);
-      });
-    });
-    // השער / הקו של כל שחקן זוהר בצבע שלו
-    var gt = gradTex(T), goals = [];
-    [[1, c.host], [-1, c.guest]].forEach(function (q) {
-      var C = new T.Color(q[1]), gwid = gw || W, z = q[0] * Hh / 2;
-      var gl = new T.Mesh(new T.PlaneGeometry(gwid, ice ? 1.1 : 1.8), new T.MeshBasicMaterial({ map: gt, color: C, transparent: true, opacity: 0.9, blending: ice ? T.NormalBlending : T.AdditiveBlending, depthWrite: false, toneMapped: false }));
-      gl.rotation.x = -Math.PI / 2; gl.position.set(0, 0.02, z); scene.add(gl);
-      if (gw) {                                               // כיס כהה, ומעליו קורה בצבע השחקן
-        var pk = new T.Mesh(new T.PlaneGeometry(gwid, TH + 0.02), new T.MeshBasicMaterial({ color: '#05050b' })); pk.rotation.x = -Math.PI / 2; pk.position.set(0, 0.012, z + q[0] * TH / 2); scene.add(pk);
-        var hood = new T.Mesh(new T.BoxGeometry(gwid + 0.5, 0.2, 0.5), new T.MeshStandardMaterial({ color: C, roughness: 0.3, emissive: C, emissiveIntensity: 0.35 })); hood.position.set(0, RH + 0.1, z + q[0] * 0.7); hood.castShadow = true; scene.add(hood);
-        [-1, 1].forEach(function (s) { var po = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, RH + 0.06, 18), new T.MeshBasicMaterial({ color: '#ffffff', toneMapped: false })); po.position.set(s * gwid / 2, (RH + 0.06) / 2, z + q[0] * 0.1); scene.add(po); });
-      } else { var bar = new T.Mesh(new T.BoxGeometry(gwid, 0.1, 0.16), new T.MeshBasicMaterial({ color: C, toneMapped: false })); bar.position.set(0, 0.06, z + q[0] * 0.07); scene.add(bar); }
-      var pl = new T.PointLight(C, 0, 14, 1.4); pl.position.set(0, 1.8, z - q[0]); scene.add(pl);
-      goals.push({ glow: gl, light: pl });
-    });
-    /* ── אפקטים: ניצוצות וטבעות ── */
-    var bits = [], bi = 0, box = new T.BoxGeometry(1, 1, 1), rings = [], shake = 0;
-    for (var b = 0; b < 150; b++) { var bm = new T.Mesh(box, new T.MeshBasicMaterial({ transparent: true, toneMapped: false })); bm.visible = false; bm.userData = {}; scene.add(bm); bits.push(bm); }
-    function burst(x, y, z, col, n, v, size) {
-      for (var i = 0; i < n; i++) {
-        var m = bits[bi], u = m.userData, a = Math.random() * TAU, s = v * (0.4 + Math.random() * 0.6); bi = (bi + 1) % bits.length;
-        m.material.color.set(Array.isArray(col) ? col[i % col.length] : col); m.position.set(x, y, z); m.visible = true; u.t = 0; u.l = 0.35 + Math.random() * 0.5; u.s = size * (0.5 + Math.random()); u.v = [Math.cos(a) * s, v * (0.3 + Math.random() * 0.8), Math.sin(a) * s]; u.r = Math.random() * 12;
-      }
-    }
-    function ring(x, z, col, size, life) {
-      var m = new T.Mesh(new T.RingGeometry(0.5, 0.66, 44), new T.MeshBasicMaterial({ color: new T.Color(col), transparent: true, blending: ice ? T.NormalBlending : T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, toneMapped: false }));
-      m.rotation.x = -Math.PI / 2; m.position.set(x, 0.05, z); scene.add(m); rings.push({ m: m, t: performance.now(), s: size || 3, l: life || 450 });
-    }
-    function step(dt) {
-      var now = performance.now();
-      bits.forEach(function (m) {
-        if (!m.visible) return; var u = m.userData; u.t += dt; var k = u.t / u.l; if (k >= 1) { m.visible = false; return; }
-        u.v[1] -= 17 * dt; m.position.x += u.v[0] * dt; m.position.y = Math.max(0.06, m.position.y + u.v[1] * dt); m.position.z += u.v[2] * dt; m.rotation.set(u.r * u.t, u.r * u.t * 1.3, 0); m.scale.setScalar(u.s * (1 - k * 0.6)); m.material.opacity = 1 - k * k;
-      });
-      for (var i = rings.length - 1; i >= 0; i--) { var r = rings[i], q = (now - r.t) / r.l; if (q >= 1) { scene.remove(r.m); r.m.geometry.dispose(); r.m.material.dispose(); rings.splice(i, 1); continue; } r.m.scale.setScalar(1 + q * r.s); r.m.material.opacity = 1 - q; }
-      ft.offset.y = (now / 9000) % 1; shake *= Math.exp(-9 * dt);
-    }
-    var ray = new T.Raycaster(), plane = new T.Plane(new T.Vector3(0, 1, 0), -(o.pickY || 0)), hit = new T.Vector3(), ndc = new T.Vector2(), home = new T.Vector3();
-    return {
-      L: L, scene: scene, cam: cam, K: K, goals: goals, leds: leds, burst: burst, ring: ring, step: step, bump: function (k) { shake = Math.max(shake, k); },
-      wx: function (x) { return (x - o.W / 2) * K; }, wz: function (y) { return (y - o.H / 2) * K; },
-      fit: function () {
-        if (L.size()) { cam.aspect = L.w() / L.h(); cam.updateProjectionMatrix(); fitBoard(T, cam, 0, 0, W + 2.2, Hh + 2.2, flip ? -1 : 1, o.tilt || 1.08, 0.98); home.copy(cam.position); }
-        else cam.position.copy(home);
-      },
-      pick: function (e) {
-        var r = L.el.getBoundingClientRect(); if (!r.width) return null;
-        ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); cam.updateMatrixWorld();
-        ray.setFromCamera(ndc, cam); if (!ray.ray.intersectPlane(plane, hit)) return null;
-        return [hit.x / K + o.W / 2, hit.z / K + o.H / 2];
-      },
-      render: function () { if (shake > 0.004) { cam.position.x += (Math.random() - 0.5) * shake; cam.position.z += (Math.random() - 0.5) * shake; } L.R.render(scene, cam); cam.position.copy(home); },      // הרעידה רק בציור: העכבר תמיד נמדד מהמצלמה היציבה
-      destroy: function () { rings.forEach(function (r) { scene.remove(r.m); }); L.destroy(scene); },
-    };
-  }
-  function puckGlow(T, col, s) {
-    var m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: radTex(T), color: new T.Color(col), transparent: true, opacity: 0.75, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }));
-    m.rotation.x = -Math.PI / 2; m.position.y = 0.02; m.scale.set(s, s, 1); return m;
-  }
-  // שובל רציף: סרט שנמשך אחרי הכדור ונעלם לאט. normal = בלי תוספת אור (לשולחן בהיר)
-  function ribbonTrail(T, scene, n, y, normal) {
-    var pos = new Float32Array(n * 6), col = new Float32Array(n * 8), ix = [], i, pts = [], g = new T.BufferGeometry(), C = new T.Color();
-    for (i = 0; i < n - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
-    g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 4)); g.setIndex(ix);
-    var m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide, toneMapped: false, blending: normal ? T.NormalBlending : T.AdditiveBlending })); m.frustumCulled = false; scene.add(m);
-    return {
-      clear: function () { pts = []; },
-      step: function (x, z, w, color, op, life) {
-        var now = performance.now(); pts.unshift([x, z, now]); while (pts.length > n || (pts.length > 2 && now - pts[pts.length - 1][2] > life)) pts.pop(); C.set(color);
-        for (var i = 0; i < n; i++) {
-          var p = pts[Math.min(i, pts.length - 1)], a = pts[Math.max(0, Math.min(i, pts.length - 1) - 1)], b = pts[Math.min(i + 1, pts.length - 1)], dx = a[0] - b[0], dz = a[1] - b[1], l = Math.hypot(dx, dz) || 1, k = i < pts.length ? Math.max(0, 1 - (now - p[2]) / life) : 0, hw = w * (0.25 + 0.75 * k);
-          pos.set([p[0] - dz / l * hw, y, p[1] + dx / l * hw, p[0] + dz / l * hw, y, p[1] - dx / l * hw], i * 6); col.set([C.r, C.g, C.b, op * k * k, C.r, C.g, C.b, op * k * k], i * 8);
-        }
-        g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = true;
-      },
-    };
-  }
-
-  // ── הוקי ──
-  function hockeyLines(g, w, h, c, flip) {
-    var s = w / HK.W, gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#e3edfb'); gr.addColorStop(0.5, '#f8fbff'); gr.addColorStop(1, '#e3edfb'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    [[0, c.guest], [h, c.host]].forEach(function (q) {        // חצי עיגול צבוע ליד כל שער
-      var rg = g.createRadialGradient(w / 2, q[0], 0, w / 2, q[0], 0.72 * s); rg.addColorStop(0, q[1]); rg.addColorStop(1, 'rgba(255,255,255,0)'); g.globalAlpha = 0.28; g.fillStyle = rg; g.fillRect(0, 0, w, h); g.globalAlpha = 0.3;
-      g.fillStyle = q[1]; g.beginPath(); g.arc(w / 2, q[0], 0.26 * s, 0, TAU); g.fill(); g.globalAlpha = 1; g.strokeStyle = q[1]; g.lineWidth = 9; g.stroke();
-    });
-    g.fillStyle = 'rgba(70,100,160,0.2)';
-    for (var y = 0.055; y < HK.H; y += 0.055) for (var x = 0.055; x < HK.W; x += 0.055) { g.beginPath(); g.arc(x * s, y * s, 2.6, 0, TAU); g.fill(); }
-    g.strokeStyle = '#2f7de0'; g.lineWidth = 8; [0.31, 0.69].forEach(function (k) { g.globalAlpha = 0.55; g.beginPath(); g.moveTo(0, h * k); g.lineTo(w, h * k); g.stroke(); g.globalAlpha = 1; });
-    g.strokeStyle = '#ff3f5e'; g.lineWidth = 12; g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke();
-    g.fillStyle = '#f8fbff'; g.beginPath(); g.arc(w / 2, h / 2, 0.16 * s, 0, TAU); g.fill(); g.lineWidth = 9; g.stroke();
-    g.fillStyle = '#ff3f5e'; g.font = '900 ' + Math.round(0.085 * s) + 'px Unbounded, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.save(); g.translate(w / 2, h / 2); if (flip) g.rotate(Math.PI); g.fillText('1V1', 0, 4); g.restore();      // השחקן הוורוד רואה את השולחן הפוך: הכיתוב מסתובב אליו
-  }
-  function Hockey3D(ctx, fail) {
-    var cv = ctx.canvas, T = null, kit = null, mal = [], puck = null, trail = null, gone = false, goalAt = -1e9, scorer = 0, c = colors(), spec = ctx.role === 'spec';
-    var C = hockeyCore(ctx, {
-      hit: function (x, y, k, w) { if (!kit) return; kit.ring(kit.wx(x), kit.wz(y), w ? c.guest : c.host, 1.5 + k * 3.5); if (k > 0.25) kit.burst(kit.wx(x), 0.3, kit.wz(y), [w ? c.guest : c.host, '#ffffff', '#ff8a1f'], Math.round(5 + k * 14), 3 + k * 7, 0.13); kit.bump(k * 0.22); },
-      rail: function (x, y, k) { if (kit && k > 0.2) kit.burst(kit.wx(x), 0.3, kit.wz(y), ['#ffb13d', '#ffffff'], Math.round(3 + k * 9), 2 + k * 5, 0.1); },
-      goal: function (w) { goalAt = performance.now(); scorer = w; if (!kit) return; var z = kit.wz(w ? HK.H : 0); for (var i = 0; i < 3; i++) kit.burst((i - 1) * 1.3, 0.7, z, [w ? c.guest : c.host, '#ffffff', '#ffd23f'], 26, 9, 0.2); kit.ring(0, z, w ? c.guest : c.host, 12, 800); kit.bump(0.5); },
-    });
-    cv.style.touchAction = 'none';
-    function onMove(e) { if (!kit) return; var p = kit.pick(e); if (!p) return; C.want = p; e.preventDefault(); }
-    if (!spec) { cv.addEventListener('pointermove', onMove); cv.addEventListener('pointerdown', onMove); }
-    function mallet(col) {
-      var g = new T.Group(), K = new T.Color(col), r = HK.M * 10;
-      var shell = new T.MeshPhysicalMaterial({ color: K, roughness: 0.22, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.08, emissive: K, emissiveIntensity: 0.16 }), dark = new T.MeshStandardMaterial({ color: '#14141f', roughness: 0.5 });
-      var prof = [[0, 0], [r, 0], [r, 0.2], [r * 0.95, 0.3], [r * 0.82, 0.32], [r * 0.74, 0.2], [r * 0.46, 0.2], [r * 0.4, 0.34], [r * 0.4, 0.62], [r * 0.46, 0.74], [r * 0.44, 0.88], [r * 0.3, 0.98], [0, 1.02]].map(function (p) { return new T.Vector2(p[0], p[1]); });
-      var body = new T.Mesh(new T.LatheGeometry(prof, 56), shell); body.castShadow = true; g.add(body);
-      var foot = new T.Mesh(new T.CylinderGeometry(r * 1.0, r * 1.0, 0.07, 48), dark); foot.position.y = 0.04; g.add(foot);
-      var lip = new T.Mesh(new T.TorusGeometry(r * 0.6, 0.035, 10, 48), new T.MeshBasicMaterial({ color: '#ffffff', toneMapped: false })); lip.rotation.x = Math.PI / 2; lip.position.y = 0.23; g.add(lip);
-      return g;
-    }
-    loadThree().then(function (m) {
-      if (gone) return;
-      try {
-        T = m; kit = tableKit(T, ctx, { W: HK.W, H: HK.H, goal: HK.GOAL, corner: HK.CR, ice: true, lines: function (g, w, h, cc) { hockeyLines(g, w, h, cc, ctx.role === 'guest'); }, pickY: 0.3 });
-        mal = [mallet(c.host), mallet(c.guest)]; mal.forEach(function (x) { kit.scene.add(x); });
-        puck = new T.Group(); var R = HK.R * 10;
-        var pm = new T.Mesh(new T.CylinderGeometry(R, R, 0.16, 44), new T.MeshPhysicalMaterial({ color: '#15151f', roughness: 0.3, clearcoat: 1 })); pm.position.y = 0.09; pm.castShadow = true; puck.add(pm);
-        var o1 = new T.MeshBasicMaterial({ color: '#ff7a1a', toneMapped: false });
-        var pr = new T.Mesh(new T.TorusGeometry(R * 0.97, 0.045, 10, 44), o1); pr.rotation.x = Math.PI / 2; pr.position.y = 0.16; puck.add(pr);
-        var pd = new T.Mesh(new T.RingGeometry(R * 0.36, R * 0.52, 36), o1); pd.rotation.x = -Math.PI / 2; pd.position.y = 0.175; puck.add(pd);
-        kit.scene.add(puck); trail = ribbonTrail(T, kit.scene, 26, 0.035, true);
-      } catch (e) { if (window.console) console.warn('hockey 3d off', e); try { if (kit) kit.destroy(); } catch (er) {} kit = null; fail(); }
-    }).catch(function () { fail(); });
-    var wasIn = false;
-    return {
-      state: C.state, status: C.status,
-      frame: function (dt) {
-        var f = fitCanvas(cv), g = cv.getContext('2d'); g.clearRect(0, 0, f.w, f.h);
-        C.frame(dt); if (!kit) return;
-        kit.fit();
-        var st = C.st, gk = (performance.now() - goalAt) / 1300;
-        if (st) {
-          [C.mal.h, C.mal.g].forEach(function (p, i) { mal[i].position.set(kit.wx(p.x), 0, kit.wz(p.y)); });
-          var P = C.puck, x = kit.wx(P.x), z = kit.wz(P.y), deep = Math.max(0, Math.abs(z) - HK.H * 5) , sp = Math.hypot(P.vx, P.vy);
-          puck.position.set(x, -Math.min(0.5, Math.max(0, deep - 0.35) * 0.7), z); puck.rotation.y += sp * dt * 5; puck.visible = deep < 1.15;
-          if (wasIn && !st.i) trail.clear(); wasIn = !!st.i;
-          trail.step(x, z, HK.R * 8, sp > 2.4 ? '#ff3f3f' : '#ff9a3d', clamp(sp / 2.2, 0, 0.75), 230);
-        }
-        kit.goals.forEach(function (q, i) { q.light.intensity = gk < 1 && i !== scorer ? 60 * (1 - gk) * (0.6 + 0.4 * Math.sin(gk * 40)) : 0; });
-        kit.step(dt); kit.render();
-        C.banner(g, f, gk, scorer);
-      },
-      destroy: function () { gone = true; cv.removeEventListener('pointermove', onMove); cv.removeEventListener('pointerdown', onMove); if (kit) { kit.destroy(); kit = null; } },
-    };
-  }
-
-  // ── פונג ──
-  function pongLines(g, w, h, c) {
-    var gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2a0b2c'); gr.addColorStop(0.5, '#0a0a1e'); gr.addColorStop(1, '#1c0f3c'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    [[0, c.guest], [h, c.host]].forEach(function (q) { var rg = g.createLinearGradient(0, q[0], 0, q[0] ? h * 0.68 : h * 0.32); rg.addColorStop(0, q[1]); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = 0.34; g.fillStyle = rg; g.fillRect(0, 0, w, h); g.globalAlpha = 1; });
-    g.strokeStyle = 'rgba(150,150,255,0.17)'; g.lineWidth = 3;
-    for (var i = 1; i < 10; i++) { g.beginPath(); g.moveTo(i * w / 10, 0); g.lineTo(i * w / 10, h); g.stroke(); }
-    for (var j = 1; j < 16; j++) { g.beginPath(); g.moveTo(0, j * h / 16); g.lineTo(w, j * h / 16); g.stroke(); }
-    g.shadowColor = '#9fb4ff'; g.shadowBlur = 26; g.strokeStyle = 'rgba(225,230,255,0.85)'; g.lineWidth = 9; g.setLineDash([44, 34]);
-    g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke(); g.setLineDash([]); g.lineWidth = 7; g.beginPath(); g.arc(w / 2, h / 2, w * 0.15, 0, TAU); g.stroke(); g.shadowBlur = 0;
-  }
-  function heat(k) { return k > 0.75 ? '#ff3b3b' : k > 0.5 ? '#ff7a2f' : k > 0.25 ? '#ffc93d' : '#9fe8ff'; }            // צבע הכדור לפי המהירות
-  function Pong3D(ctx, fail) {
-    var cv = ctx.canvas, flip = ctx.role === 'guest', spec = ctx.role === 'spec', T = null, kit = null, pads = [], ball = null, bm = null, bg = null, bl = null, trail = null, gone = false, ptAt = -1e9, who = 0, c = colors(), kick = [0, 0];
-    var C = D.h.pongCore(ctx, {
-      pad: function (x, y, k, w, pow) { kick[w] = 1; if (!kit) return; kit.ring(kit.wx(x), kit.wz(y), w ? c.guest : c.host, 2 + pow * 5, 420); kit.burst(kit.wx(x), 0.35, kit.wz(y), [w ? c.guest : c.host, '#ffffff', heat(k)], Math.round(7 + pow * 22 + k * 8), 4 + pow * 8, 0.13); kit.bump(0.05 + pow * 0.35 + k * 0.1); },
-      wall: function (x, y, k) { if (kit) kit.burst(kit.wx(x), 0.35, kit.wz(y), ['#ffffff', heat(k)], 6, 3 + k * 4, 0.1); },
-      point: function (w) { ptAt = performance.now(); who = w; if (!kit) return; var z = kit.wz(w ? PG3.H : 0), x = ball ? ball.position.x : 0; kit.burst(x, 0.5, z, [w ? c.guest : c.host, '#ffffff', '#ffd23f'], 60, 9, 0.2); kit.ring(x, z, w ? c.guest : c.host, 12, 800); kit.bump(0.45); trail.clear(); },
-    });
-    function onMove(e) { if (!kit) return; var p = kit.pick(e); if (!p) return; C.aim(p[0], flip ? p[1] : PG3.H - p[1]); e.preventDefault(); }
-    if (!spec) { cv.style.touchAction = 'none'; cv.addEventListener('pointermove', onMove); cv.addEventListener('pointerdown', onMove); }
-    function paddle(col) {
-      var g = new T.Group(), K = new T.Color(col), len = PG3.PW * 10, r = 0.2;
-      var shell = new T.Mesh(new T.CapsuleGeometry(r, len - 2 * r, 10, 24), new T.MeshPhysicalMaterial({ color: K, roughness: 0.2, clearcoat: 1, emissive: K, emissiveIntensity: 0.75 })); shell.rotation.z = Math.PI / 2; shell.position.y = 0.34; shell.castShadow = true; g.add(shell);
-      var core = new T.Mesh(new T.CapsuleGeometry(0.07, len - 0.5, 6, 12), new T.MeshBasicMaterial({ color: '#ffffff', toneMapped: false })); core.rotation.z = Math.PI / 2; core.position.y = 0.53; g.add(core);
-      [-1, 1].forEach(function (s) { var e = new T.Mesh(new T.SphereGeometry(r * 1.18, 20, 14), new T.MeshStandardMaterial({ color: '#f2f2ff', roughness: 0.25, metalness: 0.4 })); e.position.set(s * (len / 2 - r * 0.9), 0.34, 0); g.add(e); });
-      var gl = puckGlow(T, col, 1); gl.scale.set(len + 3, 2.8, 1); g.add(gl);
-      var pl = new T.PointLight(K, 14, 8, 1.5); pl.position.y = 1; g.add(pl); return g;
-    }
-    loadThree().then(function (m) {
-      if (gone) return;
-      try {
-        T = m; kit = tableKit(T, ctx, { W: PG3.W, H: PG3.H, goal: 0, lines: pongLines, pickY: 0.3, tilt: 1.06 });
-        pads = [paddle(c.host), paddle(c.guest)]; pads.forEach(function (x) { kit.scene.add(x); });
-        ball = new T.Group(); bm = new T.Mesh(new T.SphereGeometry(PG3.R * 10 * 1.12, 28, 18), new T.MeshBasicMaterial({ color: '#ffffff', toneMapped: false })); bm.position.y = 0.32; bm.castShadow = true; ball.add(bm);
-        bg = puckGlow(T, '#ffffff', 2.6); ball.add(bg); bl = new T.PointLight('#ffffff', 9, 6, 1.5); bl.position.y = 0.9; ball.add(bl); kit.scene.add(ball);
-        trail = ribbonTrail(T, kit.scene, 34, 0.3, false);
-      } catch (e) { if (window.console) console.warn('pong 3d off', e); try { if (kit) kit.destroy(); } catch (er) {} kit = null; fail(); }
-    }).catch(function () { fail(); });
-    return {
-      state: function (s) { C.state(s); }, status: C.status,
-      frame: function (dt) {
-        var f = fitCanvas(cv), g = cv.getContext('2d'); g.clearRect(0, 0, f.w, f.h);
-        C.frame(dt); if (!kit) return;
-        kit.fit(); var st = C.st, pk = (performance.now() - ptAt) / 900;
-        if (st) {
-          [['h', PG3.H - PG3.PY, -1], ['g', PG3.PY, 1]].forEach(function (p, i) {
-            kick[i] *= Math.exp(-11 * dt); var mine = !spec && (i === 1) === flip, th = mine ? C.thrust() : 0;
-            pads[i].position.set(kit.wx(C.pad[p[0]]), 0, kit.wz(p[1]) + p[2] * (th * 0.55 - kick[i] * 0.28)); pads[i].rotation.y = clamp(C.pv[p[0]] * 0.05, -0.2, 0.2) * p[2];
-          });
-          var k = st.s || 0, hot = heat(Math.max(k, st.o > 0.5 ? 0.8 : 0)), B = C.ball, sp = Math.hypot(B.vx, B.vy);
-          ball.position.set(kit.wx(B.x), 0, kit.wz(B.y)); bg.material.color.set(hot); bl.color.set(hot); bg.scale.setScalar(2.4 + k * 1.8);
-          if (C.waiting()) { trail.clear(); bm.scale.setScalar(1 + 0.18 * Math.sin(performance.now() / 90)); } else bm.scale.setScalar(1);
-          trail.step(ball.position.x, ball.position.z, PG3.R * 10, hot, clamp(sp / 2, 0.25, 0.9), 150 + k * 190);
-        }
-        kit.goals.forEach(function (q, i) { q.light.intensity = pk < 1 && i !== who ? 60 * (1 - pk) : 0; });
-        kit.step(dt); kit.render(); C.hud(g, f, pk);
-      },
-      destroy: function () { gone = true; C.destroy(); cv.removeEventListener('pointermove', onMove); cv.removeEventListener('pointerdown', onMove); if (kit) { kit.destroy(); kit = null; } },
-    };
-  }
-
-  // ── ארבע בשורה בתלת-ממד: לוח עם חורים, דסקיות נופלות וקופצות ──
-  function C4_3D(ctx, fail) {
-    var st = null, cv = ctx.canvas, hover = -1, T = null, L = null, scene = null, cam = null, discs = {}, ghost = null, colBar = null, gone = false;
-    var ray = null, plane = null, ndc = null, hit = null, matH = null, matG = null, lastN = 0, pulse = 0;
-    function cx(k) { return k - 3; }
-    function cy(r) { return 1.2 + (5 - r); }
-    function pickCol(e) {
-      if (!L) return -1;
-      var r = L.el.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
-      ray.setFromCamera(ndc, cam); if (!ray.ray.intersectPlane(plane, hit)) return -1;
-      var k = Math.floor(hit.x + 3.5); return k >= 0 && k < 7 && hit.y > 0 && hit.y < 9.5 ? k : -1;
-    }
-    function onMove(e) { hover = pickCol(e); }
-    function onDown(e) {
-      if (!st || ctx.role === 'spec' || st.turn !== ctx.role || ctx.phase() !== 'play') return;
-      var k = pickCol(e); if (k >= 0) { ctx.send({ t: 'drop', col: k }); ctx.sfx('tap'); }
-    }
-    if (ctx.role !== 'spec') { cv.addEventListener('pointermove', onMove); cv.addEventListener('pointerdown', onDown); }
-    function discMesh(mat) {
-      var g = new T.Group();
-      var d = new T.Mesh(new T.CylinderGeometry(0.43, 0.43, 0.34, 40), mat); d.rotation.x = Math.PI / 2; d.castShadow = true; g.add(d);
-      [-0.18, 0.18].forEach(function (z) { var r = new T.Mesh(new T.TorusGeometry(0.28, 0.035, 8, 32), mat); r.position.z = z; g.add(r); });
-      return g;
-    }
-    function build(m) {
-      T = m; L = glLayer(T, cv); var c = colors();
-      scene = new T.Scene(); scene.background = new T.Color('#05050a'); scene.fog = new T.Fog('#05050a', 30, 70);
-      scene.environment = envMap(T, L.R); scene.environmentIntensity = 0.7;
-      cam = new T.PerspectiveCamera(34, 1, 0.1, 200);
-      ray = new T.Raycaster(); plane = new T.Plane(new T.Vector3(0, 0, 1), -0.4); ndc = new T.Vector2(); hit = new T.Vector3();
-      scene.add(new T.HemisphereLight('#aab0ff', '#0b0b16', 0.9));
-      var sun = new T.DirectionalLight('#ffffff', 1.6); sun.position.set(-5, 12, 14); sun.castShadow = true;
-      sun.shadow.mapSize.set(1024, 1024); var sc = sun.shadow.camera; sc.left = -8; sc.right = 8; sc.top = 10; sc.bottom = -2; sc.far = 50; sc.updateProjectionMatrix(); scene.add(sun);
-      var rim = new T.DirectionalLight('#8a7dff', 0.9); rim.position.set(6, 4, -8); scene.add(rim);
-      // הלוח: לוח עבה עם 42 חורים
-      var sh = new T.Shape(), w = 7.7, h = 6.7, x0 = -w / 2, y0 = 0.35;
-      sh.moveTo(x0 + 0.4, y0); sh.lineTo(x0 + w - 0.4, y0); sh.quadraticCurveTo(x0 + w, y0, x0 + w, y0 + 0.4); sh.lineTo(x0 + w, y0 + h - 0.4);
-      sh.quadraticCurveTo(x0 + w, y0 + h, x0 + w - 0.4, y0 + h); sh.lineTo(x0 + 0.4, y0 + h); sh.quadraticCurveTo(x0, y0 + h, x0, y0 + h - 0.4); sh.lineTo(x0, y0 + 0.4); sh.quadraticCurveTo(x0, y0, x0 + 0.4, y0);
-      for (var r = 0; r < 6; r++) for (var k = 0; k < 7; k++) { var hp = new T.Path(); hp.absarc(cx(k), cy(r), 0.43, 0, TAU, true); sh.holes.push(hp); }
-      var bm = new T.MeshStandardMaterial({ color: '#2a2370', roughness: 0.28, metalness: 0.35 });
-      var board = new T.Mesh(new T.ExtrudeGeometry(sh, { depth: 0.56, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.06, bevelSegments: 3, curveSegments: 24 }), bm);
-      board.position.z = -0.28; board.castShadow = board.receiveShadow = true; scene.add(board);
-      var edge = new T.Mesh(new T.BoxGeometry(w + 0.1, 0.06, 0.7), new T.MeshBasicMaterial({ color: '#b9b2ff', toneMapped: false })); edge.position.set(0, y0 + h + 0.04, 0); scene.add(edge);
-      // רגליים ורצפה
-      var fm = new T.MeshStandardMaterial({ color: '#1a1a26', roughness: 0.4, metalness: 0.5 });
-      [-1, 1].forEach(function (s) { var f = new T.Mesh(new T.BoxGeometry(0.5, 0.5, 2.2), fm); f.position.set(s * (w / 2 - 0.2), 0.1, 0); f.castShadow = f.receiveShadow = true; scene.add(f); });
-      var floor = new T.Mesh(new T.PlaneGeometry(200, 200), new T.MeshStandardMaterial({ color: '#0b0b14', roughness: 0.25, metalness: 0.5, envMapIntensity: 0.2 }));
-      floor.rotation.x = -Math.PI / 2; floor.position.y = -0.15; floor.receiveShadow = true; scene.add(floor);
-      var halo = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: radTex(T), color: new T.Color('#6a5cff'), transparent: true, opacity: 0.5, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }));
-      halo.rotation.x = -Math.PI / 2; halo.position.set(0, -0.13, 0.6); halo.scale.set(16, 7, 1); scene.add(halo);
-      matH = new T.MeshStandardMaterial({ color: new T.Color(c.host), roughness: 0.3, metalness: 0.1, emissive: new T.Color(c.host), emissiveIntensity: 0.15 });
-      matG = new T.MeshStandardMaterial({ color: new T.Color(c.guest), roughness: 0.3, metalness: 0.1, emissive: new T.Color(c.guest), emissiveIntensity: 0.15 });
-      var gm = new T.MeshBasicMaterial({ color: new T.Color(ctx.role === 'guest' ? c.guest : c.host), transparent: true, opacity: 0.55, toneMapped: false });
-      ghost = discMesh(gm); ghost.visible = false; scene.add(ghost);
-      colBar = new T.Mesh(new T.PlaneGeometry(0.96, 6.1), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.07, depthWrite: false, toneMapped: false }));
-      colBar.position.z = 0.36; colBar.visible = false; scene.add(colBar);
-    }
-    function sync() {
-      if (!st) return;
-      var b = st.b, n = 0;
-      for (var i = 0; i < 42; i++) {
-        var v = b.charAt(i);
-        if (v !== '1' && v !== '2') { if (discs[i]) { scene.remove(discs[i].g); delete discs[i]; } continue; }
-        n++;
-        if (!discs[i]) {
-          var r = Math.floor(i / 7), k = i % 7, g = discMesh(v === '1' ? matH.clone() : matG.clone());
-          var fresh = lastN > 0 && i === st.last;
-          g.position.set(cx(k), fresh ? 8.4 : cy(r), 0); scene.add(g);
-          discs[i] = { g: g, y: cy(r), t: fresh ? performance.now() : 0, from: 8.4 };
-        }
-      }
-      lastN = 1;
-    }
-    function bounce(k) {                                       // נפילה עם קפיצה קטנה בסוף
-      if (k < 0.62) return (k / 0.62) * (k / 0.62);
-      k = (k - 0.62) / 0.38; return 1 - Math.sin(k * Math.PI) * 0.12 * (1 - k);
-    }
-    loadThree().then(function (m) {
-      if (gone) return;
-      try { build(m); sync(); } catch (e) { if (window.console) console.warn('c4 3d off', e); try { if (L) L.destroy(scene); } catch (er) {} L = null; fail(); }
-    }).catch(function () { fail(); });
-    return {
-      state: function (s) {
-        if (st && s.last !== st.last && s.last >= 0) ctx.sfx('drop', { fall: L ? (220 + (2.2 + Math.floor(s.last / 7)) * 55) * 0.00062 : 0.05 });
-        if (st && s.line && !st.line) ctx.sfx('line', { at: 0.55 });
-        st = s; if (L) sync();
-      },
-      status: function () {
-        if (!st || ctx.phase() !== 'play') return '';
-        var left = Math.max(0, Math.ceil((st.dl - ctx.now()) / 1000));
-        if (ctx.role === 'spec') return 'התור של ' + ctx.names[st.turn] + ' · ' + left;
-        return (st.turn === ctx.role ? 'התור שלך' : 'התור של ' + ctx.names[st.turn]) + ' · ' + left;
-      },
-      frame: function (dt) {
-        var f = fitCanvas(cv), g2 = cv.getContext('2d');
-        g2.clearRect(0, 0, f.w, f.h);
-        if (!L) return;
-        if (L.size()) {
-          cam.aspect = L.w() / L.h(); cam.updateProjectionMatrix();
-          var v = new T.Vector3(), tg = new T.Vector3(0, 4.1, 0), dir = new T.Vector3(0.12, 0.32, 1).normalize(), lo = 4, hi = 80;
-          var pts = [[-4, 0.2], [4, 0.2], [-4, 9.3], [4, 9.3]];
-          for (var it = 0; it < 28; it++) {
-            var d = (lo + hi) / 2; cam.position.copy(tg).addScaledVector(dir, d); cam.lookAt(tg); cam.updateMatrixWorld();
-            var ok = pts.every(function (q) { v.set(q[0], q[1], 0).project(cam); return Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.95; });
-            if (ok) hi = d; else lo = d;
-          }
-          cam.position.copy(tg).addScaledVector(dir, hi); cam.lookAt(tg);
-        }
-        var now = performance.now(), line = st && st.line ? st.line : [];
-        pulse += dt;
-        Object.keys(discs).forEach(function (i) {
-          var q = discs[i];
-          if (q.t) { var k = Math.min(1, (now - q.t) / (220 + (q.from - q.y) * 55)); q.g.position.y = q.from + (q.y - q.from) * bounce(k); if (k >= 1) q.t = 0; }
-          var win = line.indexOf(+i) >= 0, mat = q.g.children[0].material;
-          mat.emissiveIntensity = win ? 0.5 + 0.45 * Math.sin(pulse * 8) : (+i === (st && st.last) ? 0.3 : 0.15);
-        });
-        var myTurn = st && st.turn === ctx.role && ctx.phase() === 'play' && ctx.role !== 'spec';
-        ghost.visible = colBar.visible = myTurn && hover >= 0;
-        if (ghost.visible) { ghost.position.set(cx(hover), 7.75 + Math.sin(pulse * 4) * 0.08, 0); colBar.position.set(cx(hover), 3.7, 0.36); }
-        L.R.render(scene, cam);
-      },
-      destroy: function () {
-        gone = true; cv.removeEventListener('pointermove', onMove); cv.removeEventListener('pointerdown', onDown);
-        if (L) { L.destroy(scene); L = null; }
-      },
-    };
-  }
-
   D.games.sniper = Sniper;
   D.games.race = Race;
 
-  D.three = { load: loadThree, raceCore: raceCore, bkSounds: bkSounds, snCore: snCore, envMap: envMap, glLayer: glLayer, gradTex: gradTex, radTex: radTex, fitBoard: fitBoard };   // כלים משותפים למשחקי תלת-ממד
+  D.three = { load: loadThree, raceCore: raceCore, cyclesCore: cyclesCore, hockeyCore: hockeyCore, bkSounds: bkSounds, blocksCore: blocksCore, snCore: snCore, fitBoard: fitBoard };   // כלים משותפים למשחקי תלת-ממד
   D.games.cycles = Cycles;
-  D.games.hockey = with3D(Hockey, Hockey3D);
-  D.games.pong = with3D(D.games.pong, Pong3D);
-  D.games.c4 = with3D(D.games.c4, C4_3D);
+  D.games.hockey = Hockey;
+  // הגרסאות השטוחות (גם פונג וארבע בשורה מ-duel-games.js) נשארות למי שאין לו תלת-ממד. הציור האמיתי: duel-hockey / cycles / pong / blocks / c4
   D.games.blocks = Blocks;
 })();

@@ -19,8 +19,8 @@
     var m = u.match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live|v)\/)([\w-]{11})/);
     return m && /youtu\.?be/.test(u) ? m[1] : null;
   }
-  var thumb = function (vid) { return 'https://i.ytimg.com/vi/' + vid + '/mqdefault.jpg'; };
-  var watch = function (vid) { return 'https://www.youtube.com/watch?v=' + vid; };
+  var thumb = function (vid) { return 'https://i.ytimg.com/vi/' + encodeURIComponent(vid) + '/mqdefault.jpg'; };
+  var watch = function (vid) { return 'https://www.youtube.com/watch?v=' + encodeURIComponent(vid); };
   function thumbLink(vid) { return '<a class="thumb" href="' + watch(vid) + '" target="_blank" rel="noopener" style="background-image:url(\'' + thumb(vid) + '\')" aria-label="פתיחה ביוטיוב"></a>'; }
 
   var ERR = {
@@ -71,7 +71,7 @@
     if (!session) { renderMine([]); return Promise.resolve(); }
     return post('/mine', { session: session }).then(function (j) {
       if (j.ok) renderMine(j.items);
-      else if (j.error === 'login') { GMAuth.logout(); paintLogin(null); renderMine([]); }
+      else if (j.error === 'login') GMAuth.logout();
     }).catch(function () {});
   }
   $('#mine').addEventListener('click', function (e) {
@@ -86,16 +86,16 @@
     post('/cancel', { id: id, session: GMAuth.session() }).then(function (j) {
       if (!j.ok) showMsg(ERR[j.error] || 'משהו השתבש.', 'bad');
       refresh();
-    });
+    }).catch(function () { b.disabled = false; showMsg('אין חיבור לשרת. נסו שוב עוד רגע.', 'bad'); });
   });
 
   // ───── מה מתנגן ומה בתור ─────
   var lastStatus = null;
   function renderStatus(s) {
     lastStatus = s;
-    var now = $('#now');
+    var now = $('#now'); $('#nowCard').classList.toggle('is-now', !!s.now);
     if (s.now) {
-      setHtml(now, '<div class="now">' + thumbLink(s.now.vid) + '<div><div class="now-label"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>מתנגן עכשיו בסטרים</div>' +
+      setHtml(now, '<span class="now-bg" style="background-image:url(\'' + thumb(s.now.vid) + '\')"></span><div class="now">' + thumbLink(s.now.vid) + '<div><div class="now-label"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>מתנגן עכשיו בסטרים</div>' +
         '<div class="song-title" style="font-size:1.25rem;margin-top:6px">' + esc(s.now.title || 'שיר מיוטיוב') + '</div>' +
         '<div class="song-meta">ביקש: <b class="ltr">' + esc(s.now.name) + '</b></div></div></div>');
     } else {
@@ -127,7 +127,8 @@
   function paintLogin(u) {
     me = u;
     if (u) {
-      setHtml($('#who'), '<span class="avatar"' + (/^https:\/\//.test(u.pic || '') ? ' style="background-image:url(\'' + esc(u.pic) + '\')">' : '>' + esc(u.name.charAt(0).toUpperCase())) + '</span>' +
+      var src = GMAuth.pic(u.pic);
+      setHtml($('#who'), '<span class="avatar"' + (src ? ' style="background-image:url(\'' + src + '\')">' : '>' + esc(u.name.charAt(0).toUpperCase())) + '</span>' +
         '<div><div class="who-name">' + esc(u.name) + '</div><div class="who-sub">מחובר עם קיק</div></div>' +
         '<button class="btn is-ghost is-sm" type="button" id="logoutBtn">יציאה</button>');
     }
@@ -136,8 +137,9 @@
   $('#loginBtn').addEventListener('click', function () { this.disabled = true; this.lastChild.textContent = 'עובר לקיק…'; GMAuth.login(); });
   $('#who').addEventListener('click', function (e) {
     if (!e.target.closest('#logoutBtn')) return;
-    GMAuth.logout(); paintLogin(null); renderMine([]); showMsg('');
+    GMAuth.logout();
   });
+  document.addEventListener('gm:logout', function () { paintLogin(null); renderMine([]); showMsg(''); });
   if (GMAuth.resultText()) { var lm = $('#loginMsg'); lm.hidden = false; lm.textContent = GMAuth.resultText(); }
   paintLogin(GMAuth.session() ? GMAuth.cached() : null);
   GMAuth.me().then(function (u) { paintLogin(u); if (u) loadMine(); });
@@ -157,11 +159,11 @@
     var btn = $('#send'); btn.disabled = true; btn.textContent = 'שולח…'; showMsg('');
     post('/request', { session: GMAuth.session(), url: url }).then(function (j) {
       if (!j.ok) {
-        if (j.error === 'login') { GMAuth.logout(); paintLogin(null); }
+        if (j.error === 'login') GMAuth.logout();
         showMsg(ERR[j.error] || 'משהו השתבש. נסו שוב.', 'bad'); return;
       }
       urlIn.value = ''; preview();
-      showMsg(j.paid ? 'נשלח, ומצאנו את הקנייה שלך בחנות ✓. מוד יאשר את השיר בקרוב.' : 'נשלח! מוד יאשר את השיר בקרוב. אפשר לעקוב למטה ב"הבקשות שלי".', 'good');
+      showMsg(j.paid ? 'נשלח, ומצאנו את הקנייה שלך בחנות. מוד יאשר את השיר בקרוב.' : 'נשלח! מוד יאשר את השיר בקרוב. אפשר לעקוב למטה ב"הבקשות שלי".', 'good');
       refresh();
     }).catch(function () { showMsg('אין חיבור לשרת. נסו שוב עוד רגע.', 'bad'); })
       .then(function () { btn.disabled = false; btn.textContent = 'שלחו לאישור'; });

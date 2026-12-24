@@ -31,7 +31,7 @@
 }
 
 html[data-theme="purple"] { --acc: #a877ff; --acc-rgb: 168, 119, 255; --acc-fill: #7c3aed; --on-acc: #ffffff; --acc2: #e879f9; --acc2-rgb: 232, 121, 249; --glow-rgb: 124, 58, 237; }
-html[data-theme="lime"]   { --acc: #c6ff3d; --acc-rgb: 198, 255, 61;  --acc-fill: #c6ff3d; --on-acc: #060607; --acc2: #ffd23f; --acc2-rgb: 255, 210, 63; --glow-rgb: 139, 92, 246; }
+html[data-theme="lime"]   { --acc: #c6ff3d; --acc-rgb: 198, 255, 61;  --acc-fill: #c6ff3d; --on-acc: #060607; --acc2: #ffd23f; --acc2-rgb: 255, 210, 63; --glow-rgb: 238, 208, 26; }
 html[data-theme="pink"]   { --acc: #ff7ac8; --acc-rgb: 255, 122, 200; --acc-fill: #db2777; --on-acc: #ffffff; --acc2: #c084fc; --acc2-rgb: 192, 132, 252; --glow-rgb: 219, 39, 119; }
 html[data-theme="red"]    { --acc: #ff6b6b; --acc-rgb: 255, 107, 107; --acc-fill: #e11d48; --on-acc: #ffffff; --acc2: #fb923c; --acc2-rgb: 251, 146, 60; --glow-rgb: 225, 29, 72; }
 html[data-theme="orange"] { --acc: #ff9a3c; --acc-rgb: 255, 154, 60; --acc-fill: #ff8a1f; --on-acc: #060607; --acc2: #ffd23f; --acc2-rgb: 255, 210, 63; --glow-rgb: 249, 115, 22; }
@@ -556,6 +556,12 @@ html.is-live .avatar::after {
   transition: transform 0.4s var(--ease), color 0.35s ease, opacity 0.4s ease, border-color 0.35s ease;
   -webkit-tap-highlight-color: transparent;
 }
+/* אור עדין בצבע האתר בפינה, וסמל גדול ושקוף בכל כרטיס (כמו ה-K של Kick). כשהלייב פתוח, הכרטיס של Kick מואר בירוק */
+.tile::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(130% 150% at 100% 100%, rgba(var(--glow-rgb), 0.3), transparent 62%); transition: opacity 0.4s ease; }
+.tile:hover::before, .tile.is-press::before { opacity: 0; }
+html.is-live .tile-kick::before { background: radial-gradient(130% 150% at 100% 100%, rgba(83, 252, 24, 0.26), transparent 62%); }
+.tile-ghost { position: absolute; right: -14px; bottom: -34px; z-index: -1; font-size: 9.4rem; line-height: 1; opacity: 0.06; transform: rotate(-12deg); transition: transform 0.9s var(--ease), opacity 0.4s ease; pointer-events: none; }
+.tile:hover .tile-ghost, .tile.is-press .tile-ghost { transform: rotate(-4deg) scale(1.08); opacity: 0.16; }
 /* צבע המותג "נשפך" מהנקודה שבה העכבר נכנס לכרטיס */
 .tile-flood {
   position: absolute; inset: -1px; z-index: -1;
@@ -913,9 +919,10 @@ li[data-el="light"]:hover .ep { animation: liTw 1.5s ease-in-out infinite; anima
 .pod-1 { order: 2; --ph: 150px; }
 .pod-2 { order: 1; --ph: 106px; }
 .pod-3 { order: 3; --ph: 76px; }
-.pod-medal { font-size: 1.7rem; line-height: 1; margin-bottom: 7px; transform-origin: 50% 0; animation: medal 2.6s ease-in-out infinite; }
+.pod-medal { width: 32px; margin-bottom: 7px; transform-origin: 50% 0; animation: medal 2.6s ease-in-out infinite; }
 .pod-2 .pod-medal { animation-delay: -0.7s; }
 .pod-3 .pod-medal { animation-delay: -1.3s; }
+.pod-1 .pod-medal { width: 38px; } .pod-medal svg { display: block; width: 100%; height: auto; } .md-r { fill: var(--a); } .md-r.is-2 { fill-opacity: 0.62; }
 @keyframes medal { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } }
 .pod-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; font-size: clamp(0.86rem, 1.25vw, 1.06rem); }
 .pod-amt { margin: 2px 0 10px; font-family: var(--display); font-weight: 800; font-size: clamp(0.9rem, 1.45vw, 1.24rem); color: var(--a); font-variant-numeric: tabular-nums; }
@@ -1121,6 +1128,19 @@ html.entered .dock { animation: dockIn 0.95s var(--spring) 0.95s backwards; }
   .aim-card { flex-wrap: wrap; }
   .aim-card-go { width: 100%; justify-content: center; }
 }
+/* תמונה מתוך המשחק בצד הכרטיס */
+.aim-card.has-pic { position: relative; min-height: 196px; overflow: hidden; isolation: isolate; }
+.aim-card.has-pic .aim-card-txt span { max-width: 25em; }
+.aim-card-pic { position: absolute; inset: 0 auto 0 0; z-index: -1; width: 62%; background: url(img/g-aim.webp) 0 56% / 114% auto no-repeat; opacity: 0.86; -webkit-mask: linear-gradient(90deg, #000 40%, transparent 96%); mask: linear-gradient(90deg, #000 40%, transparent 96%); transition: transform 0.9s var(--expo), opacity 0.4s ease; }
+.aim-card:hover .aim-card-pic, .aim-card:focus-visible .aim-card-pic { transform: scale(1.06); opacity: 1; }
+@media (max-width: 1100px) { .aim-card-pic { width: 52%; } }
+@media (max-width: 860px) {
+  .aim-card.has-pic { flex-wrap: wrap; padding-top: 158px; } .aim-card.has-pic .aim-card-go { width: 100%; justify-content: center; }
+  .aim-card.has-pic .aim-card-txt span { max-width: none; }
+  .aim-card-pic { inset: 0 0 auto 0; width: 100%; height: 200px; background-position: 50% 58%; background-size: cover; -webkit-mask: linear-gradient(#000 45%, transparent); mask: linear-gradient(#000 45%, transparent); }
+}
+/* התמונה סגולה במקור. בצבע אתר אחר היא נצבעת לפיו */
+html[data-theme="pink"] .aim-card-pic { filter: hue-rotate(52deg); } html[data-theme="red"] .aim-card-pic { filter: hue-rotate(92deg) saturate(1.2); } html[data-theme="orange"] .aim-card-pic { filter: hue-rotate(128deg) saturate(1.5) brightness(1.1); } html[data-theme="yellow"] .aim-card-pic { filter: hue-rotate(150deg) saturate(1.5) brightness(1.2); } html[data-theme="lime"] .aim-card-pic { filter: hue-rotate(178deg) saturate(1.3) brightness(1.15); } html[data-theme="blue"] .aim-card-pic { filter: hue-rotate(-48deg) saturate(1.2) brightness(1.1); }
 /* טופ 10 של המשחק בדף הבית */
 .aim-top10 { margin-top: 18px; padding: clamp(18px, 2.6vw, 28px); border-radius: 28px; background: rgba(16, 16, 20, 0.72); border: 1px solid var(--line); }
 .aim-top10-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; direction: ltr; }
@@ -1136,10 +1156,23 @@ html.entered .dock { animation: dockIn 0.95s var(--spring) 0.95s backwards; }
 .aim-top10-list .t-watch:hover { background: rgba(var(--acc-rgb), 0.18); border-color: var(--acc); }
 .aim-top10-list li.is-empty { grid-column: 1 / -1; justify-content: center; direction: rtl; color: var(--mute); }
 .aim-top10-list .t-rank { font-family: var(--display); font-weight: 800; font-size: 0.82rem; color: var(--mute); min-width: 2ch; }
-.aim-top10-list li.is-top .t-rank { color: var(--acc); }
+.aim-top10-list li.is-top .t-rank { color: var(--acc); } .aim-top10-list { --a: var(--acc); } .aim-top10-list .t-rank svg { display: block; width: 24px; height: auto; margin: -3px 0; }
 .aim-top10-list b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: plaintext; }
 .aim-top10-list .t-score { font-family: var(--display); font-weight: 800; color: var(--acc); font-variant-numeric: tabular-nums; }
 @media (max-width: 700px) { .aim-top10-list { grid-template-columns: minmax(0, 1fr); } }
+
+/* ───────────── 1V1: תמונות אמיתיות מתוך המשחקים, וקישור לקרבות בין צופים ───────────── */
+.duel-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 18px 0 14px; padding: 0; list-style: none; direction: rtl; }
+.duel-card { position: relative; display: block; overflow: hidden; aspect-ratio: 16 / 11; border-radius: 24px; background: #14121c; color: #fff; text-decoration: none; transition: transform 0.5s var(--spring); }
+.duel-card img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.9s var(--expo); }
+.duel-card::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; background: linear-gradient(transparent 42%, rgba(6, 6, 9, 0.9)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.13); transition: box-shadow 0.3s ease; }
+.duel-card-t { position: absolute; right: 18px; left: 18px; bottom: 14px; z-index: 2; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.duel-card b { min-width: 0; font-weight: 900; font-size: clamp(1.1rem, 1.75vw, 1.5rem); line-height: 1.15; } .duel-card small { flex: none; font-weight: 600; font-size: 0.86rem; color: rgba(255, 255, 255, 0.74); }
+.duel-card:hover, .duel-card:focus-visible { transform: translateY(-5px); } .duel-card:hover::before, .duel-card:focus-visible::before { box-shadow: inset 0 0 0 2px var(--acc); } .duel-card:hover img { transform: scale(1.07); }
+.duel-more { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px clamp(18px, 2.6vw, 28px); border-radius: 24px; direction: rtl; background: rgba(16, 16, 20, 0.72); border: 1px solid var(--line); color: var(--ink); font-weight: 700; text-decoration: none; transition: border-color 0.3s ease; }
+.duel-more i { color: var(--acc); transition: transform 0.4s var(--spring); } .duel-more:hover, .duel-more:focus-visible { border-color: rgba(var(--acc-rgb), 0.6); } .duel-more:hover i { transform: translateX(-6px); }
+@media (max-width: 900px) { .duel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .duel-grid { gap: 10px; } .duel-card { aspect-ratio: 1 / 1; border-radius: 20px; } .duel-card-t { right: 14px; left: 14px; bottom: 12px; flex-direction: column; align-items: flex-start; gap: 2px; } }
 
 /* ───────────── 16. חלון Bit ───────────── */
 .bit-modal-overlay {
@@ -1274,6 +1307,7 @@ body.access-big-cursor, body.access-big-cursor * { cursor: url("data:image/svg+x
 }
 @media (max-width: 480px) {
   .dock-i { width: 39px; height: 39px; }
+  .dock-wide { display: none; }
 }
 @media (max-width: 400px) {
   .dock-i { width: 35px; height: 35px; font-size: 0.92em; }

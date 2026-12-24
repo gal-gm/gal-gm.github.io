@@ -166,6 +166,25 @@
     return Math.min(z0, z1) <= oz + SN.BODY && Math.max(z0, z1) >= oz - 0.04 ? t0 : -1;
   }
 
+  /* ───────── פונג: הכדור והמכה. אותו חישוב בדיוק בשרת ובדף, לכן מה שנראה כפגיעה על המסך הוא פגיעה ─────────
+     LH / LG = הקו שבו הכדור נוגע במחבט של GalGM / של הצופה. ZONE = כמה אחרי הקו עוד אפשר להספיק. PADS = כמה מהר מחבט זז */
+  var PG = { W: 1, H: 1.6, PW: 0.24, PT: 0.03, PY: 0.07, R: 0.022, SPEED: 0.85, MAXS: 3.6, PADS: 8, WIN: 5, SWING: 0.3, SMASH: 0.35 };
+  PG.ZONE = PG.PT / 2 + PG.R; PG.LH = PG.H - PG.PY - PG.ZONE; PG.LG = PG.PY + PG.ZONE; PG.REACH = PG.PW / 2 + PG.R;
+  // מזיז את הכדור dt שניות, או רק עד הקו של מי שהוא עף אליו. left = כמה זמן נשאר, wall = כמה זמן עבר מאז הקיר האחרון (או 1-)
+  function pgFly(b, dt) {
+    var line = b.vy > 0 ? PG.LH : PG.LG, tl = b.vy ? (line - b.y) / b.vy : -1, hit = tl > 1e-9 && tl <= dt, go = hit ? tl : dt, left = dt - go, y = hit ? line : b.y + b.vy * go, n = 0, wall = -1, tw;
+    while (go > 0 && n < 99) {
+      tw = b.vx > 0 ? (1 - PG.R - b.x) / b.vx : b.vx < 0 ? (PG.R - b.x) / b.vx : 1e9; if (tw > go) { b.x += b.vx * go; break; }
+      b.x = b.vx > 0 ? 1 - PG.R : PG.R; b.vx = -b.vx; go -= Math.max(0, tw); n++; wall = go + left;
+    }
+    b.y = y; return { left: left, line: hit, walls: n, wall: wall };
+  }
+  // המכה: off = איפה על המחבט (1- עד 1), pv = מהירות המחבט, f = כמה חזק דוחפים קדימה, dir = לאן הכדור חוזר. מחזיר את עוצמת המכה
+  function pgHit(b, dir, off, pv, f, speed) {
+    var side = Math.max(-1, Math.min(1, pv / 2.2)), sp = speed * (1 + Math.abs(side) * PG.SWING + f * PG.SMASH), a = Math.max(-1.15, Math.min(1.15, off * (Math.PI / 3.2) + side * 0.42));
+    b.vx = Math.sin(a) * sp; b.vy = Math.cos(a) * sp * dir; return Math.min(1, Math.abs(side) * 0.75 + f * 0.8);
+  }
+
   /* ───────── הוקי: הפיזיקה של הדיסקית. השרת מריץ אותה, והדפדפן מריץ אותה שוב כדי לצייר את הדיסקית במקום הנכון ───────── */
   var HK = { W: 1.1, H: 1.76, R: 0.04, M: 0.07, GOAL: 0.4, CR: 0.2, MS: 4.2, MAXP: 5.2, WIN: 5, LIMIT: 150000 };
   function hkBounce(P, nx, ny, e) { var v = P.vx * nx + P.vy * ny; if (v < 0) { P.vx -= (1 + e) * v * nx; P.vy -= (1 + e) * v * ny; return -v; } return 0; }
@@ -426,6 +445,6 @@
   }
 
   root.DuelShared = { mapNames: mapNames, mapMs: mapMs, rng: rng, SN: SN, SN_MAPS: SN_MAPS, snBuild: snBuild, snH: snH, snTrace: snTrace, snMove: snMove, snBlocked: snBlocked, snFloor: snFloor, snStep: snStep, snBody: snBody,
-    HK: HK, hkWalls: hkWalls, hkHit: hkHit, hkMallet: hkMallet, hkCap: hkCap, hkFly: hkFly, hkPush: hkPush, hkPower: hkPower,
+    PG: PG, pgFly: pgFly, pgHit: pgHit, HK: HK, hkWalls: hkWalls, hkHit: hkHit, hkMallet: hkMallet, hkCap: hkCap, hkFly: hkFly, hkPush: hkPush, hkPower: hkPower,
     RC_TRACKS: RC_TRACKS, RC: RC, rcTrack: rcTrack, rcProject: rcProject, rcSurface: rcSurface, rcF: rcF, rcClamp: rcClamp, rcDrive: rcDrive };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

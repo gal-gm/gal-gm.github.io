@@ -1,84 +1,191 @@
 /* ============================================================
-   מסך התוצאה, החגיגה והמסך המלא של משחקי ה-1v1. משותף ל-duel.html ולשכבה ב-OBS (overlay.html).
+   מסך המשחק של ה-1v1: פס התוצאה, הספירה, הגרלת המפה, "אני מוכן", התוצאה והמסך המלא,
+   והכרטיסים של duel.html והחלונית במחשב. משותף ל-duel.html ולשכבה ב-OBS (overlay.html).
    ‎--u‎ = אחוז אחד מגודל המשחק (duel-games.js קובע), כדי שהכול ייראה אותו דבר בכל גודל.
    ============================================================ */
-.dg-fx { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
-.dg-fx[hidden] { display: none !important; }
-.dg-over { z-index: 3; }
-.dg-over.is-res { background: rgba(5, 5, 9, 0.72); overflow: hidden; animation: dg-in 0.35s ease-out; }
+/* האותיות שכתובות בתוך עולמות המשחק (שלטים ומספרים על הרצפה). כל השאר בגופנים של האתר */
+@font-face { font-family: 'GM'; src: url('fonts/gm-900.woff2') format('woff2'); font-weight: 100 1000; font-display: swap; }
+.dg {
+  --top: 66px; --h: var(--acc, #a877ff); --h-rgb: var(--acc-rgb, 168, 119, 255); --g: #ff4d8d; --g-rgb: 255, 77, 141; --l: rgba(255, 255, 255, 0.1); --fd: 'Unbounded', 'Heebo', sans-serif; --ft: 'Heebo', sans-serif;
+  position: relative; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--l); border-radius: 26px; background: #08080b; color: #f5f5f0; font-family: var(--ft);
+}
+[data-theme="pink"] .dg, [data-theme="red"] .dg { --g: #2fd4ff; --g-rgb: 47, 212, 255; }
+
+/* ───── הפס העליון: שם וניקוד משני הצדדים, והמשחק באמצע ───── */
+.dg-top {
+  position: relative; z-index: 5; flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 14px; height: var(--top); padding: 0 16px; direction: ltr; border-bottom: 1px solid var(--l);
+  background: linear-gradient(90deg, rgba(var(--h-rgb), 0.24), rgba(var(--h-rgb), 0) 40%, rgba(var(--g-rgb), 0) 60%, rgba(var(--g-rgb), 0.24)), #0c0b11;
+}
+.dg-p { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.dg-n { min-width: 0; font-weight: 800; font-size: 1.12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: plaintext; }
+.dg-p.is-host .dg-n { color: var(--h); } .dg-p.is-guest .dg-n { color: var(--g); }
+.dg-s { flex: none; display: grid; place-items: center; min-width: 50px; height: 44px; padding: 0 11px; border-radius: 14px; background: rgba(var(--h-rgb), 0.17); box-shadow: inset 0 0 0 1px rgba(var(--h-rgb), 0.5); font-family: var(--fd); font-weight: 800; font-size: 1.45rem; line-height: 1; color: #fff; }
+.dg-p.is-guest .dg-s { background: rgba(var(--g-rgb), 0.17); box-shadow: inset 0 0 0 1px rgba(var(--g-rgb), 0.5); }
+.dg-s[hidden] { display: none; } .g-c4 .dg-p.is-guest { justify-content: flex-end; }
+.dg-s.is-up { animation: dg-up1 0.55s cubic-bezier(0.2, 1.8, 0.4, 1); } @keyframes dg-up1 { from { transform: scale(1.75); } }
+.dg-mid { display: grid; align-content: center; justify-items: center; min-width: 124px; max-width: 44vw; text-align: center; direction: rtl; }
+.dg-game { font-family: var(--fd); font-weight: 800; font-size: 0.92rem; line-height: 1.3; letter-spacing: 0.01em; white-space: nowrap; }
+.dg-status { font-size: 0.86rem; line-height: 1.35; min-height: 1.35em; color: rgba(245, 245, 240, 0.66); }
+/* מקום לכפתורים שבפינות */
+.dg:not(.is-spec) .dg-top { padding-left: 64px; } .dg.has-vol .dg-top { padding-right: 64px; }
+@media (max-width: 640px) {
+  .dg { --top: 58px; } .dg-top { gap: 8px; padding: 0 8px; } .dg-p { gap: 6px; } .dg-n { font-size: 0.86rem; } .dg-s { min-width: 34px; height: 36px; padding: 0 6px; border-radius: 11px; font-size: 1.08rem; }
+  .dg-mid { min-width: 0; max-width: 34vw; } .dg-game { font-size: 0.74rem; white-space: normal; } .dg-status { font-size: 0.74rem; } .dg:not(.is-spec) .dg-top { padding-left: 48px; } .dg.has-vol .dg-top { padding-right: 48px; }
+}
+
+/* ───── השטח של המשחק ───── */
+.dg-stage { position: relative; height: min(70vh, 640px); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.dg-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; } .dg-stage canvas[hidden] { display: none; }
+.dg-room { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } .dg-room img { position: absolute; max-width: none; }
+@media (max-width: 640px) { .dg-stage { height: 72vh; } }
+.dg-over { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; background: rgba(6, 6, 7, 0.6); pointer-events: none; } .dg-over[hidden] { display: none; }
+/* מישהו התנתק: שורה קטנה למעלה, לא מסתירה את המשחק */
+.dg-net { position: absolute; z-index: 5; top: 14px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 28px); padding: 9px 20px; border-radius: 999px; background: rgba(16, 15, 24, 0.94); box-shadow: inset 0 0 0 1.5px #ffb02e, 0 12px 34px -12px rgba(0, 0, 0, 0.9); font-weight: 800; font-size: clamp(0.92rem, 1.5vw, 1.12rem); line-height: 1.35; color: #fff; text-align: center; direction: rtl; pointer-events: none; font-variant-numeric: tabular-nums; animation: dg-in 0.2s ease-out; } .dg-net[hidden] { display: none; }
+.dg-fx { position: absolute; inset: 0; pointer-events: none; z-index: 4; } .dg-fx[hidden] { display: none !important; }
 @keyframes dg-in { from { opacity: 0; } }
+.dg-count { font-family: var(--fd); font-weight: 900; font-size: min(40vh, 38vw, 340px); line-height: 1; letter-spacing: -0.04em; color: #fff; text-shadow: 0 0.035em 0 var(--h), 0 0.05em 0.16em rgba(0, 0, 0, 0.6); animation: dg-count 1s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes dg-count { 0% { transform: scale(2.2); opacity: 0; } 22% { transform: none; opacity: 1; } 78% { transform: scale(0.96); opacity: 1; } 100% { transform: scale(0.72); opacity: 0; } }
+.dg-wait { display: flex; align-items: center; gap: 12px; padding: 14px 24px; border-radius: 999px; background: rgba(16, 15, 24, 0.92); box-shadow: inset 0 0 0 1px var(--l), 0 18px 50px -14px rgba(0, 0, 0, 0.8); font-weight: 800; font-size: 1.1rem; color: #f5f5f0; }
+.dg-spin { width: 26px; height: 26px; flex: none; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.15); border-top-color: var(--acc, #a877ff); animation: dg-rot 0.8s linear infinite; display: inline-block; } @keyframes dg-rot { to { transform: rotate(360deg); } }
+/* משחקי תלת-ממד: רואים את העולם מאחורי ההמתנה והספירה */
+.is-3d .dg-over:not(.is-res):not(.is-maps) { background: radial-gradient(70% 70% at 50% 50%, rgba(6, 5, 12, 0.34), rgba(6, 5, 12, 0.08)); }
+.is-3d .dg-over.is-ask:not(.is-res) { background: radial-gradient(56% 62% at 50% 50%, rgba(7, 6, 12, 0.88) 20%, rgba(7, 6, 12, 0.36)); }
+.is-3d.g-c4 .dg-over:not(.is-res):not(.is-ask) { background: none; } .is-3d.g-c4 .dg-count { display: none; }      /* בארבע בשורה הספירה כתובה על הלוח עצמו */
 
-.dg-res { position: relative; display: grid; justify-items: center; text-align: center; direction: rtl; --win: var(--acc, #a877ff); }
-.dg-res.is-guest { --win: #ff4d8d; }
-.dg-res > * { position: relative; }
-/* קרני אור מסתובבות מאחורי הגביע */
-.dg-rays { position: absolute !important; left: 50%; top: calc(var(--u, 5px) * 17); width: calc(var(--u, 5px) * 210); height: calc(var(--u, 5px) * 210); margin: calc(var(--u, 5px) * -105) 0 0 calc(var(--u, 5px) * -105); border-radius: 50%; opacity: 0.5;
-  background: repeating-conic-gradient(var(--win) 0deg 9deg, transparent 9deg 24deg);
-  -webkit-mask: radial-gradient(circle, #000 4%, rgba(0, 0, 0, 0.35) 28%, transparent 62%); mask: radial-gradient(circle, #000 4%, rgba(0, 0, 0, 0.35) 28%, transparent 62%);
-  animation: dg-spinrays 26s linear infinite, dg-in 0.8s ease-out; }
-@keyframes dg-spinrays { to { transform: rotate(360deg); } }
-.dg-cup { width: calc(var(--u, 5px) * 33); height: auto; filter: drop-shadow(0 calc(var(--u, 5px) * 1.2) calc(var(--u, 5px) * 3) rgba(0, 0, 0, 0.55)); animation: dg-cup 0.75s cubic-bezier(0.2, 1.6, 0.4, 1) both, dg-float 2.6s ease-in-out 0.8s infinite alternate; }
-.dg-cup .b { fill: #ffc93a; } .dg-cup .h { fill: #e09a12; } .dg-cup .s { fill: #fff1b8; } .dg-cup .t { fill: #fff7db; }
-@keyframes dg-cup { from { transform: translateY(calc(var(--u, 5px) * -40)) scale(0.4) rotate(-18deg); opacity: 0; } }
-@keyframes dg-float { to { transform: translateY(calc(var(--u, 5px) * -1.6)); } }
-.dg-res-t { display: block; font-family: var(--display, 'Unbounded', 'Heebo', sans-serif); font-weight: 900; font-size: calc(var(--u, 5px) * 15); line-height: 1.15; letter-spacing: -0.02em; max-width: calc(var(--u, 5px) * 96); overflow-wrap: anywhere; animation: dg-slam 0.55s cubic-bezier(0.2, 1.5, 0.4, 1) 0.18s both; }
-.dg.is-spec .dg-res-t { font-size: calc(var(--u, 5px) * 10); }
-@keyframes dg-slam { from { transform: scale(2.4); opacity: 0; } }
-.dg-res.is-win .dg-res-t { color: #fff; text-shadow: 0 0 calc(var(--u, 5px) * 5) var(--win), 0 calc(var(--u, 5px) * 0.7) 0 var(--win); }
-.dg-res.is-lose .dg-res-t { color: #aab2c6; animation: dg-drop 0.9s cubic-bezier(0.3, 0, 0.3, 1) both; }
-@keyframes dg-drop { from { transform: translateY(calc(var(--u, 5px) * -14)); opacity: 0; } }
-.dg-res.is-draw .dg-res-t { color: #f5f5f0; }
-.dg-final { display: flex; align-items: stretch; gap: calc(var(--u, 5px) * 2); margin: calc(var(--u, 5px) * 2.4) 0 0; direction: ltr; animation: dg-up 0.5s ease-out 0.45s both; }
-@keyframes dg-up { from { transform: translateY(calc(var(--u, 5px) * 6)); opacity: 0; } }
-.dg-fs { display: grid; align-content: center; gap: calc(var(--u, 5px) * 0.4); min-width: calc(var(--u, 5px) * 26); padding: calc(var(--u, 5px) * 1.6) calc(var(--u, 5px) * 3); border-radius: calc(var(--u, 5px) * 2.6); background: rgba(16, 16, 24, 0.9); color: #f5f5f0; }
-.dg-fs i { font-style: normal; font-weight: 800; font-size: calc(var(--u, 5px) * 3.3); max-width: calc(var(--u, 5px) * 34); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: plaintext; }
-.dg-fs.is-host i { color: var(--acc, #a877ff); } .dg-fs.is-guest i { color: #ff4d8d; }
-.dg-fs b { font-family: var(--display, 'Unbounded', 'Heebo', sans-serif); font-weight: 900; font-size: calc(var(--u, 5px) * 8); line-height: 1.1; }
-.dg-res.is-win .dg-fs.is-first { background: var(--win); } .dg-res.is-win .dg-fs.is-first i, .dg-res.is-win .dg-fs.is-first b { color: #0a0a10; }
-.dg-final em { width: 2px; background: rgba(255, 255, 255, 0.16); border-radius: 2px; }
-.dg-note { margin: calc(var(--u, 5px) * 1.8) 0 0; font-weight: 700; font-size: calc(var(--u, 5px) * 3.2); color: rgba(245, 245, 240, 0.72); }
+/* ───── "אני מוכן": אחרי הגלגל, המשחק מתחיל רק כש-GalGM לוחץ ───── */
+.dg-over.is-ask { pointer-events: auto; background: rgba(7, 6, 12, 0.8); }
+.dg-ask { display: grid; justify-items: center; gap: 8px; padding: 0 16px; text-align: center; direction: rtl; animation: dg-in 0.3s ease-out; }
+.dg-ask-g { font-family: var(--fd); font-weight: 900; font-size: clamp(2rem, 7.4vw, 4.4rem); line-height: 1.12; letter-spacing: -0.03em; color: #fff; }
+.dg-ask-m { font-weight: 700; font-size: 1.15rem; color: rgba(245, 245, 240, 0.76); }
+.dg-ask-b {
+  position: relative; margin-top: 16px; min-width: min(340px, 74vw); height: 78px; padding: 0 44px; border: 0; border-radius: 24px; cursor: pointer; overflow: hidden; color: var(--on-acc, #fff); font: 900 1.6rem/1 var(--ft); background: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0) 62%, rgba(0, 0, 0, 0.12)), var(--acc-fill, #7c3aed);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), inset 0 -3px 0 rgba(0, 0, 0, 0.22), 0 16px 40px -12px rgba(var(--acc-rgb, 124, 58, 237), 0.7); transition: transform 0.18s cubic-bezier(0.2, 1.6, 0.4, 1), filter 0.15s;
+}
+.dg-ask-b::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: #fff; opacity: 0; animation: dg-askp 1.5s ease-in-out infinite; } @keyframes dg-askp { 50% { opacity: 0.16; } }
+.dg-ask-b:hover { transform: translateY(-2px); filter: brightness(1.1); } .dg-ask-b:active { transform: translateY(1px) scale(0.985); } .dg-ask-b:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+.dg-ask-k { font-weight: 500; font-size: 0.92rem; color: rgba(245, 245, 240, 0.6); } .dg-ask .dg-wait { margin-top: 14px; }
 
-/* ── הגרלת המפה ── */
-.dg-over.is-maps { background: radial-gradient(circle at 50% 42%, #1a1730, #07070c 75%); overflow: hidden; transition: opacity 0.75s ease-in 0.1s; }
-.dg-over.is-maps.is-out { opacity: 0; }
+/* ───── רגישות העכבר בסנייפר: לפני "אני מוכן", ובכפתור העכבר למעלה ───── */
+.dg-sens { display: grid; justify-items: center; gap: 10px; margin-top: 20px; padding: 14px 18px 12px; border-radius: 22px; background: rgba(16, 15, 24, 0.9); box-shadow: inset 0 0 0 1px var(--l); direction: rtl; }
+.dg-sens-t { font-weight: 800; font-size: 1rem; color: #fff; } .dg-sens-r { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.dg-sens select, .dg-sens-n { height: 46px; border: 0; border-radius: 14px; background: rgba(255, 255, 255, 0.09); color: #fff; font: 800 1rem var(--ft); } .dg-sens select { padding: 0 14px; cursor: pointer; } .dg-sens option { background: #15151b; color: #f5f5f0; }
+.dg-sens-n { display: flex; align-items: center; overflow: hidden; direction: ltr; }
+.dg-sens-n input { width: 78px; height: 46px; border: 0; background: none; color: #fff; text-align: center; font: 800 1.1rem var(--fd); font-variant-numeric: tabular-nums; appearance: textfield; -moz-appearance: textfield; } .dg-sens-n input::-webkit-inner-spin-button { display: none; }
+.dg-sens-n button { width: 44px; height: 46px; border: 0; background: rgba(255, 255, 255, 0.07); color: #fff; font: 800 1.4rem/1 var(--ft); cursor: pointer; } .dg-sens-n button:hover, .dg-sens select:hover { background: rgba(255, 255, 255, 0.17); } .dg-sens-n button:active { background: var(--h); }
+.dg-sens.is-slim { margin-top: 26px; padding: 7px 18px 7px 7px; border-radius: 99px; } .dg-sens.is-slim > :not(.dg-sens-z), .dg-sens:not(.is-slim) > .dg-sens-z { display: none; }
+.dg-sens-z { display: flex; align-items: center; gap: 10px; font-weight: 500; font-size: 0.98rem; color: rgba(245, 245, 240, 0.78); white-space: nowrap; } .dg-sens-z b { font: 800 1.02rem var(--fd); color: #fff; font-variant-numeric: tabular-nums; }
+.dg-sens-z button { height: 36px; margin-right: 6px; padding: 0 16px; border: 0; border-radius: 99px; background: rgba(255, 255, 255, 0.12); color: #fff; font: 800 0.95rem var(--ft); cursor: pointer; } .dg-sens-z button:hover { background: rgba(255, 255, 255, 0.22); }
+.dg-sens :focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+.dg-sens-a { border: 0; padding: 8px 16px; border-radius: 99px; background: rgba(var(--h-rgb), 0.26); color: #fff; font: 800 0.92rem var(--ft); cursor: pointer; } .dg-sens-a:hover { background: rgba(var(--h-rgb), 0.45); } .dg-sens-a[hidden] { display: none; }
+.dg-sens-k { font-weight: 500; font-size: 0.88rem; color: rgba(245, 245, 240, 0.62); } .dg-sens kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 7px; background: rgba(255, 255, 255, 0.13); font: 800 0.9rem/1 var(--ft); color: #fff; }
+
+/* ───── הגרלת המפה ───── */
+.dg-over.is-maps { background: radial-gradient(circle at 50% 42%, #1f1a3a, #07070c 75%); overflow: hidden; transition: opacity 0.75s ease-in 0.1s; } .dg-over.is-maps.is-out { opacity: 0; }
 .dg-maps { display: grid; justify-items: center; gap: calc(var(--u, 5px) * 6); width: 100%; direction: rtl; }
-.dg-mrow { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u, 5px) * 3); --w: calc(var(--u, 5px) * 38); }
-.dg-maps.n4 .dg-mrow { max-width: calc(var(--u, 5px) * 84); --w: calc(var(--u, 5px) * 35); }
+.dg-mrow { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u, 5px) * 2.4); --w: calc(var(--u, 5px) * 38); }
 .dg-map { position: relative; margin: 0; width: var(--w); opacity: 0.5; transition: opacity 0.12s, transform 0.5s cubic-bezier(0.2, 1.5, 0.4, 1), filter 0.4s; }
-.dg-mpic { position: relative; display: block; aspect-ratio: 16 / 10; border-radius: calc(var(--u, 5px) * 2); overflow: hidden; background: #20202e; box-shadow: 0 0 0 calc(var(--u, 5px) * 0.3) rgba(255, 255, 255, 0.14); }
-.dg-mpic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.dg-mpic { position: relative; display: block; aspect-ratio: 16 / 10; border-radius: calc(var(--u, 5px) * 2.2); overflow: hidden; background: #20202e; box-shadow: 0 0 0 calc(var(--u, 5px) * 0.3) rgba(255, 255, 255, 0.14); } .dg-mpic img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .dg-map figcaption { margin-top: calc(var(--u, 5px) * 1); text-align: center; font-weight: 800; font-size: calc(var(--u, 5px) * 3.4); color: #f5f5f0; }
 .dg-map.is-at { opacity: 1; } .dg-map.is-at .dg-mpic { box-shadow: 0 0 0 calc(var(--u, 5px) * 0.7) #fff; }
-.is-done .dg-map { opacity: 0.2; filter: grayscale(0.7); }
-.is-done .dg-map.is-win { z-index: 2; opacity: 1; filter: none; transform: scale(1.2); }
-.is-done .dg-map.is-win figcaption { opacity: 0; }
-/* האור הלבן מאחורי התמונה שיצאה */
-.dg-map.is-win::before { content: ''; position: absolute; left: 50%; top: calc(var(--w) * 0.3125); width: calc(var(--w) * 2); height: calc(var(--w) * 1.6); transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.42) 48%, transparent); animation: dg-glow 0.6s ease-out, dg-pulse 1.5s ease-in-out 0.6s infinite alternate; }
-@keyframes dg-glow { from { opacity: 0; } } @keyframes dg-pulse { to { opacity: 0.68; } }
-.dg-mnum { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--w) * 0.625); display: grid; place-items: center; font-style: normal; font-family: var(--display, 'Unbounded', 'Heebo', sans-serif); font-weight: 900; font-size: calc(var(--w) * 0.5); line-height: 1; color: #fff; text-shadow: 0 0 calc(var(--u, 5px) * 1) #000, 0 calc(var(--u, 5px) * 0.8) calc(var(--u, 5px) * 4) #000; animation: dg-num 0.35s cubic-bezier(0.2, 1.4, 0.4, 1); }
-@keyframes dg-num { from { transform: scale(1.9); opacity: 0; } }
-.dg-mtxt { position: relative; z-index: 3; display: grid; justify-items: center; min-height: calc(var(--u, 5px) * 17); text-align: center; }
-.dg-mtxt span { font-weight: 700; font-size: calc(var(--u, 5px) * 4); color: rgba(245, 245, 240, 0.82); }
-.dg-mtxt b { font-family: var(--display, 'Unbounded', 'Heebo', sans-serif); font-weight: 900; font-size: calc(var(--u, 5px) * 8.5); line-height: 1.25; color: #fff; animation: dg-num 0.4s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.is-done .dg-map { opacity: 0; filter: grayscale(0.7); transition-duration: 0.3s, 0.7s, 0.4s; } .is-done .dg-map.is-win { z-index: 2; opacity: 1; filter: none; transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(var(--ws, 1.62)); } .is-done .dg-map.is-win figcaption { opacity: 0; }
+/* האור הלבן מאחורי התמונה שיצאה. תמונה מוכנה: כשהדפדפן צייר את המעבר הזה לבד הוא עצר לרבע שנייה, בדיוק ברגע של התוצאה */
+.dg-map.is-win::before { content: ''; position: absolute; left: 50%; top: calc(var(--w) * 0.3125); width: calc(var(--w) * 2); height: calc(var(--w) * 1.6); transform: translate(-50%, -50%); background: url(img/glow.webp) center / 100% 100% no-repeat; animation: dg-in 0.6s ease-out, dg-pulse 1.5s ease-in-out 0.6s infinite alternate; } @keyframes dg-pulse { to { opacity: 0.68; } }
+.dg-mnum { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--w) * 0.625); display: grid; place-items: center; font-style: normal; font-family: var(--fd); font-weight: 900; font-size: calc(var(--w) * 0.5); line-height: 1; color: #fff; text-shadow: 0 0 calc(var(--u, 5px) * 1) #000, 0 calc(var(--u, 5px) * 0.8) calc(var(--u, 5px) * 4) #000; animation: dg-num 0.35s cubic-bezier(0.2, 1.4, 0.4, 1); } @keyframes dg-num { from { transform: scale(1.9); opacity: 0; } }
+.dg-mtxt { position: relative; z-index: 3; display: grid; justify-items: center; min-height: calc(var(--u, 5px) * 17); text-align: center; } .dg-mtxt span { font-weight: 700; font-size: calc(var(--u, 5px) * 4); color: rgba(245, 245, 240, 0.82); }
+.dg-mtxt b { font-family: var(--fd); font-weight: 900; font-size: calc(var(--u, 5px) * 8.5); line-height: 1.25; letter-spacing: -0.02em; color: #fff; animation: dg-num 0.4s cubic-bezier(0.2, 1.4, 0.4, 1); }
 
-/* כפתור מסך מלא */
-/* יושב בשורה העליונה, כדי לא להסתיר כפתורים של המשחק */
-.dg:not(.is-spec) .dg-top { position: relative; padding-left: 62px; }
-.dg-full { position: absolute; top: 50%; left: 10px; margin-top: -21px; z-index: 5; width: 42px; height: 42px; padding: 9px; border: 0; border-radius: 12px; background: rgba(8, 8, 14, 0.6); color: #fff; cursor: pointer; opacity: 0.75; transition: opacity 0.15s, background 0.15s; }
-.dg-full:hover { opacity: 1; background: rgba(40, 40, 58, 0.9); } .dg-full:focus-visible { opacity: 1; outline: 3px solid #fff; }
-.dg-full svg { display: block; width: 24px; height: 24px; fill: currentColor; }
-.dg.is-full { position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column; width: 100%; height: 100%; border: 0; border-radius: 0; background: #08080b; }
-.dg.is-full .dg-top { padding: 8px 18px 8px 62px; padding-top: max(8px, env(safe-area-inset-top)); }
-.dg.is-full .dg-stage { flex: 1; height: auto !important; min-height: 0 !important; }
+/* ───── התוצאה ───── */
+.dg-over.is-res { --win: #aab2c6; --win-rgb: 130, 138, 160; background: rgba(5, 5, 9, 0.8); overflow: hidden; animation: dg-in 0.35s ease-out; }
+.dg-over.is-res.is-host { --win: var(--h); --win-rgb: var(--h-rgb); } .dg-over.is-res.is-guest { --win: var(--g); --win-rgb: var(--g-rgb); }
+.dg-over.is-res::before { content: ''; position: absolute; inset: 0; background: radial-gradient(58% 70% at 50% 40%, rgba(var(--win-rgb), 0.42), rgba(var(--win-rgb), 0.1) 62%, transparent); } .dg-over.is-res.is-lose::before { opacity: 0.35; }
+.dg-res { position: relative; display: grid; justify-items: center; text-align: center; direction: rtl; } .dg-res > * { position: relative; }
+/* קרני אור מסתובבות מאחורי הגביע (תמונה מוכנה, duel-games.js) */
+.dg-rays { position: absolute !important; inset: calc(var(--u, 5px) * 17) auto auto 50% !important; width: calc(var(--u, 5px) * 210) !important; height: calc(var(--u, 5px) * 210) !important; margin: calc(var(--u, 5px) * -105) 0 0 calc(var(--u, 5px) * -105); color: var(--win); opacity: 0.4; }
+.dg-cup { width: calc(var(--u, 5px) * 33); height: auto; overflow: visible; animation: dg-cup 0.75s cubic-bezier(0.2, 1.6, 0.4, 1) both, dg-float 2.6s ease-in-out 0.8s infinite alternate; }
+@keyframes dg-cup { from { transform: translateY(calc(var(--u, 5px) * -40)) scale(0.4) rotate(-18deg); opacity: 0; } } @keyframes dg-float { to { transform: translateY(calc(var(--u, 5px) * -1.6)); } }
+.dg-res-t { display: block; font-family: var(--fd); font-weight: 900; font-size: calc(var(--u, 5px) * 15); line-height: 1.15; letter-spacing: -0.03em; max-width: calc(var(--u, 5px) * 130); overflow-wrap: anywhere; animation: dg-slam 0.55s cubic-bezier(0.2, 1.5, 0.4, 1) 0.18s both; } .dg.is-spec .dg-res-t { font-size: calc(var(--u, 5px) * 10); }
+@keyframes dg-slam { from { transform: scale(2.4); opacity: 0; } }
+.dg-res.is-win .dg-res-t { color: #fff; text-shadow: 0 0 calc(var(--u, 5px) * 5) var(--win), 0 calc(var(--u, 5px) * 0.7) 0 var(--win); }
+.dg-res.is-lose .dg-res-t { color: #aab2c6; animation: dg-drop 0.9s cubic-bezier(0.3, 0, 0.3, 1) both; } @keyframes dg-drop { from { transform: translateY(calc(var(--u, 5px) * -14)); opacity: 0; } }
+.dg-final { display: flex; align-items: stretch; gap: calc(var(--u, 5px) * 1.6); margin: calc(var(--u, 5px) * 2.4) 0 0; direction: ltr; animation: dg-up 0.5s ease-out 0.45s both; } @keyframes dg-up { from { transform: translateY(calc(var(--u, 5px) * 6)); opacity: 0; } } .dg-final em { display: none; }
+.dg-fs { display: grid; align-content: center; gap: calc(var(--u, 5px) * 0.4); min-width: calc(var(--u, 5px) * 27); padding: calc(var(--u, 5px) * 1.7) calc(var(--u, 5px) * 3.2); border-radius: calc(var(--u, 5px) * 3); background: rgba(16, 16, 24, 0.92); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); color: #f5f5f0; }
+.dg-fs i { font-style: normal; font-weight: 800; font-size: calc(var(--u, 5px) * 3.3); max-width: calc(var(--u, 5px) * 38); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: plaintext; } .dg-fs.is-host i { color: var(--h); } .dg-fs.is-guest i { color: var(--g); }
+.dg-fs b { font-family: var(--fd); font-weight: 900; font-size: calc(var(--u, 5px) * 8); line-height: 1.1; }
+.dg-res.is-win .dg-fs.is-first { background: var(--win); box-shadow: none; } .dg-res.is-win .dg-fs.is-first i, .dg-res.is-win .dg-fs.is-first b { color: #0a0a10; }
+.dg-note { margin: calc(var(--u, 5px) * 1.8) 0 0; font-weight: 700; font-size: calc(var(--u, 5px) * 3.2); color: rgba(245, 245, 240, 0.76); }
+.dg-exit { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: calc(var(--u, 5px) * 2.8); pointer-events: auto; animation: dg-in 0.4s ease-out both; } .dg-exit[hidden] { display: none; } .dg-exit .du-btn.is-ghost { background: rgba(16, 16, 24, 0.92); }
+
+/* ───── כפתורים בפינות: מסך מלא ועוצמת קול ───── */
+.dg-full, .dg-vb, .dg-sb { display: grid; place-items: center; width: 42px; height: 42px; padding: 9px; border: 0; border-radius: 13px; background: rgba(8, 8, 14, 0.6); color: #fff; cursor: pointer; opacity: 0.8; transition: opacity 0.15s, background-color 0.15s; }
+.dg-full:hover, .dg-vb:hover, .dg-sb:hover, .dg-vb[aria-expanded="true"], .dg-sb[aria-expanded="true"] { opacity: 1; background: rgba(40, 40, 58, 0.9); } .dg-full:focus-visible, .dg-vb:focus-visible, .dg-sb:focus-visible { opacity: 1; outline: 3px solid #fff; outline-offset: 0; }
+.dg-full svg, .dg-vb svg, .dg-sb svg { display: block; width: 24px; height: 24px; fill: currentColor; }
+.dg-mb { position: absolute; top: 50%; left: 59px; margin-top: -21px; z-index: 7; } .dg.has-sens .dg-top { padding-left: 114px; padding-right: 114px; }
+.dg-mp { position: absolute; top: calc(100% + 10px); left: 0; } .dg-mp[hidden] { display: none; } .dg-mp .dg-sens { margin: 0; width: max-content; background: rgba(16, 15, 24, 0.98); border: 1px solid var(--l); box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.8); }
+.dg-full { position: absolute; top: 50%; left: 11px; margin-top: -21px; z-index: 5; } .dg-vol { position: absolute; top: 50%; right: 11px; margin-top: -21px; z-index: 7; direction: rtl; }
+@media (max-width: 640px) { .dg-full, .dg-vb { width: 38px; height: 38px; padding: 7px; } .dg-full { left: 5px; margin-top: -19px; } .dg-vol { right: 5px; margin-top: -19px; } }
+.dg-vb .x, .dg-vb.is-off .w1, .dg-vb.is-off .w2, .dg-vb.is-low .w2 { display: none; } .dg-vb.is-off .x { display: inline; } .dg-vb.is-off { color: #ff6b8e; }
+.dg-vp { position: absolute; top: calc(100% + 10px); right: 0; width: 220px; padding: 16px; border-radius: 18px; background: rgba(16, 15, 24, 0.98); border: 1px solid var(--l); box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.8); display: grid; gap: 14px; } .dg-vp[hidden] { display: none; }
+.dg-vr { -webkit-appearance: none; appearance: none; width: 100%; height: 8px; margin: 8px 0; border-radius: 99px; direction: ltr; cursor: pointer; background: linear-gradient(to right, var(--h) var(--p, 100%), rgba(255, 255, 255, 0.14) var(--p, 100%)); }
+.dg-vr::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 0 0 4px rgba(var(--h-rgb), 0.35); } .dg-vr::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 0 0 4px rgba(var(--h-rgb), 0.35); } .dg-vr:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+.dg-vm { border: 0; min-height: 42px; border-radius: 13px; padding: 6px 12px; background: rgba(255, 255, 255, 0.08); color: #fff; font: 800 0.95rem var(--ft); cursor: pointer; } .dg-vm:hover { background: rgba(255, 255, 255, 0.14); } .dg-vm[aria-pressed="true"] { background: var(--acc-fill, #7c3aed); color: var(--on-acc, #fff); } .dg-vm:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* ───── מסך מלא ───── */
+.dg.is-full { position: fixed; inset: 0; z-index: 2147483000; width: 100%; height: 100% !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; padding-top: env(safe-area-inset-top); }
+.dg.is-full .dg-stage { flex: none !important; height: calc(100% - var(--top)) !important; min-height: 0 !important; }
 .dg-lock, .dg-lock body { overflow: hidden; }
 
-/* מי שכיבה אנימציות במחשב: בלי תנועות גדולות (קרניים שמסתובבות, כותרת שקופצת על כל המסך). הקונפטי נשאר, הוא חלק מהמשחק */
-@media (prefers-reduced-motion: reduce) { .dg-rays, .dg-res-t, .dg-final { animation: dg-in 0.4s ease-out; } }
+/* ───── צפייה באתר: על מי מסתכלים (שחקן אחד, שניהם, מבט על) ───── */
+.dg-pov { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 6; display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: rgba(8, 8, 14, 0.8); border: 1px solid var(--l); max-width: calc(100% - 24px); } .dg-pov[hidden] { display: none; }
+.dg-pov button { flex: 0 1 auto; min-width: 0; max-width: 180px; min-height: 40px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: plaintext; border: 0; border-radius: 999px; padding: 6px 17px; background: transparent; color: rgba(245, 245, 240, 0.74); font: 800 0.92rem var(--ft); cursor: pointer; transition: background-color 0.15s, color 0.15s; }
+.dg-pov button:hover { color: #fff; background: rgba(255, 255, 255, 0.08); } .dg-pov button[aria-pressed="true"] { color: #fff; background: rgba(255, 255, 255, 0.16); }
+.dg-pov button.is-host[aria-pressed="true"] { background: var(--acc-fill, #7c3aed); color: var(--on-acc, #fff); } .dg-pov button.is-guest[aria-pressed="true"] { background: var(--g); color: #14060c; } .dg-pov button:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
+@media (max-width: 520px) { .dg-pov button { padding: 6px 11px; font-size: 0.8rem; max-width: 116px; } }
+
+/* ============================================================
+   duel.html: הכרטיסים של הקרב
+   ============================================================ */
+.du-more { margin-top: 8px; }
+.is-playing .du-more, .is-app .du-more, .is-direct .du-more, .is-pvp .du-more { display: none; }
+/* ארבעת השלבים: קנייה, אישור, מוכנים, גלגל */
+.du-steps { display: flex; max-width: 540px; margin: 0 auto clamp(20px, 3.4vw, 30px); padding: 0; list-style: none; }
+.du-steps li { position: relative; flex: 1; display: grid; justify-items: center; align-content: start; gap: 8px; font-size: 0.86rem; font-weight: 700; color: var(--mute); }
+.du-steps li::before { content: ''; position: absolute; top: 17px; left: 50%; width: 100%; height: 2px; background: rgba(255, 255, 255, 0.1); } .du-steps li:first-child::before { display: none; }
+.du-steps b { position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #1b1a23; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.13); font-family: var(--display); font-weight: 800; font-size: 0.86rem; }
+.du-steps svg { width: 18px; height: 18px; fill: currentColor; }
+.du-steps .is-ok::before, .du-steps .is-now::before { background: rgba(var(--acc-rgb), 0.75); } .du-steps .is-ok b { color: var(--acc); box-shadow: inset 0 0 0 1px rgba(var(--acc-rgb), 0.75); }
+.du-steps .is-now { color: var(--ink); } .du-steps .is-now b { background: var(--acc-fill); color: var(--on-acc); box-shadow: 0 0 0 5px rgba(var(--acc-rgb), 0.2); }
+@media (max-width: 480px) { .du-steps li { font-size: 0.76rem; } }
+/* התור: כמה צופים לפני (בזמן שמחכים ש-GalGM יאשר) */
+.du-card .du-q { display: inline-block; margin: 4px auto 10px; padding: 7px 16px; border-radius: 999px; background: rgba(var(--acc-rgb), 0.14); border: 1px solid rgba(var(--acc-rgb), 0.4); color: var(--ink); font-weight: 700; }
+.du-btn.is-kick { background: #53fc18; color: #04140a; } .du-btn.is-big { min-height: 62px; padding: 0 38px; font-size: 1.25rem; font-weight: 900; } .du-btn.is-big svg { width: 25px; height: 25px; }
+.du-more1 { margin: 0; text-align: center; color: var(--mute); font-size: 0.9rem; }
+/* בזמן קרב: פס דק מתחת למשחק */
+.du-m.is-strip { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; padding: 9px 16px; border-radius: 18px; }
+.du-m.is-strip p { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0; } .du-m.is-strip b { color: var(--ink); unicode-bidi: isolate; } .du-m.is-strip .du-small { flex-basis: 100%; }
+.du-toast { position: fixed; left: 50%; bottom: 26px; z-index: 95; max-width: min(460px, calc(100vw - 28px)); padding: 13px 22px; border-radius: 18px; background: rgba(22, 20, 30, 0.98); border: 1px solid rgba(var(--acc-rgb), 0.5); box-shadow: 0 22px 60px -16px rgba(0, 0, 0, 0.9); font-weight: 700; text-align: center; opacity: 0; transform: translate(-50%, 16px); pointer-events: none; transition: opacity 0.25s ease, transform 0.35s var(--spring); } .du-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+/* הקלטה של קרב שסומן (רק GalGM) */
+.rec-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; font-weight: 700; } .rec-bar b { color: var(--acc); } .rec-t { min-width: 96px; font-variant-numeric: tabular-nums; direction: ltr; text-align: center; }
+.rec-bar button, .rec-bar a { min-height: 38px; padding: 0 16px; display: inline-flex; align-items: center; border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font: inherit; text-decoration: none; cursor: pointer; } .rec-bar button:hover, .rec-bar a:hover { box-shadow: inset 0 0 0 1px var(--acc); }
+
+/* ───── בזמן קרב באתר: המשחק ממלא את המסך ───── */
+.is-playing .rq-bar, .is-playing .zone-head { display: none; }
+.is-playing .rq-wrap { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: none; height: 100vh; height: 100dvh; margin: 0; padding: 12px; } .is-app.is-playing .rq-wrap { height: auto; padding: 0 8px 8px; }
+.is-playing .du-arena { flex: 1; min-height: 0; margin: 0; } .is-playing .du-panel { flex: none; gap: 8px; } .is-playing .du-panel:empty { display: none; }
+.is-playing .du-arena .dg { height: 100%; } .is-playing .du-arena .dg-stage { flex: 1; height: auto; min-height: 0; }
+@media (max-width: 640px) { .is-playing .rq-wrap { padding: 0; gap: 0; } .is-playing .du-arena .dg:not(.g-aim) { border-width: 0; border-radius: 0; } .is-playing .du-panel { padding: 6px; } }
+/* GALGAIM: השטח נשאר בדיוק בגודל שהיה, כדי שהמטרות והכוונת יהיו זהות למה שהיה תמיד */
+.is-aim.is-playing .rq-wrap { height: auto; min-height: 100vh; padding: 0; } .is-aim.is-playing .du-arena { width: 100%; display: grid; align-content: center; max-width: calc(1100px + var(--sbw, 0px)); margin: 0 auto; padding: 0 calc(clamp(16px, 4vw, 44px) + var(--sbw, 0px) / 2); }
+.is-aim.is-playing .du-panel { width: min(1012px, calc(100% - 32px)); margin: 0 auto 12px; }
+.dg.g-aim.is-full { --top: 56.578125px; }
+.is-playing .du-arena .dg.g-aim:not(.is-full) { width: min(1100px, 100%); margin: 0 auto; height: auto; } .is-playing .du-arena .g-aim:not(.is-full) .dg-stage { flex: none; height: min(70vh, 640px); }
+@media (max-width: 640px) { .is-playing .du-arena .g-aim:not(.is-full) .dg-stage { height: 72vh; } }
+.is-aim.is-app.is-playing .rq-wrap { min-height: 0; } .is-aim.is-app.is-playing .du-arena { flex: none; max-width: none; padding: 0 14px; } .is-app.is-playing .du-arena .dg.g-aim:not(.is-full) { width: 100%; } .is-app.is-playing .du-arena .g-aim:not(.is-full) .dg-stage { height: calc(100vh - 190px); min-height: 360px; }
 
 /* ============================================================
    החלונית במחשב (GalGM-1v1, ‎?app=1‎): בלי מסגרת של ווינדוס.
    פס עליון משלה (גוררים ממנו), וכרטיס אתגר אחד גדול.
    ============================================================ */
+.is-app .rq-bar, .is-app .zone-head, .is-direct .zone-head { display: none; }
 .is-app, .is-app body { height: 100%; overflow: hidden; }
 .is-app { background: #0c0a13; }
 .is-app body { background:
@@ -91,7 +198,7 @@
 .is-app .rq-wrap::-webkit-scrollbar { display: none; }
 .is-app body::before, .is-app body::after { display: none; }
 .is-app .rq-wrap { flex: 1; display: flex; flex-direction: column; width: 100%; max-width: none; margin: 0; padding: 0 14px 14px; }
-.is-app .du-panel { flex: 1; align-content: start; }
+.is-app:not(.is-playing) .du-panel { flex: 1; align-content: start; }
 .is-app.is-host .du-panel:has(.ap-card) { display: flex; flex-direction: column; }
 .is-app .du-tools { justify-content: center; padding: 4px 0 2px; opacity: 0.7; }
 
@@ -138,8 +245,8 @@
 .ap-chip svg { width: 16px; height: 16px; fill: currentColor; }
 
 .ap-btns { width: 100%; max-width: 348px; display: grid; gap: 10px; margin-top: 26px; }
-.ap-go { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; height: 62px; border: 0; border-radius: 20px; cursor: pointer; overflow: hidden; color: #fff; font: 900 20px/1 'Heebo', sans-serif;
-  background: linear-gradient(180deg, #9b5cff, #6d28d9); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), inset 0 -3px 0 rgba(0, 0, 0, 0.22), 0 14px 34px -12px rgba(124, 58, 237, 0.95); transition: transform 0.18s cubic-bezier(0.2, 1.6, 0.4, 1), filter 0.15s; }
+.ap-go { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; height: 62px; border: 0; border-radius: 20px; cursor: pointer; overflow: hidden; color: var(--on-acc, #fff); font: 900 20px/1 'Heebo', sans-serif;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0) 62%, rgba(0, 0, 0, 0.12)), var(--acc-fill, #7c3aed); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), inset 0 -3px 0 rgba(0, 0, 0, 0.22), 0 14px 34px -12px rgba(var(--acc-rgb, 124, 58, 237), 0.7); transition: transform 0.18s cubic-bezier(0.2, 1.6, 0.4, 1), filter 0.15s; }
 .ap-go::before { content: ''; position: absolute; top: 0; bottom: 0; left: -40%; width: 34%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.34), transparent); transform: skewX(-18deg); animation: ap-shine 2.8s ease-in-out infinite; }
 @keyframes ap-shine { 0%, 55% { left: -40%; } 100% { left: 125%; } }
 .ap-go:hover { transform: translateY(-2px); filter: brightness(1.1); }
@@ -159,58 +266,3 @@
 @keyframes ap-in { from { opacity: 0; transform: translateY(14px); } }
 @keyframes ap-pop { from { opacity: 0; transform: scale(0.5) rotate(-25deg); } }
 @keyframes ap-bg { from { opacity: 0; transform: translate(-50%, -50%) rotate(-9deg) scale(1.25); } }
-@media (prefers-reduced-motion: reduce) { .ap-card > *, .ap-ring, .ap-kick i, .ap-go::before { animation: none !important; } }
-
-/* בזמן משחק בתוך החלונית */
-.is-app .du-arena { margin: 0 0 10px; }
-.is-app .dg-stage { height: calc(100vh - 190px); }
-
-/* ── "אני מוכן": אחרי הגלגל, המשחק מתחיל רק כש-GalGM לוחץ ── */
-.dg-over.is-ask { pointer-events: auto; background: rgba(7, 6, 12, 0.78); }
-.dg-ask { display: grid; justify-items: center; gap: 10px; text-align: center; direction: rtl; animation: dg-in 0.3s ease-out; }
-.dg-ask-g { font-family: var(--display, 'Unbounded', 'Heebo', sans-serif); font-weight: 900; font-size: clamp(1.5rem, 5vw, 2.6rem); letter-spacing: -0.02em; color: #fff; }
-.dg-ask-m { font-weight: 700; font-size: 1.05rem; color: rgba(245, 245, 240, 0.7); }
-.dg-ask-b { position: relative; margin-top: 14px; min-width: min(320px, 70vw); height: 72px; padding: 0 40px; border: 0; border-radius: 22px; cursor: pointer; overflow: hidden; color: #fff; font: 900 1.5rem/1 'Heebo', sans-serif;
-  background: linear-gradient(180deg, #9b5cff, #6d28d9); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), inset 0 -3px 0 rgba(0, 0, 0, 0.22), 0 16px 40px -12px rgba(124, 58, 237, 0.95); transition: transform 0.18s cubic-bezier(0.2, 1.6, 0.4, 1), filter 0.15s; animation: dg-askp 1.5s ease-in-out infinite; }
-.dg-ask-b:hover { transform: translateY(-2px); filter: brightness(1.1); } .dg-ask-b:active { transform: translateY(1px) scale(0.985); }
-.dg-ask-b:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
-@keyframes dg-askp { 50% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), inset 0 -3px 0 rgba(0, 0, 0, 0.22), 0 16px 40px -12px rgba(124, 58, 237, 0.95), 0 0 0 10px rgba(155, 92, 255, 0.16); } }
-.dg-ask-k { font-weight: 500; font-size: 0.86rem; color: rgba(245, 245, 240, 0.5); }
-.dg-ask .dg-wait { margin-top: 12px; font-size: 1.15rem; color: rgba(245, 245, 240, 0.85); }
-@media (prefers-reduced-motion: reduce) { .dg-ask, .dg-ask-b { animation: none; } }
-
-/* התור: כמה צופים לפני (בזמן שמחכים ש-GalGM יאשר) */
-.du-q { display: inline-block; margin: 2px auto 4px; padding: 6px 14px; border-radius: 999px; background: rgba(168, 119, 255, 0.14); border: 1px solid rgba(168, 119, 255, 0.4); color: #e6d9ff; font-weight: 700; }
-
-/* צפייה באתר: על מי מסתכלים (שחקן אחד, שניהם, מבט על) */
-.dg-pov { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 6; display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(8, 8, 14, 0.72); border: 1px solid rgba(255, 255, 255, 0.1); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); max-width: calc(100% - 24px); }
-.dg-pov button { flex: 0 1 auto; min-width: 0; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: plaintext; border: 0; border-radius: 999px; padding: 8px 14px; background: transparent; color: rgba(245, 245, 240, 0.7); font: 800 0.82rem Heebo, sans-serif; cursor: pointer; transition: background 0.15s, color 0.15s; }
-.dg-pov button:hover { color: #fff; background: rgba(255, 255, 255, 0.07); }
-.dg-pov button[aria-pressed="true"] { color: #fff; background: rgba(255, 255, 255, 0.14); }
-.dg-pov button.is-host[aria-pressed="true"] { background: var(--acc, #a877ff); }
-.dg-pov button.is-guest[aria-pressed="true"] { background: #ff4d8d; color: #fff; }
-.dg-pov button:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
-@media (max-width: 520px) { .dg-pov button { padding: 7px 10px; font-size: 0.76rem; max-width: 110px; } }
-.dg-pov[hidden] { display: none; }
-
-/* עוצמת הקול של המשחק: כפתור רמקול בפינה, פס הנמכה וכפתור השתקה */
-.dg.has-vol .dg-top { position: relative; padding-right: 62px; }
-.dg-vol { position: absolute; top: 50%; right: 10px; margin-top: -21px; z-index: 7; direction: rtl; }
-.dg-vb { display: grid; place-items: center; width: 42px; height: 42px; padding: 9px; border: 0; border-radius: 12px; background: rgba(8, 8, 14, 0.6); color: #fff; cursor: pointer; opacity: 0.75; transition: opacity 0.15s, background 0.15s; }
-.dg-vb:hover, .dg-vb[aria-expanded="true"] { opacity: 1; background: rgba(40, 40, 58, 0.9); }
-.dg-vb:focus-visible { opacity: 1; outline: 3px solid #fff; }
-.dg-vb svg { display: block; width: 24px; height: 24px; fill: currentColor; }
-.dg-vb .x, .dg-vb.is-off .w1, .dg-vb.is-off .w2, .dg-vb.is-low .w2 { display: none; }
-.dg-vb.is-off .x { display: inline; }
-.dg-vb.is-off { color: #ff6b8e; }
-.dg-vp { position: absolute; top: calc(100% + 8px); right: 0; width: 210px; padding: 14px; border-radius: 16px; background: rgba(16, 15, 24, 0.97); border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.8); display: grid; gap: 12px; }
-.dg-vp[hidden] { display: none; }
-.dg-vr { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; margin: 6px 0; border-radius: 99px; direction: ltr; cursor: pointer; background: linear-gradient(to right, var(--acc, #a877ff) var(--p, 100%), rgba(255, 255, 255, 0.14) var(--p, 100%)); }
-.dg-vr::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 0 0 4px rgba(168, 119, 255, 0.35); }
-.dg-vr::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 0 0 4px rgba(168, 119, 255, 0.35); }
-.dg-vr:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
-.dg-vm { border: 0; border-radius: 12px; padding: 9px 12px; background: rgba(255, 255, 255, 0.08); color: #fff; font: 800 0.85rem Heebo, sans-serif; cursor: pointer; }
-.dg-vm:hover { background: rgba(255, 255, 255, 0.14); }
-.dg-vm[aria-pressed="true"] { background: var(--acc, #a877ff); }
-.dg-vm:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-.dg.is-full.has-vol .dg-top { padding-right: 62px; }

@@ -232,7 +232,7 @@
   });
   $('#storeBody').addEventListener('click', function (e) {
     var t = e.target.closest('button'); if (!t || !t.id) return;
-    if (t.id === 'storeConnect') { t.disabled = true; location.href = GMAuth.base + '/auth/kick/start?store=1&ret=' + encodeURIComponent(location.origin + location.pathname); }
+    if (t.id === 'storeConnect') { t.disabled = true; location.href = GMAuth.startUrl('store=1&'); }
     else if (t.id === 'storeCreate') { t.disabled = true; act('/owner/store/create', { cost: +$('#storeCost').value }, 'הפריט נוצר בחנות'); }
     else if (t.id === 'storeSaveCost') act('/owner/store/update', { cost: +$('#storeCost').value }, 'המחיר עודכן בקיק');
     else if (t.id === 'storePause') act('/owner/store/update', { paused: !(state.store.reward && state.store.reward.paused) }, 'עודכן בקיק');

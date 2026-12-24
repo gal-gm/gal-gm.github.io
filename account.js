@@ -1,7 +1,7 @@
 /* ============================================================
    כפתור "התחברות עם קיק" בפס העליון של דף הבית.
    מתחברים פעם אחת, וזה נשמר לכל הדפים: בקשת שיר, דף המודים ו-GALGAIM (שם השיא עובר לחשבון לבד).
-   מחובר: תמונה + שם. לחיצה פותחת תפריט קטן: בקשת שיר, דף המודים (רק למודים ול-GalGM), יציאה.
+   מחובר: תמונה + שם. לחיצה פותחת תפריט קטן: הדפים, דף המודים (רק למודים ול-GalGM), יציאה, ויציאה מכל המכשירים.
    ============================================================ */
 (function () {
   'use strict';
@@ -18,7 +18,7 @@
 
   function paintIn(u) {
     var staff = u.role === 'owner' || u.role === 'mod';
-    var pic = /^https:\/\//.test(u.pic || '') ? '<img src="' + esc(u.pic) + '" alt="" referrerpolicy="no-referrer">' : '<i>' + esc(u.name.charAt(0).toUpperCase()) + '</i>';
+    var src = GMAuth.pic(u.pic), pic = src ? '<img src="' + esc(src) + '" alt="" referrerpolicy="no-referrer">' : '<i>' + esc(u.name.charAt(0).toUpperCase()) + '</i>';
     box.innerHTML =
       '<button class="acct-btn is-in" type="button" id="acctMe" aria-haspopup="true" aria-expanded="false">' + pic + '<span>' + esc(u.name) + '</span></button>' +
       '<div class="acct-menu" id="acctMenu" role="menu" hidden>' +
@@ -27,18 +27,27 @@
         (staff ? '<a role="menuitem" href="mods.html">דף המודים</a>' : '') +
         (u.dj || (u.role === 'owner' && !u.super) ? '<a role="menuitem" href="dj.html" style="color:#b98cff;font-weight:800;letter-spacing:.04em">DJ PANEL</a>' : '') +   // רק BenM570 ו-GalGM
         '<a role="menuitem" href="aim.html">GALGAIM</a>' +
+        '<a role="menuitem" href="arcade.html">1V1 ארקייד</a>' +
         '<button role="menuitem" type="button" id="acctOut">יציאה</button>' +
+        '<button role="menuitem" type="button" id="acctAll" style="opacity:.62">יציאה מכל המכשירים</button>' +
       '</div>';
     var btn = document.getElementById('acctMe'), menu = document.getElementById('acctMenu');
     function setOpen(open) { menu.hidden = !open; btn.setAttribute('aria-expanded', open ? 'true' : 'false'); }
     btn.addEventListener('click', function (e) { e.stopPropagation(); setOpen(menu.hidden); });
-    document.addEventListener('click', function (e) { if (!box.contains(e.target)) setOpen(false); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
-    document.getElementById('acctOut').addEventListener('click', function () {
-      GMAuth.logout().then(paintOut);
-      paintOut();
+    shut = function () { if (menu.isConnected) setOpen(false); };
+    document.getElementById('acctOut').addEventListener('click', function () { GMAuth.logout(); });
+    // מכל המכשירים: שתי לחיצות, כדי שזה לא יקרה בטעות
+    var all = document.getElementById('acctAll'), sure = 0;
+    all.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (!sure) { all.textContent = 'בטוח? לחיצה נוספת'; all.style.opacity = 1; sure = setTimeout(function () { sure = 0; all.textContent = 'יציאה מכל המכשירים'; all.style.opacity = '.62'; }, 5000); return; }
+      clearTimeout(sure); GMAuth.logout(true).then(function () { toast('יצאתם מכל המכשירים'); });
     });
   }
+  var shut = function () {};
+  document.addEventListener('click', function (e) { if (!box.contains(e.target)) shut(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') shut(); });
+  document.addEventListener('gm:logout', paintOut);
 
   function toast(text) {
     var t = document.createElement('div');

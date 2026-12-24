@@ -1,0 +1,127 @@
+/* ============================================================
+   LIVE ZONE: לכל כפתור ציור משלו שמתעורר כשהעכבר עליו (zone.js שם is-go).
+   שיר = תקליט שמסתובב, GALGAIM = כוונת שיורה במטרות, TTS = מיקרופון שמדבר, JUMPSCARE = רוח שקופצת,
+   TOP CHAT = פודיום שעולה והודעות שעפות, 1V1 = הגרלה בין המשחקים.
+   הכול בצבע האתר, בלי תמונות חדשות ובלי סאונד.
+   ============================================================ */
+.zt { color: var(--ink); }
+a.zt:hover, a.zt:focus-visible { color: var(--ink); border-color: rgba(var(--acc-rgb), 0.7); transform: translateY(-3px); box-shadow: 0 26px 70px -34px rgba(var(--glow-rgb), 0.95), 0 0 0 1px rgba(var(--acc-rgb), 0.28); }
+.zt::before { opacity: 0.85; }
+a.zt:hover::before, a.zt.is-go::before { opacity: 1; }
+/* אור רך שהולך אחרי העכבר */
+.zt::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 0.35s ease; background: radial-gradient(300px 260px at var(--mx, 30%) var(--my, 60%), rgba(var(--acc-rgb), 0.2), transparent 72%); }
+a.zt:hover::after { opacity: 1; }
+@media (hover: hover) { .zgrid:hover a.zt:not(:hover) { opacity: 0.62; } }
+.g-acc { stop-color: var(--acc); } .g-deep { stop-color: var(--acc-fill); } .g-lite { stop-color: #ffffff; stop-opacity: 0.92; }
+
+.zs { position: absolute; left: 0; top: 0; bottom: 0; z-index: -1; width: 47%; pointer-events: none; direction: ltr; }
+.zs svg { display: block; overflow: visible; }
+.zt:not(.zt-big):not(.zt-wide) .zt-body { padding-inline-end: 41%; }
+.zt:not(.zt-big):not(.zt-wide) .zt-sub { max-width: none; }
+
+/* ───── לבחור שיר: תקליט ───── */
+.zs-song { width: 100%; overflow: hidden; border-radius: inherit; }
+.zv { position: absolute; left: -9%; top: 50%; width: 65%; aspect-ratio: 1; transform: translate(0, -56%) scale(0.95); transition: transform 0.7s var(--ease); }
+.zt.is-go .zv { transform: translate(3.5%, -55%) scale(1); }
+.zv > span { position: absolute; border-radius: 50%; }
+.zv-disc { inset: 0; box-shadow: 0 30px 70px -20px #000, 0 0 0 1px rgba(255, 255, 255, 0.07);
+  background: radial-gradient(circle, transparent 0 36%, rgba(0, 0, 0, 0.55) 36.3% 37.6%, transparent 38% 53%, rgba(0, 0, 0, 0.5) 53.2% 54%, transparent 54.3% 66%, rgba(255, 255, 255, 0.05) 69.4% 70%, #0a0a0d 70.2%), repeating-radial-gradient(circle, #1b1b21 0 1.5px, #0d0d11 1.5px 4px); }
+/* הברק על התקליט נשאר במקום, רק התווית מסתובבת: ככה תקליט אמיתי נראה */
+.zv-shine { inset: 0; background: conic-gradient(from 22deg, transparent 0 3%, rgba(255, 255, 255, 0.17) 7%, transparent 13% 46%, rgba(var(--acc-rgb), 0.3) 54%, transparent 62% 100%); -webkit-mask: radial-gradient(circle, transparent 0 24.6%, #000 25%); mask: radial-gradient(circle, transparent 0 24.6%, #000 25%); }
+.zt.is-go .zv-shine { animation: zvShine 1.1s ease-in-out infinite alternate; }
+@keyframes zvShine { from { transform: rotate(-5deg); } to { transform: rotate(6deg); } }
+.zv-label { inset: 32.5%; background: var(--acc-fill); box-shadow: 0 0 0 5px rgba(0, 0, 0, 0.35), inset 0 0 0 2px rgba(255, 255, 255, 0.2); }
+.zv-label svg { width: 100%; height: 100%; fill: var(--on-acc); }
+.zv-label text { font: 800 8.6px/1 Unbounded, sans-serif; letter-spacing: 0.93px; opacity: 0.85; }
+.zv-hole { inset: 48.6%; background: #08080b; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25); }
+.zv-arm { position: absolute; left: 53%; top: 2%; width: auto; height: 56%; transform-origin: 76.7% 10.8%; transform: rotate(-12deg); transition: transform 0.8s var(--expo); }
+.zt.is-go .zv-arm { transform: rotate(14deg); }
+.zv-arm path { fill: none; stroke-linecap: round; stroke-linejoin: round; } .zv-arm .a1 { stroke: #dcd9e6; stroke-width: 7; } .zv-arm .a2 { fill: var(--acc); stroke: none; } .zv-arm .a3 { stroke: #ffffff; stroke-width: 4; } .zv-arm .a4 { fill: #24242c; stroke: rgba(255, 255, 255, 0.24); stroke-width: 2; } .zv-arm .a5 { fill: var(--acc-fill); }
+.zv-eq { position: absolute; inset: auto 0 0; height: 44%; display: flex; align-items: flex-end; gap: 5px; padding: 0 10px; opacity: 0; transition: opacity 0.45s ease; -webkit-mask: linear-gradient(#000, transparent); mask: linear-gradient(#000, transparent); }
+.zv-eq i { flex: 1; height: 100%; border-radius: 6px 6px 0 0; background: var(--acc); transform: scaleY(0.08); transform-origin: bottom; }
+.zt.is-go .zv-eq { opacity: 0.32; } .zt.is-go .zv-eq i { animation: zvEq var(--t, 0.5s) ease-in-out var(--w, 0s) infinite alternate; }
+@keyframes zvEq { from { transform: scaleY(0.08); } to { transform: scaleY(var(--h, 0.7)); } }
+.zv-notes { position: absolute; left: 32%; top: 36%; opacity: 0; transition: opacity 0.35s ease; } .zt.is-go .zv-notes { opacity: 1; }
+.zv-notes i { position: absolute; width: 34px; height: 34px; opacity: 0; } .zv-notes svg { width: 100%; height: 100%; fill: var(--ink); } .zv-notes i:nth-child(2n) svg { fill: var(--acc); }
+.zt.is-go .zv-notes i { animation: zvNote 2.1s cubic-bezier(.2, .6, .4, 1) var(--w, 0s) infinite; }
+.zv-notes i:nth-child(1) { --x: 210px; --y: -96px; --r: 24deg; } .zv-notes i:nth-child(2) { --x: 300px; --y: -10px; --r: -18deg; --w: 0.4s; } .zv-notes i:nth-child(3) { --x: 116px; --y: -170px; --r: -22deg; --w: 0.8s; } .zv-notes i:nth-child(4) { --x: 262px; --y: -150px; --r: 16deg; --w: 1.2s; } .zv-notes i:nth-child(5) { --x: 330px; --y: -84px; --r: 30deg; --w: 1.6s; }
+@keyframes zvNote { 0% { opacity: 0; transform: translate(0, 0) scale(0.3); } 16% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1.1); } }
+.zt-big .zt-body { position: relative; } .zt-big .zt-name { transition: transform 0.4s var(--ease); }
+
+/* ───── GALGAIM: הכוונת עוברת ממטרה למטרה ויורה ───── */
+.za-room { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: rgba(var(--acc-rgb), 0.24); stroke-width: 1; } .za-room path { vector-effect: non-scaling-stroke; }
+.zs-aim { -webkit-mask: linear-gradient(to left, transparent, #000 26%); mask: linear-gradient(to left, transparent, #000 26%); }
+.tg { position: absolute; left: var(--x); top: var(--y); width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: radial-gradient(circle, #ffffff 0 17%, #16151c 18.500% 40%, var(--acc) 41.500% 100%); box-shadow: 0 0 26px -2px rgba(var(--acc-rgb), 0.7), inset 0 0 0 2px rgba(255, 255, 255, 0.35); transition: transform 0.28s var(--spring), opacity 0.1s linear; }
+.tg:nth-of-type(1) { --x: 26%; --y: 38%; } .tg:nth-of-type(2) { --x: 72%; --y: 30%; } .tg:nth-of-type(3) { --x: 60%; --y: 76%; }
+.tg.is-off { transform: scale(0.2); opacity: 0; transition-duration: 0s; }
+.tg-r { position: absolute; left: var(--x); top: var(--y); width: 46px; height: 46px; margin: -23px; border-radius: 50%; border: 3px solid #ffffff; animation: tgRing 0.32s ease-out forwards; }
+@keyframes tgRing { to { transform: scale(2); opacity: 0; } }
+.xh { position: absolute; left: 0; top: 0; width: 92px; height: 92px; margin: -46px; fill: none; stroke: #ffffff; stroke-width: 6; stroke-linecap: round; filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.75)); transition: transform 0.24s cubic-bezier(.3, .9, .3, 1); }
+.xh .dot { fill: var(--acc); stroke: none; }
+.zs-aim.is-shot .xh circle:first-child { animation: xhKick 0.2s ease-out; transform-origin: 50px 50px; } @keyframes xhKick { 0% { transform: scale(0.72); } 100% { transform: none; } }
+
+/* ───── TTS: המיקרופון מדבר, וההודעה מוקראת מילה אחרי מילה ───── */
+.zm { position: absolute; left: 6%; bottom: -7%; height: 92%; width: auto; }
+.zm-m { transform-origin: 100px 200px; transition: transform 0.5s var(--spring); } .zm-u { fill: none; stroke: #dcd9e6; stroke-width: 9; stroke-linecap: round; } .zm-g { stroke: rgba(8, 7, 14, 0.5); stroke-width: 3.6; fill: none; } .zm-g.v { stroke-width: 2; opacity: 0.55; } .zm-h { fill: none; stroke: rgba(255, 255, 255, 0.55); stroke-width: 5; stroke-linecap: round; }
+.zm-w path { fill: none; stroke: var(--acc); stroke-width: 6; stroke-linecap: round; opacity: 0.16; transform-origin: 100px 78px; }
+.zt.is-go .zm-m { animation: zmTalk 0.92s ease-in-out infinite; }
+@keyframes zmTalk { 0%, 100% { transform: rotate(-5deg) scale(1); } 14% { transform: rotate(-6deg) scale(1.05, 0.96); } 28% { transform: rotate(-2deg) scale(0.98, 1.03); } 46% { transform: rotate(5deg) scale(1.06, 0.95); } 64% { transform: rotate(5deg) scale(0.98, 1.02); } 80% { transform: rotate(0) scale(1.04, 0.97); } }
+.zt.is-go .zm-w path { animation: zmWave 0.92s ease-out infinite; } .zt.is-go .zm-w path:nth-child(2) { animation-delay: 0.13s; } .zt.is-go .zm-w path:nth-child(3) { animation-delay: 0.26s; }
+@keyframes zmWave { 0% { opacity: 0.1; transform: scale(0.9); } 35% { opacity: 1; } 100% { opacity: 0.08; transform: scale(1.09); } }
+.zm-say { position: absolute; left: 82%; top: 22px; white-space: nowrap; padding: 9px 15px 10px; border-radius: 16px 16px 16px 5px; background: #ffffff; color: #b9b5c6; font: 800 0.95rem/1.2 Heebo, sans-serif; direction: rtl; transform-origin: 0 100%; transform: scale(0.3) rotate(-10deg); opacity: 0; transition: transform 0.4s var(--spring), opacity 0.18s ease; }
+.zm-say b { font-weight: 800; } .zm-say b + b { position: absolute; inset: 9px 15px 10px; color: var(--acc-fill); -webkit-clip-path: inset(0 0 0 100%); clip-path: inset(0 0 0 100%); }
+html:is([data-theme="lime"], [data-theme="yellow"], [data-theme="orange"]) .zm-say b + b { color: #15131c; }
+.zt.is-go .zm-say { transform: none; opacity: 1; } .zt.is-go .zm-say b + b { animation: zmRead 2.3s linear 0.3s infinite; }
+@keyframes zmRead { 0% { -webkit-clip-path: inset(0 0 0 100%); clip-path: inset(0 0 0 100%); } 62%, 88% { -webkit-clip-path: inset(0); clip-path: inset(0); } 89%, 100% { -webkit-clip-path: inset(0 0 0 100%); clip-path: inset(0 0 0 100%); } }
+
+/* ───── JUMPSCARE: הרוח מתכווצת רגע, קופצת גדולה, רועדת ועושה בווו ───── */
+.gh-f { position: absolute; left: 2%; bottom: -2%; height: 88%; aspect-ratio: 200 / 220; animation: ghFloat 3.4s ease-in-out infinite alternate; }
+@keyframes ghFloat { from { transform: translateY(4px) rotate(-1.500deg); } to { transform: translateY(-7px) rotate(1.500deg); } }
+.gh-g { display: block; height: 100%; transform-origin: 30% 100%; transition: transform 0.3s var(--ease); } .gh { width: 100%; height: 100%; filter: drop-shadow(0 0 26px rgba(var(--acc-rgb), 0.32)); }
+/* הקימור הזה יורד מתחת לאפס בהתחלה: לכן היא מתכווצת לפני שהיא קופצת */
+.zt.is-go .gh-g { transform: translate(5%, 19%) scale(1.46) rotate(-4deg); transition: transform 0.52s cubic-bezier(.62, -.95, .24, 1.7); }
+.zt.is-go .gh { animation: ghShake 0.11s linear 0.24s infinite; }
+@keyframes ghShake { 0% { transform: translate(0, 0); } 25% { transform: translate(-2.600px, 1.400px) rotate(-0.900deg); } 50% { transform: translate(2.200px, -1.600px) rotate(0.800deg); } 75% { transform: translate(-1.400px, -1.800px) rotate(0.700deg); } 100% { transform: translate(2px, 1.200px) rotate(-0.700deg); } }
+.gh-arm { fill: #f1eefa; transition: transform 0.34s cubic-bezier(.62, -.6, .24, 1.7); } .gh-arm.l { transform-origin: 50px 112px; } .gh-arm.r { transform-origin: 150px 112px; fill: #d8d0ee; }
+.zt.is-go .gh-arm.l { transform: translate(3px, -20px) rotate(62deg) scale(1.2); } .zt.is-go .gh-arm.r { transform: translate(-3px, -20px) rotate(-62deg) scale(1.2); }
+.zt.is-go .gh-hem { animation: ghHem 0.5s linear infinite; } @keyframes ghHem { to { transform: translateX(-42px); } }
+.gh-eyes { fill: #0d0c14; transform: translate(var(--ex, 0px), var(--ey, 0px)); transition: transform 0.12s linear; } .gh-eyes ellipse { transform-box: fill-box; transform-origin: center; transition: transform 0.22s var(--spring); } .gh-eyes .s { fill: #ffffff; }
+.gh-eyes.is-blink ellipse { transform: scaleY(0.08); transition-duration: 0.05s; } .gh-eyes.is-blink .s { opacity: 0; }
+.zt.is-go .gh-eyes ellipse { transform: scale(1.28, 1.2); }
+.gh-mouth { fill: #0d0c14; transform-box: fill-box; transform-origin: 50% 8%; transition: transform 0.24s cubic-bezier(.5, -.4, .3, 1.7) 0.14s; } .gh-mouth path { fill: var(--acc); opacity: 0; transition: opacity 0.1s linear 0.2s; } .zt.is-go .gh-mouth { transform: translateY(2px) scale(2.700, 3.300); } .zt.is-go .gh-mouth path { opacity: 1; }
+.gh-boo { position: absolute; left: 88%; top: 13px; display: flex; direction: rtl; font: 900 2.600rem/1 Heebo, sans-serif; color: #ffffff; text-shadow: 0 0 22px rgba(var(--acc-rgb), 0.9); opacity: 0; transition: opacity 0.12s linear; }
+.gh-boo b { display: block; font-weight: 900; transform: scale(0); } .zt.is-go .gh-boo { opacity: 1; }
+.zt.is-go .gh-boo b { animation: ghBoo 0.42s var(--spring) calc(0.2s + var(--i, 0) * 45ms) backwards, ghWob 0.16s linear calc(0.6s + var(--i, 0) * 30ms) infinite alternate; transform: none; }
+.gh-boo b:nth-child(2) { --i: 1; font-size: 1.14em; } .gh-boo b:nth-child(3) { --i: 2; font-size: 1.28em; } .gh-boo b:nth-child(4) { --i: 3; font-size: 1.42em; } .gh-boo b:nth-child(5) { --i: 4; font-size: 1.5em; color: var(--acc); }
+@keyframes ghBoo { from { transform: scale(0) translate(-26px, 20px); } } @keyframes ghWob { from { transform: translateY(-1.500px) rotate(-2.500deg); } to { transform: translateY(1.500px) rotate(2.500deg); } }
+
+/* ───── TOP CHAT: הפודיום עולה, והודעות עפות למעלה ───── */
+.zp { position: absolute; left: 3%; bottom: -3px; height: 91%; width: auto; }
+.zp-b text { font: 900 34px/1 Unbounded, sans-serif; text-anchor: middle; fill: #17151f; } .zp-b .f { fill: #e6e3ef; } .zp-b .t { fill: #ffffff; } .zp-b .d { fill: #a9a4ba; }
+.zp-b.b1 .f { fill: var(--acc-fill); } .zp-b.b1 .t { fill: var(--acc); } .zp-b.b1 .d { fill: color-mix(in srgb, var(--acc-fill) 62%, #000); } .zp-b.b1 text { fill: var(--on-acc); font-size: 40px; }
+.zt.is-go .zp-b { animation: zpRise 0.62s cubic-bezier(.25, 1.5, .45, 1) backwards; } .zt.is-go .b2 { animation-delay: 0.1s; } .zt.is-go .b1 { animation-delay: 0.22s; } @keyframes zpRise { from { transform: translateY(118px); } }
+.zp-say path { fill: #ffffff; } .zp-say circle { fill: var(--acc-fill); } html:is([data-theme="lime"], [data-theme="yellow"], [data-theme="orange"]) .zp-say circle { fill: #17151f; } .zp-say { transform-origin: 104px 90px; }
+.zt.is-go .zp-say { animation: zpPop 0.5s cubic-bezier(.3, 1.7, .4, 1) 0.42s backwards; } @keyframes zpPop { from { transform: scale(0); } }
+.zt.is-go .zp-say circle { animation: zpDot 0.7s ease-in-out 0.8s infinite; } .zt.is-go .zp-say circle:nth-of-type(2) { animation-delay: 0.92s; } .zt.is-go .zp-say circle:nth-of-type(3) { animation-delay: 1.04s; } @keyframes zpDot { 0%, 60%, 100% { transform: none; } 28% { transform: translateY(-8px); } }
+.zp-up g { opacity: 0; } .zp-up rect { fill: rgba(var(--acc-rgb), 0.9); } .zp-up path { stroke: var(--on-acc); stroke-width: 4; stroke-linecap: round; opacity: 0.75; } .zp-up g:nth-child(2n) rect { fill: #f3f1f8; } .zp-up g:nth-child(2n) path { stroke: #17151f; }
+.zt.is-go .zp-up g { animation: zpUp 1.7s ease-out 0.5s infinite; } .zt.is-go .zp-up g:nth-child(2) { animation-delay: 0.92s; } .zt.is-go .zp-up g:nth-child(3) { animation-delay: 1.34s; } .zt.is-go .zp-up g:nth-child(4) { animation-delay: 1.76s; }
+@keyframes zpUp { 0% { opacity: 0; transform: translateY(46px); } 22% { opacity: 1; } 65% { opacity: 1; } 100% { opacity: 0; transform: translateY(-84px); } }
+
+/* ───── 1V1: ההגרלה רצה בין המשחקים ונעצרת על אחד ───── */
+.zs-duel { width: 62%; display: flex; gap: 4px; -webkit-mask: linear-gradient(to left, transparent, #000 24%); mask: linear-gradient(to left, transparent, #000 24%); }
+.zs-duel i { position: relative; flex: 1 1 0; min-width: 0; background: center / cover no-repeat; opacity: 0.62; overflow: hidden; transition: flex-grow 0.5s var(--ease), opacity 0.22s ease; }
+.zs-duel i::before { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 3px var(--acc), inset 0 0 40px rgba(var(--acc-rgb), 0.7); opacity: 0; transition: opacity 0.12s linear; }
+.zs-duel i::after { content: attr(data-n); position: absolute; left: 50%; bottom: 18px; white-space: nowrap; padding: 7px 14px 8px; border-radius: 99px; background: var(--acc-fill); color: var(--on-acc); font: 900 1.050rem/1 Heebo, sans-serif; font-style: normal; transform: translate(-50%, 60px) scale(0.6); transition: transform 0.42s var(--spring); }
+.zs-duel.is-run i { opacity: 0.42; transition-duration: 0.5s, 0.1s; } .zs-duel i.is-at { opacity: 1; } .zs-duel i.is-at::before { opacity: 1; }
+.zs-duel i.is-win { flex-grow: 5.4; opacity: 1; } .zs-duel i.is-win::before { opacity: 1; } .zs-duel i.is-win::after { transform: translate(-50%, 0); }
+.zt-wide .zt-icon { transform-origin: 20% 85%; } .zt-wide.is-go .zt-icon { animation: zdCut 0.62s var(--ease) 2; } @keyframes zdCut { 0% { transform: none; } 30% { transform: rotate(-38deg) scale(1.14); } 58% { transform: rotate(26deg) scale(1.14); } 100% { transform: none; } }
+
+/* המספר בפינה לא נעלם מתחת לרוח הלבנה */
+.zt-idx { transition: opacity 0.2s ease; } .zt.is-go[data-z="boo"] .zt-idx { opacity: 0; }
+
+@media (max-width: 760px) {
+  .zt-big { min-height: 392px; } .zs-song .zv { width: 82%; left: -17%; top: 33%; transform: translate(0, -50%) scale(0.95); } .zt.is-go .zs-song .zv { transform: translate(3%, -50%) scale(1); } .zv-arm { left: 56%; height: 48%; } .zv-notes { top: 22%; } .zv-notes i:nth-child(n) { --x: 150px; } .zv-notes i:nth-child(2n) { --x: 215px; } .zv-notes i { width: 26px; height: 26px; }
+  .zs-duel { width: 100%; bottom: auto; height: 172px; -webkit-mask: linear-gradient(#000 55%, transparent); mask: linear-gradient(#000 55%, transparent); } .zs-duel i:nth-child(n + 7) { display: none; } .zs-duel i::after { bottom: 44px; }
+  .zs:not(.zs-song):not(.zs-duel) { width: 44%; } .zt:not(.zt-big):not(.zt-wide) .zt-body { padding-inline-end: 42%; } .zt:not(.zt-big):not(.zt-wide) .zt-sub { font-size: 0.880rem; }
+  .zt.is-go .gh-g { transform: translate(2%, 12%) scale(1.3) rotate(-4deg); } .gh-f, .zm, .zp { height: auto; } .gh-f { width: 88%; } .zm, .zp { width: 92%; left: 1%; } .gh-boo { font-size: 1.800rem; left: 80%; } .zm-say { left: 78%; font-size: 0.850rem; } .xh { width: 78px; height: 78px; margin: -39px; } .tg, .tg-r { width: 40px; height: 40px; margin: -20px; }
+}

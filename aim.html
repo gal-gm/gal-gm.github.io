@@ -7,6 +7,15 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>GALGAIM – Aim Trainer | GalGM</title>
 <meta name="description" content="משחק אימון כיוון של GalGM: כמה מטרות תצליחו לפגוע ב-30 שניות?">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="GalGM">
+<meta property="og:title" content="GALGAIM – Aim Trainer | GalGM">
+<meta property="og:description" content="משחק אימון כיוון של GalGM: כמה מטרות תצליחו לפגוע ב-30 שניות?">
+<meta property="og:url" content="https://galgm.com/aim.html">
+<meta property="og:image" content="https://galgm.com/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#060607">
 <script>
 /* ערכת הצבע שנבחרה בדף הבית (סגול / ליים) – נקבעת לפני הציור הראשון */
@@ -21,7 +30,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&family=Unbounded:wght@200..900&display=swap">
-<link rel="stylesheet" href="aim.css?v=14">
+<link rel="stylesheet" href="aim.css?v=15">
 </head>
 <body>
 
@@ -34,7 +43,7 @@
     <button class="aim-chip is-kick" id="kickBtn" type="button">התחברות עם קיק</button>
     <button class="aim-chip" id="themeBtn" type="button" aria-haspopup="true">צבע</button>
     <button class="aim-chip" id="soundBtn" type="button" aria-pressed="true">צליל: פועל</button>
-    <a class="aim-chip" href="index.html">חזרה לאתר</a>
+    <a class="aim-chip aim-home" href="index.html" aria-label="חזרה לאתר"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 2.6 11.4h2.6v8.4h5.2v-5.6h3.2v5.6h5.2v-8.4h2.6z"/></svg><span>חזרה לאתר</span></a>
   </div>
 </header>
 
@@ -83,6 +92,7 @@
 
   <div class="arena" id="arena" aria-label="אזור המשחק">
     <!-- מצב FPS: סצנה, כוונת ויד עם אקדח -->
+    <canvas class="scene" id="sceneGl" hidden></canvas>
     <canvas class="scene" id="scene" hidden></canvas>
     <div class="crosshair" id="crosshair" hidden aria-hidden="true"><i></i></div>
     <svg class="gun" id="gun" viewBox="0 0 420 300" hidden aria-hidden="true">
@@ -200,8 +210,9 @@
   </section>
 </main>
 
-<script src="auth.js?v=2"></script>
-<script src="aim-replay.js?v=1"></script>
-<script src="aim.js?v=19"></script>
+<script src="auth.js?v=3"></script>
+<script src="duel-aim.js?v=1"></script>
+<script src="aim-replay.js?v=2"></script>
+<script src="aim.js?v=20"></script>
 </body>
 </html>

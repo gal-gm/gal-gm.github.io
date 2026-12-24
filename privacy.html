@@ -2,6 +2,7 @@
 <html lang="he" dir="rtl" data-fx="calm">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cfdHA4onga3Hr6CSVkmrmo2WtlmT9x0Iob6Y/zd8VHo=' 'sha256-mNNnRhyYDxRaaN0bnI8l6fSjJ2SXiEpfLCtVXEwsV6I='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: https:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>מדיניות פרטיות - GalGM</title>
 <script>
@@ -364,7 +365,7 @@ body.access-big-cursor,body.access-big-cursor * { cursor: url("data:image/svg+xm
   .accessibility-panel { width: 100%; }
 }
 </style>
-<link rel="stylesheet" href="legal.css?v=7">
+<link rel="stylesheet" href="legal.css?v=8">
 </head>
 <body>
 
@@ -381,8 +382,7 @@ body.access-big-cursor,body.access-big-cursor * { cursor: url("data:image/svg+xm
     <div class="avatar-snake-wrap">
       <img src="Backgrounds/profile.webp?v=2"
            class="profile-pic" alt="תמונת הפרופיל של GalGM"
-           draggable="false"
-           onerror="this.onerror=null; this.src='/Backgrounds/profile.webp'; this.onerror=function(){this.src='profile.webp';};">
+           draggable="false">
     </div>
     <h1 class="page-title">מדיניות פרטיות</h1>
   </div>
@@ -490,29 +490,29 @@ body.access-big-cursor,body.access-big-cursor * { cursor: url("data:image/svg+xm
     <div class="accessibility-content">
       <div class="accessibility-section-title">התאמת טקסט ותצוגה</div>
       <div class="accessibility-grid">
-        <button class="accessibility-item" data-action="text-to-speech"><div class="accessibility-icon">🔊</div><div class="accessibility-label">הקראת טקסט</div></button>
-        <button class="accessibility-item" data-action="large-text"><div class="accessibility-icon">🔍</div><div class="accessibility-label">הגדלת טקסט</div></button>
+        <button class="accessibility-item" data-action="text-to-speech"><div class="accessibility-icon"><i class="fa-solid fa-volume-high" aria-hidden="true"></i></div><div class="accessibility-label">הקראת טקסט</div></button>
+        <button class="accessibility-item" data-action="large-text"><div class="accessibility-icon"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></div><div class="accessibility-label">הגדלת טקסט</div></button>
         <button class="accessibility-item" data-action="line-spacing"><div class="accessibility-icon">↕</div><div class="accessibility-label">ריווח שורות</div></button>
         <button class="accessibility-item" data-action="letter-spacing"><div class="accessibility-icon">↔</div><div class="accessibility-label">ריווח אותיות</div></button>
-        <button class="accessibility-item" data-action="readable-font"><div class="accessibility-icon">🔤</div><div class="accessibility-label">גופן קריא</div></button>
-        <button class="accessibility-item" data-action="align"><div class="accessibility-icon">📄</div><div class="accessibility-label">יישור טקסט</div></button>
+        <button class="accessibility-item" data-action="readable-font"><div class="accessibility-icon"><i class="fa-solid fa-font" aria-hidden="true"></i></div><div class="accessibility-label">גופן קריא</div></button>
+        <button class="accessibility-item" data-action="align"><div class="accessibility-icon"><i class="fa-solid fa-align-right" aria-hidden="true"></i></div><div class="accessibility-label">יישור טקסט</div></button>
       </div>
       <div class="accessibility-section-title">התאמת צבעים וניגודיות</div>
       <div class="accessibility-grid">
         <button class="accessibility-item" data-action="contrast"><div class="accessibility-icon">◐</div><div class="accessibility-label">ניגודיות גבוהה</div></button>
-        <button class="accessibility-item" data-action="invert"><div class="accessibility-icon">🔄</div><div class="accessibility-label">היפוך צבעים</div></button>
-        <button class="accessibility-item" data-action="grayscale"><div class="accessibility-icon">⬛</div><div class="accessibility-label">מונוכרום</div></button>
-        <button class="accessibility-item" data-action="saturation"><div class="accessibility-icon">🎨</div><div class="accessibility-label">רוויה מוגברת</div></button>
-        <button class="accessibility-item" data-action="headings"><div class="accessibility-icon">🔲</div><div class="accessibility-label">הדגשת כותרות</div></button>
-        <button class="accessibility-item" data-action="links"><div class="accessibility-icon">🔗</div><div class="accessibility-label">הדגשת קישורים</div></button>
-        <button class="accessibility-item" data-action="hide-images"><div class="accessibility-icon">🚫</div><div class="accessibility-label">הסתרת תמונות</div></button>
+        <button class="accessibility-item" data-action="invert"><div class="accessibility-icon"><i class="fa-solid fa-rotate" aria-hidden="true"></i></div><div class="accessibility-label">היפוך צבעים</div></button>
+        <button class="accessibility-item" data-action="grayscale"><div class="accessibility-icon"><i class="fa-solid fa-circle-half-stroke" aria-hidden="true"></i></div><div class="accessibility-label">מונוכרום</div></button>
+        <button class="accessibility-item" data-action="saturation"><div class="accessibility-icon"><i class="fa-solid fa-palette" aria-hidden="true"></i></div><div class="accessibility-label">רוויה מוגברת</div></button>
+        <button class="accessibility-item" data-action="headings"><div class="accessibility-icon"><i class="fa-solid fa-heading" aria-hidden="true"></i></div><div class="accessibility-label">הדגשת כותרות</div></button>
+        <button class="accessibility-item" data-action="links"><div class="accessibility-icon"><i class="fa-solid fa-link" aria-hidden="true"></i></div><div class="accessibility-label">הדגשת קישורים</div></button>
+        <button class="accessibility-item" data-action="hide-images"><div class="accessibility-icon"><i class="fa-solid fa-image" aria-hidden="true"></i></div><div class="accessibility-label">הסתרת תמונות</div></button>
       </div>
       <div class="accessibility-section-title">ניווט וסיוע</div>
       <div class="accessibility-grid">
         <button class="accessibility-item" data-action="big-cursor"><div class="accessibility-icon">↖</div><div class="accessibility-label">סמן גדול</div></button>
         <button class="accessibility-item" data-action="no-animation"><div class="accessibility-icon">▥</div><div class="accessibility-label">עצירת אנימציות</div></button>
         <button class="accessibility-item" data-action="reading-guide"><div class="accessibility-icon">↔</div><div class="accessibility-label">מדריך קריאה</div></button>
-        <button class="accessibility-item" data-action="focus"><div class="accessibility-icon">⛶</div><div class="accessibility-label">הדגשת פוקוס</div></button>
+        <button class="accessibility-item" data-action="focus"><div class="accessibility-icon"><i class="fa-solid fa-expand" aria-hidden="true"></i></div><div class="accessibility-label">הדגשת פוקוס</div></button>
         <button class="accessibility-item" data-action="reading-mask"><div class="accessibility-icon">▤</div><div class="accessibility-label">מסכת קריאה</div></button>
       </div>
       <button class="accessibility-reset" id="accessibilityReset">איפוס כל ההגדרות</button>
@@ -521,7 +521,7 @@ body.access-big-cursor,body.access-big-cursor * { cursor: url("data:image/svg+xm
   </div>
   <div id="reading-guide"></div>
   <div id="reading-mask"></div>
-  <div id="speechStatus" class="speech-status">🔊 הקראת טקסט פעילה</div>
+  <div id="speechStatus" class="speech-status"><i class="fa-solid fa-volume-high" aria-hidden="true"></i> הקראת טקסט פעילה</div>
 
   <script>
   /* ── Accessibility Scripts ── */
@@ -627,6 +627,6 @@ body.access-big-cursor,body.access-big-cursor * { cursor: url("data:image/svg+xm
   });
   </script>
 
-<script src="fx.js?v=5" defer></script>
+<script src="fx.js?v=6" defer></script>
 </body>
 </html>

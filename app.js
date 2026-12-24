@@ -10,6 +10,8 @@
   var $ = function (s, c) { return (c || document).querySelector(s); };
   var $$ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
   var FX = window.GMFX || null;
+  // תמונה שהמקור הראשון שלה לא נטען עוברת למקור השני (כאן ולא בתוך ה-HTML, כדי שנעילת הדף מפני קוד זר תעבוד)
+  $$('img[data-alt]').forEach(function (i) { var t = new Image(); t.onerror = function () { i.src = i.dataset.alt; }; t.src = i.src; });
   var fine = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)').matches : false;
 
   // "שקט": עצירת אנימציות מתפריט הנגישות, או הפחתת תנועה של המערכת (לא ב-Windows – ראו בראש index.html)
@@ -565,7 +567,7 @@
       box.appendChild(img);
     }
     body.appendChild(box);
-    toast('GG! 🎉');
+    toast('GG!');
     setTimeout(function () {
       if (box.parentNode) box.parentNode.removeChild(box);
       raining = false;
@@ -654,7 +656,14 @@
   // כתובת ה-Cloudflare Worker שמביא את הנתונים מ-Kick.
   // אם ריק – האתר משתמש בפרוקסים הציבוריים ובנתוני הגיבוי.
   var LEADERBOARD_WORKER_URL = 'https://galgm-leaderboards.gal-m1521.workers.dev';
-  var MEDALS = ['🥇', '🥈', '🥉'];
+  // מדליה מצוירת לשלושת הראשונים: סרט בצבע הלוח, ומטבע זהב, כסף או ארד
+  var COIN = [['#fff1b8', '#ffcf3d', '#d98a08', '#a86400'], ['#ffffff', '#cfd6e4', '#8791a6', '#5f687c'], ['#ffd9b8', '#e29a5f', '#a85a24', '#7c3d12']];
+  function medal(kind, i) {
+    var c = COIN[i], id = 'md-' + kind + i;
+    return '<svg viewBox="0 0 40 50"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="' + c[0] + '"/><stop offset="0.45" stop-color="' + c[1] + '"/><stop offset="1" stop-color="' + c[2] + '"/></linearGradient></defs>' +
+      '<path class="md-r" d="M7 0h10l7 18h-9z"/><path class="md-r is-2" d="M33 0H23l-7 18h9z"/><circle cx="20" cy="33" r="16" fill="url(#' + id + ')"/><circle cx="20" cy="33" r="12.200" fill="none" stroke="' + c[3] + '" stroke-opacity="0.45" stroke-width="1.600"/>' +
+      '<path fill="' + c[3] + '" d="M20 24.600l2.500 5.200 5.700.8-4.150 4 1 5.700L20 37.600l-5.050 2.700 1-5.700-4.150-4 5.700-.8z"/></svg>';
+  }
 
   var boards = {};
   $$('[data-board]').forEach(function (el) {
@@ -705,7 +714,7 @@
     b.podium.innerHTML = top10.slice(0, 3).map(function (it, i) {
       var name = escapeHtml(nameOf(it)), num = amountOf(it);
       return '<div class="pod pod-' + (i + 1) + '" style="--pi:' + i + '">' +
-        '<div class="pod-medal" aria-hidden="true">' + MEDALS[i] + '</div>' +
+        '<div class="pod-medal" aria-hidden="true">' + medal(kind, i) + '</div>' +
         '<div class="pod-name" title="' + name + '">' + name + '</div>' +
         '<div class="pod-amt" data-val="' + num + '">' + fmt(num) + '</div>' +
         '<div class="pod-pillar"><span class="pod-rank">' + (i + 1) + '</span></div>' +
@@ -976,7 +985,7 @@
   (function () {
     var topBox = $('#aimTop10'), topList = $('#aimTop10List');
     if (!topBox || !topList) return;
-    var AIM_API = 'https://galgm-leaderboards.gal-m1521.workers.dev/aim';
+    var AIM_API = (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? location.origin : 'https://galgm-leaderboards.gal-m1521.workers.dev') + '/aim';
     function message(text) {
       topList.innerHTML = '';
       var li = document.createElement('li');
@@ -989,7 +998,7 @@
       rows.forEach(function (row, i) {
         var li = document.createElement('li'), rank = document.createElement('span'), name = document.createElement('b'), score = document.createElement('span');
         if (i < 3) li.className = 'is-top';
-        rank.className = 't-rank'; rank.textContent = ('0' + (i + 1)).slice(-2);
+        rank.className = 't-rank'; if (i < 3) { rank.innerHTML = medal('aim', i); rank.setAttribute('aria-label', 'מקום ' + (i + 1)); } else rank.textContent = ('0' + (i + 1)).slice(-2);
         name.textContent = row.name;
         score.className = 't-score'; score.textContent = Number(row.score).toLocaleString('en-US');
         li.appendChild(rank); li.appendChild(name); li.appendChild(score);

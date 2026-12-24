@@ -2,9 +2,19 @@
 <html lang="he" dir="ltr">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-z+Iu9S7KbY/7hi9WsepdU8bjqgp3AKD+53iUyIQ6ugU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: https:; connect-src 'self' https://galgm-leaderboards.gal-m1521.workers.dev https://kick.com https://web.kick.com https://api.allorigins.win https://api.codetabs.com; media-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>GalGM Links</title>
 <meta name="description" content="כל הקישורים של GalGM במקום אחד: Kick, Discord, YouTube, TikTok, Instagram, תמיכה ב-Bit, ה-Setup וטבלת התורמים.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="GalGM">
+<meta property="og:title" content="GalGM">
+<meta property="og:description" content="כל הקישורים של GalGM במקום אחד: Kick, Discord, YouTube, TikTok, Instagram, תמיכה ב-Bit, ה-Setup וטבלת התורמים.">
+<meta property="og:url" content="https://galgm.com/">
+<meta property="og:image" content="https://galgm.com/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#060607">
 <script>
 /* קובע לפני הציור הראשון איזו פתיחה תוצג:
@@ -59,7 +69,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&family=Unbounded:wght@200..900&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=20">
 </head>
 <body>
 
@@ -144,7 +154,7 @@
 
     <div class="hero-row">
       <button class="code-chip" id="codeChip" type="button" data-enter style="--e:1" data-cursor="COPY" aria-label="העתקת קוד היוצר IGM">
-        <img src="https://upload.wikimedia.org/wikipedia/commons/0/0e/FortniteLogo.svg" alt="Fortnite" onerror="this.onerror=null; this.src='https://cdn2.unrealengine.com/fn-logo-fn-horizontal-logo-lockup-1920x1080-607218671.png';">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/0/0e/FortniteLogo.svg" alt="Fortnite" data-alt="https://cdn2.unrealengine.com/fn-logo-fn-horizontal-logo-lockup-1920x1080-607218671.png">
         <span class="code-k">CODE</span>
         <span class="code-v">IGM</span>
         <i class="fa-regular fa-copy" aria-hidden="true"></i>
@@ -205,6 +215,7 @@
       <!-- Discord -->
       <a class="tile tile-discord" href="https://discord.com/invite/9tFsVqe5SB" target="_blank" rel="noopener noreferrer" style="--c:#5865f2; --ct:#ffffff; --d:80" data-reveal data-cursor="JOIN">
         <span class="tile-flood" aria-hidden="true"></span>
+        <span class="tile-ghost" aria-hidden="true"><i class="fa-brands fa-discord"></i></span>
         <span class="tile-top"><span class="tile-idx">02</span><span class="tile-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span></span>
         <span class="tile-body">
           <span class="tile-icon"><i class="fa-brands fa-discord" aria-hidden="true"></i></span>
@@ -215,6 +226,7 @@
       <!-- YouTube -->
       <a class="tile" href="https://www.youtube.com/channel/UCcJ5qxnWG6MOqK3vnz0-31g" target="_blank" rel="noopener noreferrer" style="--c:#ff0033; --ct:#ffffff; --d:160" data-reveal data-cursor="OPEN">
         <span class="tile-flood" aria-hidden="true"></span>
+        <span class="tile-ghost" aria-hidden="true"><i class="fa-brands fa-youtube"></i></span>
         <span class="tile-top"><span class="tile-idx">03</span><span class="tile-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span></span>
         <span class="tile-body">
           <span class="tile-icon"><i class="fa-brands fa-youtube" aria-hidden="true"></i></span>
@@ -225,6 +237,7 @@
       <!-- TikTok -->
       <a class="tile" href="https://www.tiktok.com/@gal_gm" target="_blank" rel="noopener noreferrer" style="--c:#25f4ee; --ct:#060607; --d:240" data-reveal data-cursor="OPEN">
         <span class="tile-flood" aria-hidden="true"></span>
+        <span class="tile-ghost" aria-hidden="true"><i class="fa-brands fa-tiktok"></i></span>
         <span class="tile-top"><span class="tile-idx">04</span><span class="tile-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span></span>
         <span class="tile-body">
           <span class="tile-icon"><i class="fa-brands fa-tiktok" aria-hidden="true"></i></span>
@@ -235,6 +248,7 @@
       <!-- Instagram -->
       <a class="tile" href="https://www.instagram.com/gal_matityahu/" target="_blank" rel="noopener noreferrer" style="--c:#e1306c; --ct:#ffffff; --d:120" data-reveal data-cursor="OPEN">
         <span class="tile-flood" aria-hidden="true" style="background:linear-gradient(45deg,#f09433,#e6683c 25%,#dc2743 50%,#cc2366 75%,#bc1888)"></span>
+        <span class="tile-ghost" aria-hidden="true"><i class="fa-brands fa-instagram"></i></span>
         <span class="tile-top"><span class="tile-idx">05</span><span class="tile-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span></span>
         <span class="tile-body">
           <span class="tile-icon"><i class="fa-brands fa-instagram" aria-hidden="true"></i></span>
@@ -245,6 +259,7 @@
       <!-- StreamElements Tip -->
       <a class="tile tile-tip" href="https://streamelements.com/galgm/tip" target="_blank" rel="noopener noreferrer" style="--c:#ffab1a; --ct:#060607; --d:200" data-reveal data-cursor="TIP">
         <span class="tile-flood" aria-hidden="true"></span>
+        <span class="tile-ghost" aria-hidden="true"><i class="fa-solid fa-coins"></i></span>
         <span class="tile-top"><span class="tile-idx">06</span><span class="tile-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span></span>
         <span class="tile-body">
           <span class="tile-icon"><i class="fa-solid fa-coins" aria-hidden="true"></i></span>
@@ -255,6 +270,7 @@
       <!-- Bit Donation -->
       <button class="tile" type="button" id="bitOpen" style="--c:#00e5ff; --ct:#060607; --d:280" data-reveal data-cursor="SCAN" aria-label="תמיכה ב-Bit לגל מתתיהו">
         <span class="tile-flood" aria-hidden="true"></span>
+        <span class="tile-ghost" aria-hidden="true"><i class="fa-solid fa-qrcode"></i></span>
         <span class="tile-top"><span class="tile-idx">07</span><span class="tile-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span></span>
         <span class="tile-body">
           <span class="tile-icon"><i class="fa-solid fa-qrcode" aria-hidden="true"></i></span>
@@ -409,7 +425,8 @@
       <div class="sec-idx label" data-reveal>06</div>
       <h2 class="sec-title split" data-reveal="split">Galg<span class="o">aim</span></h2>
     </div>
-    <a class="aim-card" href="aim.html" data-reveal data-cursor="PLAY">
+    <a class="aim-card has-pic" href="aim.html" data-reveal data-cursor="PLAY">
+      <span class="aim-card-pic" aria-hidden="true"></span>
       <span class="aim-card-ic" aria-hidden="true"><i class="fa-solid fa-crosshairs"></i></span>
       <span class="aim-card-txt"><b>כמה מטרות תפגעו ב־30 שניות?</b><span>GALGAIM – משחק אימון כיוון קצר, עם מצב FPS וממיר רגישות. נסו לעקוף את השיא של עצמכם.</span></span>
       <span class="aim-card-go">שחקו עכשיו <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span>
@@ -427,6 +444,30 @@
       </div>
       <ol class="aim-top10-list" id="aimTop10List"><li class="is-empty">טוען…</li></ol>
     </div>
+  </section>
+
+  <!-- ═══════════════ 07 · 1V1 ═══════════════ -->
+  <section class="sec" id="arena" data-section="arena">
+    <div class="sec-head">
+      <div class="sec-idx label" data-reveal>07</div>
+      <h2 class="sec-title split" data-reveal="split">1v1 <span class="o">arcade</span></h2>
+    </div>
+    <a class="aim-card" href="duel.html" data-reveal data-cursor="PLAY">
+      <span class="aim-card-ic" aria-hidden="true"><i class="fa-solid fa-gamepad"></i></span>
+      <span class="aim-card-txt"><b>אחד נגד אחד, מול GalGM בלייב</b><span>קונים 1v1 בחנות של קיק, הגלגל מגריל משחק, ויוצאים לקרב מול כל הצופים.</span></span>
+      <span class="aim-card-go">שחקו עכשיו <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span>
+    </a>
+    <ul class="duel-grid">
+      <li data-reveal style="--d:0"><a class="duel-card" href="duel.html" data-cursor="PLAY"><img src="img/g-sniper.webp" width="800" height="500" alt="" loading="lazy" decoding="async"><span class="duel-card-t"><b>סנייפר</b><small>4 מפות</small></span></a></li>
+      <li data-reveal style="--d:70"><a class="duel-card" href="duel.html" data-cursor="PLAY"><img src="img/g-race.webp" width="800" height="500" alt="" loading="lazy" decoding="async"><span class="duel-card-t"><b>מירוץ</b><small>3 מפות</small></span></a></li>
+      <li data-reveal style="--d:140"><a class="duel-card" href="duel.html" data-cursor="PLAY"><img src="img/g-hockey.webp" width="800" height="500" alt="" loading="lazy" decoding="async"><span class="duel-card-t"><b>הוקי אוויר</b><small>ראשון ל-5</small></span></a></li>
+      <li data-reveal style="--d:210"><a class="duel-card" href="duel.html" data-cursor="PLAY"><img src="img/g-cycles.webp" width="800" height="500" alt="" loading="lazy" decoding="async"><span class="duel-card-t"><b>אופנועי אור</b><small>ראשון ל-3</small></span></a></li>
+      <li data-reveal style="--d:0"><a class="duel-card" href="duel.html" data-cursor="PLAY"><img src="img/g-aim.webp" width="800" height="500" alt="" loading="lazy" decoding="async"><span class="duel-card-t"><b>GALGAIM 15</b><small>15 שניות</small></span></a></li>
+      <li data-reveal style="--d:70"><a class="duel-card" href="duel.html" data-cursor="PLAY"><img src="img/g-blocks.webp" width="800" height="500" alt="" loading="lazy" decoding="async"><span class="duel-card-t"><b>בלוקים נופלים</b><small>ראשון ל-2</small></span></a></li>
+      <li data-reveal style="--d:140"><a class="duel-card" href="duel.html" data-cursor="PLAY"><img src="img/g-pong.webp" width="800" height="500" alt="" loading="lazy" decoding="async"><span class="duel-card-t"><b>פונג</b><small>ראשון ל-5</small></span></a></li>
+      <li data-reveal style="--d:210"><a class="duel-card" href="duel.html" data-cursor="PLAY"><img src="img/g-c4.webp" width="800" height="500" alt="" loading="lazy" decoding="async"><span class="duel-card-t"><b>ארבע בשורה</b><small>סיבוב אחד</small></span></a></li>
+    </ul>
+    <a class="duel-more" href="arcade.html#pvp" data-reveal data-cursor="PLAY"><span>רוצים לשחק נגד חבר? 1v1 בין צופים הוא בחינם</span><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></a>
   </section>
 </main>
 
@@ -460,6 +501,7 @@
   <a class="dock-i" href="#perks" data-target="perks" data-tip="SUB PERKS" aria-label="Subscriber Badges &amp; Emotes"><i class="fa-solid fa-medal" aria-hidden="true"></i></a>
   <a class="dock-i" href="#donators" data-target="donators" data-tip="DONATORS" aria-label="Top Donators"><i class="fa-solid fa-crown" aria-hidden="true"></i></a>
   <a class="dock-i" href="#aim" data-target="aim" data-tip="AIM" aria-label="משחק אימון כיוון"><i class="fa-solid fa-crosshairs" aria-hidden="true"></i></a>
+  <a class="dock-i dock-wide" href="#arena" data-target="arena" data-tip="1V1" aria-label="קרבות 1V1"><i class="fa-solid fa-gamepad" aria-hidden="true"></i></a>
   <a class="dock-i" href="zone.html" data-tip="LIVE ZONE" aria-label="LIVE ZONE – אזור הצופים"><i class="fa-solid fa-users" aria-hidden="true"></i></a>
   <span class="dock-sep" aria-hidden="true"></span>
   <button class="dock-i" id="themeToggle" type="button" data-tip="COLOR" aria-label="בחירת צבע האתר" aria-haspopup="true" title="החלפת צבע"><i class="fa-solid fa-palette" aria-hidden="true"></i></button>
@@ -475,13 +517,13 @@
   <div class="accessibility-content">
     <div class="accessibility-section-title">טקסט וקריאה</div>
     <div class="accessibility-grid">
-      <button class="accessibility-item" data-action="text-to-speech"><div class="accessibility-icon">🔊</div><div class="accessibility-label">הקראת טקסט</div></button>
+      <button class="accessibility-item" data-action="text-to-speech"><div class="accessibility-icon"><i class="fa-solid fa-volume-high" aria-hidden="true"></i></div><div class="accessibility-label">הקראת טקסט</div></button>
       <button class="accessibility-item" data-action="large-text"><div class="accessibility-icon">A⁺</div><div class="accessibility-label">הגדלת טקסט</div></button>
       <button class="accessibility-item" data-action="line-spacing"><div class="accessibility-icon">☰</div><div class="accessibility-label">מרווח שורות</div></button>
       <button class="accessibility-item" data-action="readable-font"><div class="accessibility-icon">T</div><div class="accessibility-label">גופן קריא</div></button>
       <button class="accessibility-item" data-action="letter-spacing"><div class="accessibility-icon">#</div><div class="accessibility-label">ריווח אותיות</div></button>
       <button class="accessibility-item" data-action="headings"><div class="accessibility-icon">H</div><div class="accessibility-label">הדגשת כותרות</div></button>
-      <button class="accessibility-item" data-action="links"><div class="accessibility-icon">🔗</div><div class="accessibility-label">הדגשת קישורים</div></button>
+      <button class="accessibility-item" data-action="links"><div class="accessibility-icon"><i class="fa-solid fa-link" aria-hidden="true"></i></div><div class="accessibility-label">הדגשת קישורים</div></button>
       <button class="accessibility-item" data-action="align"><div class="accessibility-icon">≡</div><div class="accessibility-label">יישור טקסט</div></button>
     </div>
     <div class="accessibility-section-title">צבע וניגודיות</div>
@@ -506,7 +548,7 @@
 </div>
 <div id="reading-guide"></div>
 <div id="reading-mask"></div>
-<div id="speechStatus" class="speech-status">🔊 הקראת טקסט פעילה</div>
+<div id="speechStatus" class="speech-status"><i class="fa-solid fa-volume-high" aria-hidden="true"></i> הקראת טקסט פעילה</div>
 
 <!-- ═══════════════ חלון Bit ═══════════════ -->
 <div class="bit-modal-overlay" id="bitModalOverlay">
@@ -518,10 +560,10 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="auth.js?v=2"></script>
-<script src="account.js?v=4"></script>
-<script src="fx.js?v=5"></script>
-<script src="app.js?v=15"></script>
+<script src="auth.js?v=3"></script>
+<script src="account.js?v=5"></script>
+<script src="fx.js?v=6"></script>
+<script src="app.js?v=16"></script>
 <script src="hanukkah.js?v=1"></script>
 </body>
 </html>

@@ -1,643 +1,127 @@
 <!DOCTYPE html>
-<html lang="he">
+<html lang="he" dir="ltr">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.youtube.com https://s.ytimg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://i.ytimg.com; connect-src 'self' https://galgm-leaderboards.gal-m1521.workers.dev wss://galgm-arena.gal-m1521.workers.dev http://127.0.0.1:8795; frame-src https://www.youtube.com https://www.youtube-nocookie.com; media-src 'self' blob: https://galgm-leaderboards.gal-m1521.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>GalGM – שכבת OBS</title>
-<!-- GalGM: שכבה אחת ל-OBS עם הכל ביחד: הנגן של השירים מהצופים (שומעים, לא רואים), הפס "מתנגן עכשיו",
-     הודעות TTS והתראות GALGAIM.
+<!-- GalGM: שכבה אחת ל-OBS עם הכל ביחד: הנגן של השירים מהצופים (שומעים, לא רואים), הכרטיס "מתנגן עכשיו",
+     הודעות TTS, התראות GALGAIM, צופה שניצח צופה, הקרב של ה-1v1 והגלגל של המודים.
      ב-OBS: מקור דפדפן אחד, URL = https://galgm.com/overlay.html, 1920 x 1080, "Control audio via OBS",
      בכל הסצנות, בלי "Shutdown source when not visible". ב-Custom CSS מדביקים את השורה מדף המודים ("חיבור הנגן ב-OBS").
      המיקום של כל דבר על המסך נקבע בדף המודים ("מיקום על המסך"), ומתעדכן כאן לבד תוך כמה שניות.
-     הקולות "מהמחשב" מגיעים מ-Voice Lab על אותו מחשב (http://127.0.0.1:8795). אחר: #lab=https://...
+     הקולות "מהמחשב" מגיעים מ-Voice Lab על אותו מחשב (http://127.0.0.1:8795).
+     קבצים: overlay.css (עיצוב), overlay-cards.js (הכרטיסים), overlay-vs.js (מסך "מול"), overlay.js (מה קורה ומתי).
      בדיקה מחוץ ל-OBS: overlay.html#key=KEY&api=http://127.0.0.1:8791 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@500;600;700;800;900&family=Unbounded:wght@700;900&display=swap">
-<style>
-  :root { --acc: #a877ff; --acc2: #e879f9; --gold: #ffd23f; }
-  html, body { margin: 0; background: transparent; overflow: hidden; width: 100%; height: 100%; }
-  body { font-family: 'Heebo', system-ui, sans-serif; color: #f5f5f0; }
-  #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
-  .slot { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); }
-  .slot[hidden], [data-part].part-off { display: none !important; }
-  #yt, #yt iframe, #yt2, #yt2 iframe { position: absolute; left: 0; top: 0; width: 320px; height: 180px; opacity: 0; pointer-events: none; }   /* שומעים, לא רואים */
-
-  /* משותף: ברק שעובר פעם אחת */
-  .shine::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -50%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.13), transparent); transform: skewX(-18deg); }
-  .shine.flash::after { animation: shine 1.4s 0.45s ease-out; }
-  @keyframes shine { to { left: 120%; } }
-  .eq { display: inline-flex; gap: 3px; align-items: flex-end; height: 14px; }
-  .eq i { width: 4px; border-radius: 2px; background: var(--acc); animation: eq 0.9s ease-in-out infinite; }
-  .eq i:nth-child(2) { animation-delay: -0.3s; } .eq i:nth-child(3) { animation-delay: -0.6s; }
-  @keyframes eq { 0%, 100% { height: 4px; } 50% { height: 14px; } }
-
-  /* ── שיר מהצופים ── */
-  .np {
-    position: relative; display: flex; align-items: center; gap: 18px; width: 720px; height: 124px; padding: 0 18px 0 24px; box-sizing: border-box; direction: rtl;
-    border-radius: 26px; background: linear-gradient(120deg, rgba(14, 12, 22, 0.94), rgba(26, 16, 44, 0.94));
-    border: 1px solid rgba(168, 119, 255, 0.35);
-    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.04) inset, 0 0 40px rgba(124, 58, 237, 0.25);
-    overflow: hidden; opacity: 0; transform: translateX(60px) scale(0.96); transition: opacity 0.45s ease, transform 0.6s cubic-bezier(.3, 1.4, .4, 1);
-  }
-  .np::before { content: ""; position: absolute; inset: 0 0 0 auto; width: 6px; background: linear-gradient(180deg, var(--acc), var(--acc2)); }
-  .np.on { opacity: 1; transform: none; }
-  .np-thumb { flex: none; width: 136px; height: 84px; border-radius: 16px; background: #222 center / cover no-repeat; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4); }
-  .np-main { flex: 1; min-width: 0; }
-  .np-label { display: flex; align-items: center; gap: 10px; font-family: 'Unbounded', 'Heebo', sans-serif; font-weight: 900; font-size: 13px; letter-spacing: 0.12em; color: var(--acc); }
-  .np-title { margin-top: 6px; font-weight: 800; font-size: 25px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; unicode-bidi: plaintext; text-align: right; }
-  .np-who { margin-top: 4px; font-weight: 600; font-size: 17px; color: rgba(245, 245, 240, 0.7); }
-  .np-who b { color: #fff; font-weight: 800; direction: ltr; unicode-bidi: isolate; }
-  .np-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: linear-gradient(90deg, var(--acc2), var(--acc)); transition: width 1s linear; }
-
-  /* ── TTS ── */
-  .tts {
-    position: relative; display: flex; gap: 18px; align-items: center; direction: rtl; width: 800px; box-sizing: border-box;
-    padding: 18px 22px; border-radius: 26px; background: linear-gradient(160deg, rgba(30, 30, 36, 0.94), rgba(10, 10, 13, 0.94));
-    border: 1px solid rgba(168, 119, 255, 0.45); box-shadow: 0 24px 60px -22px rgba(124, 58, 237, 0.85);
-    overflow: hidden; transform: translateY(40px) scale(0.96); opacity: 0; transition: transform 0.55s cubic-bezier(.2, .8, .2, 1), opacity 0.35s ease;
-  }
-  .tts.on { transform: none; opacity: 1; }
-  .tts-mic { flex: none; width: 64px; height: 64px; border-radius: 20px; display: grid; place-items: center; background: #7c3aed; }
-  .tts-mic svg { width: 32px; height: 32px; fill: #fff; }
-  .tts-main { min-width: 0; flex: 1; }
-  .tts-who { display: flex; align-items: center; gap: 10px; direction: ltr; justify-content: flex-end; }
-  .tts-name { font-family: 'Unbounded', sans-serif; font-weight: 900; font-size: 22px; color: #53fc18; }
-  .tts-voice { font-family: 'Unbounded', 'Heebo', sans-serif; font-weight: 700; font-size: 12px; letter-spacing: 0.12em; color: var(--acc); }
-  .tts-text { margin-top: 6px; font-size: 26px; font-weight: 800; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; unicode-bidi: plaintext; text-align: right; }
-
-  /* ── GALGAIM ── */
-  .aim {
-    position: relative; display: flex; align-items: center; gap: 20px; width: 760px; padding: 20px 26px; box-sizing: border-box; direction: rtl;
-    border-radius: 28px; background: linear-gradient(120deg, rgba(14, 12, 22, 0.95), rgba(30, 16, 50, 0.95));
-    border: 1px solid rgba(168, 119, 255, 0.4); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 50px rgba(124, 58, 237, 0.3);
-    opacity: 0; transform: translateY(-30px) scale(0.9); overflow: hidden; transition: opacity 0.4s ease, transform 0.6s cubic-bezier(.3, 1.5, .4, 1);
-  }
-  .aim.on { opacity: 1; transform: none; }
-  /* צופה ניצח צופה ב-1v1: אותו כרטיס, בוורוד */
-  .pvp { border-color: rgba(255, 77, 141, 0.45); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 50px rgba(255, 77, 141, 0.3); }
-  .pvp .aim-rank { background: linear-gradient(140deg, #ff4d8d, #a21caf); box-shadow: 0 8px 24px rgba(255, 77, 141, 0.4); }
-  .pvp .aim-rank svg { width: 46px; height: 46px; fill: #fff; }
-  .pvp .aim-label { color: #ff7ab0; }
-  .aim.gold { border-color: rgba(255, 210, 63, 0.55); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 60px rgba(255, 190, 40, 0.35); }
-  .aim-rank { flex: none; display: grid; place-items: center; width: 96px; height: 96px; border-radius: 24px; background: linear-gradient(140deg, var(--acc), #6d28d9);
-    font-family: 'Unbounded', sans-serif; font-weight: 900; font-size: 38px; color: #fff; box-shadow: 0 8px 24px rgba(124, 58, 237, 0.45); }
-  .gold .aim-rank { background: linear-gradient(140deg, #ffe27a, #f59e0b); color: #1a1000; box-shadow: 0 8px 24px rgba(245, 158, 11, 0.45); }
-  .aim-rank small { display: block; font-size: 13px; margin-bottom: -10px; opacity: 0.8; }
-  .aim-main { flex: 1; min-width: 0; }
-  .aim-label { font-family: 'Unbounded', 'Heebo', sans-serif; font-weight: 900; font-size: 13px; letter-spacing: 0.12em; color: var(--acc); }
-  .gold .aim-label { color: var(--gold); }
-  .aim-line { margin-top: 6px; font-weight: 800; font-size: 28px; line-height: 1.2; }
-  .aim-line b { color: #fff; direction: ltr; unicode-bidi: isolate; }
-  .aim-line span { color: rgba(245, 245, 240, 0.75); direction: ltr; unicode-bidi: isolate; }
-  .aim-meta { margin-top: 6px; font-weight: 600; font-size: 17px; color: rgba(245, 245, 240, 0.7); }
-  .aim-meta b { color: #fff; font-weight: 800; font-family: 'Unbounded', sans-serif; font-size: 16px; }
-  .aim-meta i { font-style: normal; display: inline-block; padding: 2px 10px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); margin-inline-start: 8px; }
-  /* 1v1: הגלגל והמשחק (צפייה). העיצוב כמו ב-duel.html (requests.css), בקטן */
-  #slot-duel { width: 560px; height: 640px; }
-  .duel-box { position: absolute; inset: 0; opacity: 0; transform: translateY(24px) scale(0.96); transition: opacity 0.4s ease, transform 0.5s cubic-bezier(.2,.8,.2,1); }
-  .duel-box.on { opacity: 1; transform: none; }
-  .duel-box { --acc: #a877ff; --line: rgba(255,255,255,0.12); --mute: rgba(245,245,240,0.62); }
-  .dg { height: 100%; display: flex; flex-direction: column; border-radius: 28px; background: rgba(8,8,11,0.92); border: 1px solid var(--line); overflow: hidden; box-shadow: 0 30px 80px -30px rgba(0,0,0,0.9); }
-  .dg-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; padding: 14px 18px; direction: ltr; border-bottom: 1px solid var(--line); }
-  .dg-p { display: flex; align-items: center; gap: 10px; min-width: 0; }
-  .dg-p.is-guest { justify-content: flex-end; }
-  .dg-n { font-weight: 800; font-size: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: plaintext; }
-  .dg-p.is-host .dg-n { color: var(--acc); }
-  .dg-p.is-guest .dg-n { color: #ff4d8d; }
-  .dg-s { font-family: 'Unbounded', sans-serif; font-size: 26px; }
-  .dg-s[hidden] { display: none; }
-  .dg-mid { display: grid; text-align: center; direction: rtl; }
-  .dg-game { font-family: 'Unbounded', sans-serif; font-weight: 900; font-size: 15px; letter-spacing: 0.06em; }
-  .dg-status { font-size: 15px; color: var(--mute); min-height: 1.3em; }
-  .dg-stage { position: relative; flex: 1; }
-  .dg-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  .dg-stage canvas[hidden], .dg-over[hidden] { display: none; }
-  .dg-over { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(6,6,7,0.55); }
-  .dg-count { font-family: 'Unbounded', sans-serif; font-weight: 900; font-size: 160px; color: var(--acc); }
-  .dg-wait { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 22px; color: var(--mute); }
-  .dg-spin { width: 26px; height: 26px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.15); border-top-color: var(--acc); animation: dgrot 0.8s linear infinite; display: inline-block; }
-  @keyframes dgrot { to { transform: rotate(360deg); } }
-
-  /* 1v1 על המסך: מרגע ש-GalGM מאשר. מתחת לכל ההתראות (הוא הראשון ב-#stage).
-     העמודה השמאלית (המצלמה והצ'אט ב-OBS, x 0-500) נשארת שקופה, והמשחק תופס את כל השאר */
-  #duelFull { position: absolute; left: 520px; top: 0; width: 1400px; height: 1080px; border-left: 3px solid rgba(168,119,255,0.55); opacity: 0; transition: opacity 0.5s ease; pointer-events: none;
-    background: radial-gradient(1200px 700px at 50% 40%, #1a1030 0%, #08080b 70%); --acc: #a877ff; --line: rgba(255,255,255,0.12); --mute: rgba(245,245,240,0.62); }
-  #duelFull.on { opacity: 1; }
-  #duelFull .duel-box { inset: 0; }
-  #duelFull .dg { border-radius: 0; border: 0; background: transparent; box-shadow: none; }
-  #duelFull .dg-top { padding: 22px 40px; background: rgba(8,8,11,0.75); }
-  #duelFull .dg-n { font-size: 38px; }
-  #duelFull .dg-s { font-size: 46px; }
-  #duelFull .dg-game { font-size: 26px; }
-  #duelFull .dg-status { font-size: 24px; }
-  #duelFull .dg-count { font-size: 260px; }
-  .dfw { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; opacity: 0; transition: opacity 0.4s ease; }
-  .dfw.on { opacity: 1; }
-  .dfw-tag { font-family: 'Unbounded', sans-serif; font-weight: 900; font-size: 34px; letter-spacing: 0.12em; color: var(--acc); }
-  .dfw-vs { display: flex; align-items: center; gap: 70px; margin: 34px 0 30px; direction: ltr; }
-  .dfw-n { font-weight: 900; font-size: 86px; max-width: 520px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: plaintext; }
-  .dfw-n.h { color: var(--acc); text-shadow: 0 0 40px rgba(168,119,255,0.5); }
-  .dfw-n.g { color: #ff4d8d; text-shadow: 0 0 40px rgba(255,77,141,0.5); }
-  .dfw-x { font-family: 'Unbounded', sans-serif; font-weight: 900; font-size: 80px; color: #fff; opacity: 0.85; }
-  .dfw-st { display: inline-flex; align-items: center; gap: 16px; font-weight: 800; font-size: 34px; color: var(--mute); }
-  .dfw-st .dg-spin { width: 34px; height: 34px; }
-</style>
-<link rel="stylesheet" href="duel.css?v=5">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@500;700;800;900&amp;family=Unbounded:wght@700;800;900&amp;display=swap">
+<link rel="stylesheet" href="duel.css?v=8">
+<link rel="stylesheet" href="overlay.css?v=1">
 </head>
 <body>
 <div id="yt"></div>
 <div id="yt2"></div>
 <div id="stage">
-  <div id="duelFull"><div class="dfw" id="duelWait"><div><div class="dfw-tag">1V1</div><div class="dfw-vs"><span class="dfw-n h">GalGM</span><span class="dfw-x">VS</span><span class="dfw-n g" id="duelWaitName"></span></div><div class="dfw-st"><span class="dg-spin"></span><span id="duelWaitSt"></span></div></div></div><div class="duel-box" id="duelFullBox"></div></div>
+  <div id="duelFull">
+    <div class="duel-box" id="duelFullBox" dir="rtl"></div>
+    <div class="vs" id="duelWait"><div class="vs-w">
+      <div class="vs-side is-host"><i class="vs-dots"></i><div class="vs-idx">1V1</div><b class="vs-name" id="vsHostName">GalGM</b></div>
+      <div class="vs-side is-guest"><i class="vs-dots"></i><b class="vs-name" id="duelWaitName" dir="auto"></b></div>
+      <i class="vs-seam"></i>
+      <div class="vs-let"><b>V</b><i>S</i></div>
+      <i class="vs-fl"></i>
+      <div class="vs-st"><span class="dg-spin"></span><span id="vsSt" dir="rtl"></span></div>
+    </div></div>
+  </div>
+
   <div class="slot" id="slot-now">
-    <div class="np shine" id="np">
+    <div class="k k-now" id="np">
+      <div class="k-bg"><canvas class="np-bg" id="npBg" width="240" height="42"></canvas><div class="np-track" data-part="now.bar"><i class="np-bar" id="npBar"></i></div><i class="k-sweep"></i></div>
       <div class="np-thumb" id="npThumb" data-part="now.thumb"></div>
-      <div class="np-main">
-        <div class="np-label"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>מתנגן עכשיו · שיר מהצופים</div>
-        <div class="np-title" id="npTitle"></div>
-        <div class="np-who" data-part="now.who">ביקש: <b id="npWho"></b></div>
+      <div class="k-main">
+        <div class="np-top k-a"><div class="k-tag"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>מתנגן עכשיו</div><div class="np-time" id="npTime" data-part="now.bar"></div></div>
+        <div class="np-title k-a" style="--i:1" id="npTitle" dir="auto"></div>
+        <div class="k-sub np-who k-a" style="--i:2" data-part="now.who"><span>ביקש:</span><b id="npWho" dir="auto"></b></div>
       </div>
-      <div class="np-bar" id="npBar" data-part="now.bar"></div>
     </div>
   </div>
+
   <div class="slot" id="slot-tts">
-    <div class="tts shine" id="tts">
-      <div class="tts-mic"><svg viewBox="0 0 24 24"><path d="M12 2a3.5 3.5 0 0 0-3.5 3.5v6a3.5 3.5 0 0 0 7 0v-6A3.5 3.5 0 0 0 12 2zM5.5 11h2a4.5 4.5 0 0 0 9 0h2a6.5 6.5 0 0 1-5.5 6.42V21h-2v-3.58A6.5 6.5 0 0 1 5.5 11z"/></svg></div>
-      <div class="tts-main">
-        <div class="tts-who"><span class="eq"><i></i><i></i><i></i></span><span class="tts-voice" id="ttsVoice" data-part="tts.voice"></span><span class="tts-name" id="ttsName" data-part="tts.name"></span></div>
-        <div class="tts-text" id="ttsText" data-part="tts.text"></div>
+    <div class="k k-tts" id="tts">
+      <div class="k-bg"><canvas class="tts-wave" id="ttsWave"></canvas><i class="k-sweep"></i></div>
+      <div class="k-ic tts-mic"><i id="ttsRing"></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3.5 3.5 0 0 0-3.5 3.5v6a3.5 3.5 0 0 0 7 0v-6A3.5 3.5 0 0 0 12 2zM5.5 11h2a4.5 4.5 0 0 0 9 0h2a6.5 6.5 0 0 1-5.5 6.42V21h-2v-3.58A6.5 6.5 0 0 1 5.5 11z"/></svg></div>
+      <div class="k-main">
+        <div class="tts-who k-a"><b class="tts-name" id="ttsName" data-part="tts.name" dir="auto"></b><span class="tts-voice" id="ttsVoice" data-part="tts.voice"></span></div>
+        <div class="tts-win k-a" style="--i:1" id="ttsWin" data-part="tts.text"><div class="tts-text" id="ttsText" dir="auto"></div></div>
       </div>
     </div>
   </div>
+
   <div class="slot" id="slot-aim">
-    <div class="aim shine" id="aim">
-      <div class="aim-rank" id="aimRank"></div>
-      <div class="aim-main">
-        <div class="aim-label" id="aimLabel"></div>
-        <div class="aim-line"><b id="aimName"></b> עקף את <span id="aimPassed"></span></div>
-        <div class="aim-meta" id="aimMeta"><span data-part="aim.score"><b id="aimScore"></b> נקודות</span><i id="aimMode" data-part="aim.mode"></i></div>
+    <div class="k k-aim" id="aim">
+      <div class="k-bg"><i class="k-sweep"></i></div>
+      <canvas class="k-fx" hidden></canvas>
+      <div class="k-ic"><b id="aimRank"></b></div>
+      <div class="k-main">
+        <div class="k-tag k-a" id="aimLabel"></div>
+        <div class="k-name k-a" style="--i:1" id="aimName" dir="auto"></div>
+        <div class="k-sub k-a" style="--i:2" id="aimSub"><span>עקף את</span><b id="aimPassed" dir="auto"></b></div>
       </div>
+      <div class="k-num k-a" style="--i:3" id="aimMeta"><div data-part="aim.score"><b id="aimScore"></b><small>נקודות</small></div><i id="aimMode" data-part="aim.mode"></i></div>
     </div>
   </div>
+
   <div class="slot" id="slot-pvp">
-    <div class="aim pvp shine" id="pvp">
-      <div class="aim-rank"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 3H21v6.5l-9.8 9.8 1.4 1.4-1.4 1.4-2.5-2.5-3.2 3.2-2.1-2.1 3.2-3.2-2.5-2.5 1.4-1.4 1.4 1.4L14.5 3z"/></svg></div>
-      <div class="aim-main">
-        <div class="aim-label">1V1 · צופה נגד צופה</div>
-        <div class="aim-line" id="pvpLine"></div>
-        <div class="aim-meta" id="pvpMeta"></div>
+    <div class="k k-pvp is-pink" id="pvp">
+      <div class="k-bg"><i class="k-sweep"></i></div>
+      <canvas class="k-fx" hidden></canvas>
+      <div class="k-ic"><svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(-42 32 33)"><path d="M32 1.5 36.6 9v29h-9.200V9z"/><path d="M20.5 38h23a2.6 2.6 0 0 1 0 5.200h-23a2.6 2.6 0 0 1 0-5.200z"/><path d="M29.4 43.200h5.200V53h-5.200z"/><circle cx="32" cy="56.6" r="3.9"/></g><g transform="rotate(42 32 33)"><path d="M32 1.5 36.6 9v29h-9.200V9z"/><path d="M20.5 38h23a2.6 2.6 0 0 1 0 5.200h-23a2.6 2.6 0 0 1 0-5.200z"/><path d="M29.4 43.200h5.200V53h-5.200z"/><circle cx="32" cy="56.6" r="3.9"/></g></svg></div>
+      <div class="k-main">
+        <div class="k-tag k-a" id="pvpLabel"></div>
+        <div class="k-name k-a" style="--i:1" id="pvpWin" dir="auto"></div>
+        <div class="k-sub k-a" style="--i:2" id="pvpSub"><span id="pvpVerb"></span><b id="pvpLose" dir="auto"></b></div>
       </div>
+      <div class="k-num k-a" style="--i:3" id="pvpNum"><b id="pvpScore"></b><small id="pvpMeta"></small></div>
     </div>
   </div>
-  <div class="slot" id="slot-duel"><div class="duel-box" id="duelBox"></div></div>
+
+  <div class="slot" id="slot-duel"><div class="duel-box" id="duelBox" dir="rtl"></div></div>
   <div class="slot" id="slot-wheel"></div>
 </div>
-<script src="wheel.js?v=1"></script>
-<script src="wheel-overlay.js?v=1"></script>
-<script src="duel-shared.js?v=6"></script>
-<script src="duel-sound.js?v=2"></script>
-<script src="duel-wheel.js?v=1"></script>
-<script src="duel-games.js?v=8"></script>
-<script src="duel-games2.js?v=14"></script>
-<script src="duel-games3d.js?v=5"></script>
-<script>
-(function () {
-  'use strict';
-  var BASE = 'https://galgm-leaderboards.gal-m1521.workers.dev';
-  var LAB = 'http://127.0.0.1:8795';             // Voice Lab (BlueTTS) על אותו מחשב: הקולות "מהמחשב"
-  var h = location.hash;
-  var a = (h.match(/api=([^&]+)/) || [])[1]; if (a) BASE = decodeURIComponent(a).replace(/\/+$/, '');
-  var lb = (h.match(/lab=([^&]+)/) || [])[1]; if (lb) LAB = decodeURIComponent(lb).replace(/\/+$/, '');
-  // ‎#only=duel‎: מקור נפרד ב-OBS שמראה רק את ה-1v1 (שמים אותו מתחת להתראות, כדי שההתראות יישארו מעליו).
-  // ‎#duel=off‎: השכבה הרגילה בלי ה-1v1 (כשיש מקור נפרד בשבילו).
-  var ONLY_DUEL = /[#&]only=duel(&|$)/.test(h), NO_DUEL = /[#&]duel=off(&|$)/.test(h);
-  var KEY = '', log = [];
-  function $(id) { return document.getElementById(id); }
-  function L(s) { log.push(new Date().toISOString().slice(11, 19) + ' ' + s); if (log.length > 300) log.shift(); window.GM_OVERLAY_LOG = log; if (window.console) console.log('[gm] ' + s); }
-  function flash(el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
-
-  // המסך: 1920x1080, מוקטן/מוגדל לגודל המקור ב-OBS
-  function fit() { $('stage').style.transform = 'scale(' + (window.innerWidth / 1920) + ',' + (window.innerHeight / 1080) + ')'; }
-  window.addEventListener('resize', fit); fit();
-
-  // ───── המיקום, הפס "מתנגן עכשיו" והדוגמה: /songs/status כל 3 שניות ─────
-  var layout = null, demo = false, nowSong = null, firstStatus = true, npTimer = 0;
-  function place(lay) {
-    layout = lay;
-    ['now', 'tts', 'aim', 'pvp', 'duel', 'wheel'].forEach(function (k) {
-      var p = lay[k], el = $('slot-' + k); if (!p || !el) return;
-      el.hidden = !p.on;
-      el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
-      el.style.transform = 'translate(-50%, -50%) scale(' + p.s + ')';
-    });
-    [].forEach.call(document.querySelectorAll('[data-part]'), function (el) {     // חלקים שכובו ברשימה בדף המודים
-      var w = el.getAttribute('data-part').split('.'), p = lay[w[0]];
-      el.classList.toggle('part-off', !!p && p[w[1]] === false);
-    });
-    $('aimMeta').hidden = lay.aim && lay.aim.score === false && lay.aim.mode === false;
-  }
-  function npShow(song, stay) {
-    $('npThumb').style.backgroundImage = "url('https://i.ytimg.com/vi/" + song.vid + "/mqdefault.jpg')";
-    $('npTitle').textContent = song.title || 'שיר מיוטיוב';
-    $('npWho').textContent = song.name || '';
-    var c = $('np'); c.classList.add('on'); flash(c);
-    clearTimeout(npTimer); npTimer = 0;
-    if (!stay) npTimer = setTimeout(npHide, 9000);
-  }
-  function npHide() { clearTimeout(npTimer); npTimer = 0; $('np').classList.remove('on'); $('npBar').style.width = '0'; }
-  function keep() { return !layout || !layout.now || layout.now.keep; }
-  function status() {
-    fetch(BASE + '/songs/status', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) {
-      if (!s || !s.ok) return;
-      if (s.layout) place(s.layout);
-      if (ONLY_DUEL) {
-        var dd = s.demo > 0;
-        if (dd !== demo) { demo = dd; duelDemo(dd); }
-        if (!demo) duelHandle(s.duel || null);
-        return;
-      }
-      if (s.js) jsHandle(s.js);
-      if (!NO_DUEL) duelHandle(s.duel || null);
-      pvpHandle(s.pvp || null);
-      if (window.GMWheelOverlay) window.GMWheelOverlay.handle(s.wheel || null, s.layout);   // גלגל מזל של המודים
-      var d = s.demo > 0;
-      if (d !== demo) { demo = d; showDemo(d); }
-      if (demo) return;
-      var n = s.now, id = n ? n.id : null, was = nowSong ? nowSong.id : null;
-      if (id && id !== was) { if (!firstStatus || keep()) npShow(n, keep()); }
-      else if (!id && was) npHide();
-      else if (id && keep() && !$('np').classList.contains('on')) npShow(n, true);     // הדליקו את "להשאיר" באמצע שיר
-      else if (id && !keep() && $('np').classList.contains('on') && !npTimer) npTimer = setTimeout(npHide, 9000);   // כיבו אותו באמצע
-      nowSong = n; firstStatus = false;
-    }).catch(function () {}).then(function () { setTimeout(status, demo ? 1500 : 3000); });
-  }
-  // פס ההתקדמות של השיר (מהנגן שבדף הזה)
-  setInterval(function () {
-    if (!P || !cur || !started || !P.getCurrentTime || !P.getDuration) return;
-    var d = Math.min(P.getDuration() || 0, maxSec + (cur.start || 0)), t = P.getCurrentTime() - (cur.start || 0), len = d - (cur.start || 0);
-    if (len > 0) $('npBar').style.width = Math.max(0, Math.min(100, t / len * 100)) + '%';
-  }, 1000);
-
-  // דוגמה: מודים לוחצים בדף המודים, והכל מופיע כאן ל-15 שניות
-  // ───── 1v1: כשיש קרב, הגלגל ואחריו המשחק (רק צפייה). נעלם 25 שניות אחרי שהקרב נגמר ─────
-  var duelView = null, duelKey = '', duelHideT = 0, duelBoxId = 'duelBox';
-  // ברירת מחדל: על כל המסך (layout.duel.full !== false). אפשר לחזור לחלון הקטן מדף המודים
-  function duelFullMode() { var lay = layout && layout.duel; return !(lay && lay.full === false); }
-  function duelMount(m, noNet) {
-    var full = duelFullMode(), id = full ? 'duelFullBox' : 'duelBox', box = $(id), key = id + ':' + m.id + ':' + m.spin_at;
-    if (duelView && duelKey === key) return;
-    if (duelView) { duelView.destroy(); $(duelBoxId).classList.remove('on'); }
-    var lay = layout && layout.duel;
-    duelView = window.Duel.mount({ el: box, match: m, role: 'spec', pov: full && m.game === 'sniper' ? 'host' : null, mute: true, noNet: noNet, noWheel: !!(lay && lay.wheel === false && !noNet), offset: duelOffset, names: { host: 'GalGM', guest: m.name } });
-    duelKey = key; duelBoxId = id; box.classList.add('on'); L('1v1 ' + m.name + ' ' + m.game + (full ? ' (full)' : ''));
-    $('duelWait').classList.remove('on'); $('duelFull').classList.toggle('on', full);
-  }
-  function duelUnmount() {
-    var box = $(duelBoxId); box.classList.remove('on'); $('duelFull').classList.remove('on'); $('duelWait').classList.remove('on');
-    clearTimeout(duelHideT);
-    duelHideT = setTimeout(function () { if (duelView && !box.classList.contains('on')) { duelView.destroy(); duelView = null; duelKey = ''; } }, 600);
-  }
-  // GalGM אישר: עד שהצופה מוכן והגלגל מסתובב, מסך "GalGM נגד הצופה"
-  function duelWait(m) {
-    if (duelView) { duelView.destroy(); duelView = null; duelKey = ''; $(duelBoxId).classList.remove('on'); }
-    $('duelWaitName').textContent = m.name || '';
-    var nm = '<bdi>' + String(m.name || '').replace(/[&<>"']/g, '') + '</bdi>';
-    $('duelWaitSt').innerHTML = m.state === 'ready' ? nm + ' מוכן · הגלגל עוד רגע' : 'מחכים ש-' + nm + ' יהיה מוכן';
-    $('duelWait').classList.add('on'); $('duelFull').classList.add('on');
-  }
-  var duelOffset = 0, duelDemoOn = false;
-  // השעון של המחשב יכול לזוז (פעם זה היה 55 שניות). הגלגל מסתובב לפי שעת השרת, אז לוקחים את השעה האמיתית מהאתר עצמו
-  function clockSync() {
-    var t0 = Date.now();
-    fetch(location.pathname + '?clock=' + t0, { method: 'HEAD', cache: 'no-store' }).then(function (r) {
-      var d = Date.parse(r.headers.get('Date') || ''), t1 = Date.now();
-      if (d && t1 - t0 < 3000) { duelOffset = d + 500 - (t0 + t1) / 2; L('clock offset ' + Math.round(duelOffset / 1000) + 's'); }
-    }).catch(function () {});
-  }
-  clockSync(); setInterval(clockSync, 600000);
-  function duelHandle(d) {
-    if (!window.Duel || duelDemoOn) return;
-    var live = d && (d.state === 'spun' || d.state === 'playing' || (d.state === 'done' && Date.now() + duelOffset - (d.ended || 0) < 25000));
-    if (live) duelMount(d, false);
-    else if (d && (d.state === 'accepted' || d.state === 'ready') && duelFullMode()) duelWait(d);
-    else if (duelView || $('duelFull').classList.contains('on')) duelUnmount();
-  }
-  function duelDemo(on) {
-    if (!window.Duel) return;
-    duelDemoOn = on;
-    if (on) duelMount({ id: 0, name: 'viewer_name', game: 'pong', seed: 7, spin_at: Date.now() + duelOffset, wheel: ['c4', 'aim', 'pong'] }, true);
-    else duelUnmount();
-  }
-  function showDemo(on) {
-    if (on) {
-      npShow({ vid: 'kJQP7kiw5Fk', title: 'Luis Fonsi - Despacito ft. Daddy Yankee', name: 'viewer_name' }, true);
-      $('npBar').style.width = '40%';
-      if (!ttsCur) ttsShow({ name: 'viewer_name', voice: 'דוד', text: 'ככה תיראה הודעת TTS בסטרים' });
-      aimFill({ rank: 1, name: 'player_one', passed: 'GalGM', score: 27310, input: 'mouse' }); $('aim').classList.add('on'); flash($('aim'));
-      pvpFill({ win: 'viewer_one', lose: 'viewer_two', game: 'הוקי אוויר' }); $('pvp').classList.add('on'); flash($('pvp'));
-      if (!NO_DUEL) duelDemo(true);
-      if (window.GMWheelOverlay) window.GMWheelOverlay.demo(true);
-    } else {
-      npHide(); nowSong = null; firstStatus = false;
-      if (!ttsCur) ttsHide();
-      if (!aimBusy) $('aim').classList.remove('on');
-      setTimeout(aimNext, 800);
-      $('pvp').classList.remove('on');
-      if (!NO_DUEL) duelDemo(false);
-      if (window.GMWheelOverlay) window.GMWheelOverlay.demo(false);
-    }
-  }
-
-  // ───── המפתח: השורה מ-Custom CSS (OBS מוסיף אותה רגע אחרי שהדף נטען) ─────
-  function readKey() {
-    var k = (location.hash.match(/key=([^&]+)/) || [])[1];
-    if (k) return decodeURIComponent(k);
-    return getComputedStyle(document.documentElement).getPropertyValue('--gm-req').trim().replace(/^["']|["']$/g, '');
-  }
-  function waitKey(n) {
-    KEY = readKey();
-    if (KEY) { L('key found'); ytLoad(); songPoll(); ttsAsk('poll'); return; }
-    if (n > 100) { L('no key: paste the line from the mods page into Custom CSS'); return; }
-    setTimeout(function () { waitKey(n + 1); }, 50);
-  }
-
-  // ═════ הנגן של השירים (כמו player.html) ═════
-  var P = null, ready = false, cur = null, started = false, vol = 60, maxSec = 360, fresh = true;
-  var pendingEv = null, doneIds = {}, inflight = false, again = false, pollTimer = 0, lastPosSent = 0, fading = 0, retried = 0;
-  function songPoll() {
-    clearTimeout(pollTimer);
-    if (inflight) { again = true; return; }
-    var body = { key: KEY, ev: 'poll', id: cur ? cur.id : 0, fresh: fresh, djn: djn };
-    if (cur && started && P && P.getCurrentTime) {
-      body.pos = P.getCurrentTime(); body.dur = P.getDuration();
-      if (Date.now() - lastPosSent > 10000) { body.ev = 'pos'; lastPosSent = Date.now(); }
-    }
-    var sent = pendingEv;
-    if (sent) { body.ev = sent.ev; body.id = sent.id; body.pos = sent.pos; body.why = sent.why; body.err = sent.err; }
-    inflight = true;
-    fetch(BASE + '/songs/player', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(body) })
-      .then(function (r) { return r.json(); })
-      .then(function (j) {
-        if (!j.ok) { L('songs: ' + j.error); return j.error === 'key' ? 30000 : 5000; }
-        if (sent && pendingEv === sent) pendingEv = null;
-        fresh = false; songHandle(j);
-        return j.poll || 2000;
-      }, function () { return 4000; })
-      .then(function (wait) { inflight = false; if (again) { again = false; wait = 0; } pollTimer = setTimeout(songPoll, wait); });
-  }
-  function songHandle(j) {
-    if (j.max_sec) maxSec = j.max_sec;
-    if (typeof j.vol === 'number' && j.vol !== vol) { vol = j.vol; applyVols(); }
-    if (!!j.intro !== introHold) { introHold = !!j.intro; L(introHold ? 'intro song playing: songs wait' : 'intro song ended: songs continue'); }
-    djHandle(j.dj);
-    var n = j.now;
-    if (n && doneIds[n.id]) n = null;
-    if (n && (!cur || cur.id !== n.id)) songPlay(n);
-    else if (!n && cur) { L('song stopped from the site'); doneIds[cur.id] = 1; cur = null; fadeOut(800, stopVideo); }
-  }
-  function ytLoad() {
-    window.onYouTubeIframeAPIReady = function () {
-      P = new YT.Player('yt', { width: 320, height: 180, playerVars: { autoplay: 1, controls: 0, disablekb: 1, playsinline: 1, rel: 0 },
-        events: { onReady: function () { ready = true; if (cur) songLoad(); }, onStateChange: onState, onError: onError } });
-    };
-    var s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
-  }
-  function onError(e) {
-    L('YouTube error ' + e.data);
-    if (cur && (e.data === 5 || e.data === 2) && retried !== cur.id) {
-      retried = cur.id; var at = P && P.getCurrentTime ? P.getCurrentTime() : 0;
-      setTimeout(function () { if (cur && retried === cur.id) { cur.resume = at; songLoad(); } }, 1500);
-      return;
-    }
-    songFinish('error', e.data);
-  }
-  function songPlay(n) { cur = n; started = false; L('play #' + n.id + ' ' + n.vid); if (ready) songLoad(); }
-  function songLoad() {
-    var at = cur.resume && cur.resume > cur.start ? cur.resume : cur.start;
-    clearInterval(fading); fading = 0; clearInterval(rising); rising = 0; pausedNow = false;
-    P.loadVideoById({ videoId: cur.vid, startSeconds: at || 0 }); P.unMute(); P.setVolume(af > 0 ? 0 : volA());   // פייד: מתחיל בשקט ועולה
-  }
-  function onState(e) {
-    if (!cur) return;
-    if (e.data === YT.PlayerState.PLAYING && !started && P.getDuration() > 0) {
-      started = true; lastPosSent = Date.now(); applyRate();
-      if (af > 0) fadeIn(af * 1000); else P.setVolume(volA());
-      applyPause();
-      pendingEv = pendingEv || { ev: 'start', id: cur.id, pos: P.getCurrentTime() };
-      songPoll();
-    } else if (e.data === YT.PlayerState.ENDED) songFinish('ended', '');
-  }
-  function songFinish(ev, x) {
-    if (!cur) return;
-    var id = cur.id; doneIds[id] = 1;
-    pendingEv = { ev: ev, id: id, pos: P && P.getCurrentTime ? P.getCurrentTime() : 0, why: ev === 'ended' ? x : undefined, err: ev === 'error' ? x : undefined };
-    cur = null; started = false; stopVideo(); songPoll();
-  }
-  function stopVideo() { try { P.stopVideo(); } catch (e) {} if (P && P.setVolume) P.setVolume(volA()); }
-  function fadeOut(ms, done) {
-    if (!P || !ready || !P.getVolume) { done(); return; }
-    clearInterval(fading); clearInterval(rising); rising = 0;
-    var v0 = P.getVolume(), t0 = Date.now();
-    fading = setInterval(function () {
-      var k = Math.min(1, (Date.now() - t0) / ms); P.setVolume(Math.round(v0 * (1 - k)));
-      if (k >= 1) { clearInterval(fading); fading = 0; done(); }
-    }, 50);
-  }
-  function fadeIn(ms) {                          // השיר החדש עולה בהדרגה מ-0 לעוצמה הרגילה
-    clearInterval(rising);
-    var t0 = Date.now();
-    rising = setInterval(function () {
-      if (!P || !P.setVolume) { clearInterval(rising); rising = 0; return; }
-      var k = Math.min(1, (Date.now() - t0) / ms); P.setVolume(Math.round(volA() * k));
-      if (k >= 1) { clearInterval(rising); rising = 0; }
-    }, 50);
-  }
-  setInterval(function () {                     // אורך מקסימלי לשיר, ופייד אוטומטי לפני הסוף
-    if (!cur || !started || fading || pausedNow || !P || !P.getCurrentTime) return;
-    var c = cur, st = cur.start || 0, t = P.getCurrentTime();
-    if (t - st >= maxSec) { fadeOut(2500, function () { if (cur === c) songFinish('ended', 'max'); }); return; }
-    if (af > 0 && P.getDuration) {
-      var end = Math.min(P.getDuration() || 0, st + maxSec), rate = (P.getPlaybackRate && P.getPlaybackRate()) || 1, left = (end - t) / rate;
-      if (end > 0 && left <= af && left > 0.3 && t - st > af) fadeOut(left * 1000, function () { if (cur === c) songFinish('ended', 'fade'); });
-    }
-  }, 500);
-
-  // ═════ DJ (מדף ה-DJ): פייד בין שירים, קפיצה בשיר, מהירות, מעבר רך, ודק B שמתנגן ביחד עם הראשי (מאשאפ) ═════
-  var djn = -1, P2 = null, ready2 = false, bCur = null, bWant = null, djRate = 1, djRateId = 0, xf = 0, af = 5, rising = 0, djPause = 0, pausedNow = false, introHold = false;
-  function bLive() {                                                  // דק B באמת מתנגן עכשיו (לא נגמר, לא עצור, לא ריק)
-    try { var st = P2 && ready2 && bCur && bCur.on && P2.getPlayerState(); return st === 1 || st === 3; } catch (e) { return false; }
-  }
-  function gainA() { return xf <= 50 || !bLive() ? 1 : (100 - xf) / 50; }   // קרוספיידר: 0 = רק A, 50 = שניהם מלא, 100 = רק B. בלי דק B מתנגן: A תמיד מלא
-  function gainB() { return xf >= 50 ? 1 : xf / 50; }
-  function volA() { return Math.round(vol * gainA()); }
-  function applyVols() {
-    if (P && ready && !fading && !rising && P.setVolume) P.setVolume(volA());
-    if (P2 && ready2 && P2.setVolume) P2.setVolume(Math.round(vol * gainB()));
-  }
-  function applyRate() {
-    if (!P || !ready || !P.setPlaybackRate || !cur || !started) return;
-    var want = cur.id === djRateId ? djRate : 1;
-    if (P.getPlaybackRate && P.getPlaybackRate() !== want) { P.setPlaybackRate(want); L('speed ' + want); }
-  }
-  function djHandle(d) {
-    if (!d) return;
-    xf = d.xf || 0; af = d.af == null ? 5 : d.af; djPause = d.pause || 0;
-    djRate = d.rate || 1; djRateId = d.rate_id || 0;
-    if (!(djn >= 0)) djn = d.seq || 0;                              // תשובה ראשונה: לא מבצעים פקודות ישנות
-    else (d.cmds || []).forEach(function (c) { if (c.n > djn) { djn = c.n; djDo(c); } });
-    deckB(d.b || null);
-    applyRate(); applyVols(); applyPause();
-  }
-  function applyPause() {                       // עצירה מדף ה-DJ: יורד בשקט ונעצר; "המשך" ממשיך מאותה נקודה ועולה בהדרגה
-    if (!P || !ready || !cur || !started) return;
-    var want = cur.id === djPause || introHold;   // שיר הפתיח מתנגן: גם השיר מהתור מחכה
-    if (want && !pausedNow) {
-      pausedNow = true; L('pause');
-      fadeOut(400, function () { if (pausedNow) { try { P.pauseVideo(); } catch (e) {} } });
-    } else if (!want && pausedNow) {
-      pausedNow = false; L('resume');
-      try { P.playVideo(); } catch (e) {}
-      fadeIn(400);
-    }
-  }
-  function djDo(c) {
-    L('dj ' + c.t + ' ' + (c.id || (c.to != null ? c.to : c.by) || ''));
-    if (c.t === 'seek' && cur && cur.id === c.song && started && P && P.seekTo) {
-      P.seekTo(Math.max(0, c.to != null ? c.to : P.getCurrentTime() + (c.by || 0)), true);
-    } else if (c.t === 'fade' && cur && cur.id === c.song && started && !fading) {
-      var s = cur; fadeOut(c.ms || 4000, function () { if (cur === s) songFinish('ended', 'dj'); });
-    } else if (c.t === 'bseek' && P2 && ready2 && bCur && P2.seekTo) {
-      P2.seekTo(Math.max(0, P2.getCurrentTime() + (c.by || 0)), true);
-    }
-  }
-  function makeP2() {
-    if (P2 || !window.YT || !YT.Player) return;
-    P2 = new YT.Player('yt2', { width: 320, height: 180, playerVars: { autoplay: 1, controls: 0, disablekb: 1, playsinline: 1, rel: 0 },
-      events: {
-        onReady: function () { ready2 = true; if (bWant) { var w = bWant; bWant = null; deckB(w); } applyVols(); },
-        onError: function (e) { L('deck B YouTube error ' + e.data); },
-      } });
-  }
-  function deckB(b) {
-    if (!b) { bWant = null; if (bCur) { L('deck B cleared'); bCur = null; try { P2.stopVideo(); } catch (e) {} } return; }
-    if (!ready2) { bWant = b; makeP2(); return; }
-    if (!bCur || bCur.n !== b.n) {
-      bCur = { n: b.n, on: b.on }; L('deck B ' + b.vid);
-      P2.loadVideoById({ videoId: b.vid, startSeconds: b.start || 0 }); P2.unMute(); P2.setVolume(Math.round(vol * gainB()));
-      if (!b.on) setTimeout(function () { try { P2.pauseVideo(); } catch (e) {} }, 600);
-    } else if (b.on !== bCur.on) {
-      bCur.on = b.on;
-      if (b.on) P2.playVideo(); else P2.pauseVideo();
-    }
-  }
-
-  // ═════ TTS (כמו tts.html) ═════
-  var ttsCur = null, ttsAudio = null, ttsVol = 0.8, ttsTimer = 0, ttsBusy = false;
-  function ttsShow(m) { $('ttsName').textContent = m.name; $('ttsVoice').textContent = m.voice || ''; $('ttsText').textContent = m.text; $('tts').classList.add('on'); flash($('tts')); }
-  function ttsHide() { if (!demo) $('tts').classList.remove('on'); }
-  function ttsStop() { if (ttsAudio) { ttsAudio.onended = ttsAudio.onerror = null; ttsAudio.pause(); ttsAudio.src = ''; ttsAudio = null; } }
-  function ttsFinish(ev) {
-    if (!ttsCur) return;
-    var id = ttsCur.id; L('tts ' + ev + ' #' + id);
-    ttsStop(); ttsHide(); ttsCur = null; clearTimeout(ttsTimer);
-    setTimeout(function () { ttsAsk(ev, id); }, 700);
-  }
-  function ttsPlay(m, src) {
-    if (ttsCur !== m) return;
-    ttsShow(m);
-    ttsAudio = new Audio(src); ttsAudio.volume = ttsVol;
-    ttsAudio.onended = function () { ttsFinish('ended'); };
-    ttsAudio.onerror = function () { ttsFinish('error'); };
-    var p = ttsAudio.play(); if (p && p.catch) p.catch(function (e) { L('tts play failed: ' + e); ttsFinish('error'); });
-  }
-  function labVoice(vid) { var n = String(vid).slice(6); return n.indexOf('stock-') === 0 ? 'stock:' + n.slice(6) : 'my:' + n; }
-  function ttsStart(m) {
-    ttsCur = m; L('tts #' + m.id + ' by ' + m.name);
-    if (!m.local) return ttsPlay(m, BASE + '/tts/player/audio?id=' + m.id + '&key=' + encodeURIComponent(KEY));
-    fetch(LAB + '/api/say', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify({ voice: labVoice(m.vid), text: m.text }) })
-      .then(function (r) { if (!r.ok) throw new Error('Voice Lab ' + r.status); return r.blob(); })
-      .then(function (b) { ttsPlay(m, URL.createObjectURL(b)); })
-      .catch(function (e) { L('Voice Lab failed (is it open?): ' + e); if (ttsCur === m) ttsFinish('error'); });
-  }
-  function ttsAsk(ev, id) {
-    clearTimeout(ttsTimer);
-    if (ttsBusy) { if (ev && ev !== 'poll') ttsTimer = setTimeout(function () { ttsAsk(ev, id); }, 300); return; }
-    ttsBusy = true;
-    var sent = id || (ttsCur ? ttsCur.id : 0);
-    fetch(BASE + '/tts/player', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify({ key: KEY, ev: ev || 'poll', id: sent }) })
-      .then(function (r) { return r.json(); }).then(function (j) {
-        ttsBusy = false;
-        if (!j.ok) { L('tts: ' + j.error); ttsTimer = setTimeout(function () { ttsAsk('poll'); }, j.error === 'key' ? 30000 : 5000); return; }
-        ttsVol = Math.max(0, Math.min(1, (j.vol || 0) / 100)); if (ttsAudio) ttsAudio.volume = ttsVol;
-        if (j.skip && ttsCur && ttsCur.id === sent) { L('tts skipped #' + ttsCur.id); ttsStop(); ttsHide(); ttsCur = null; }
-        if (j.now && !ttsCur) ttsStart(j.now);
-        ttsTimer = setTimeout(function () { ttsAsk('poll'); }, j.poll || 2000);
-      }).catch(function () { ttsBusy = false; ttsTimer = setTimeout(function () { ttsAsk('poll'); }, 5000); });
-  }
-
-  // ═════ Jumpscare: צופה קנה בחנות של קיק, והסאונד מתנגן מיד (רק סאונד, בלי משהו על המסך) ═════
-  var jsTop = null, jsQ = [], jsBusy = false, jsVol = 0.7;
-  function jsHandle(j) {
-    jsVol = Math.max(0, Math.min(1, (+j.vol || 0) / 100));
-    if (jsTop === null) { jsTop = j.top || 0; return; }          // נפתחנו עכשיו: לא מנגנים קפיצות ישנות
-    (j.list || []).forEach(function (e) { if (e.id > jsTop) { jsQ.push(e); jsTop = e.id; } });
-    jsNext();
-  }
-  function jsNext() {
-    if (jsBusy || !jsQ.length) return;
-    var e = jsQ.shift(); jsBusy = true; L('jumpscare ' + e.sound + ' by ' + e.name);
-    var a = new Audio('sfx/jumpscare/' + encodeURIComponent(e.sound) + '.mp3?v=2'); a.volume = jsVol;
-    var done = function () { a.onended = a.onerror = null; setTimeout(function () { jsBusy = false; jsNext(); }, 1500); };
-    a.onended = done; a.onerror = done;
-    var p = a.play(); if (p && p.catch) p.catch(function (err) { L('jumpscare play failed: ' + err); done(); });
-  }
-
-  // ═════ צופה ניצח צופה ב-1v1 (מהארקייד): 8 שניות על המסך, פעם אחת לכל קרב ═════
-  var pvpSeen = null, pvpT = 0;
-  function pvpFill(e) {
-    var line = $('pvpLine'); line.innerHTML = '';
-    if (e.draw) { var a = document.createElement('b'); a.textContent = e.win; var b2 = document.createElement('b'); b2.textContent = e.lose; line.append(a, ' ו-', b2, ' סיימו בתיקו'); }
-    else { var w = document.createElement('b'); w.textContent = e.win; var l = document.createElement('span'); l.textContent = e.lose; line.append(w, ' ניצח את ', l); }
-    $('pvpMeta').textContent = (e.game || '') + (e.forfeit ? ' · היריב יצא' : '');
-  }
-  function pvpHandle(e) {
-    if (!e) { if (pvpSeen === null) pvpSeen = 0; return; }
-    if (demo) return;
-    if (pvpSeen === null) { pvpSeen = e.id; return; }          // מה שכבר היה לפני שהשכבה נפתחה: לא מראים
-    if (e.id === pvpSeen) return;
-    pvpSeen = e.id; pvpFill(e); L('pvp ' + e.win + ' > ' + e.lose);
-    var c = $('pvp'); c.classList.add('on'); flash(c);
-    clearTimeout(pvpT); pvpT = setTimeout(function () { c.classList.remove('on'); }, 8000);
-  }
-
-  // ═════ התראות GALGAIM (כמו aim-alerts/alert.html) ═════
-  var MODES = { fps: 'מצב FPS', mouse: 'עכבר', touch: 'מגע' }, aimQ = [], aimBusy = false, aimLast = null;
-  function aimFill(e) {
-    $('aimRank').innerHTML = '<div><small>#</small>' + (+e.rank || 0) + '</div>';
-    $('aimName').textContent = e.name; $('aimPassed').textContent = e.passed;
-    $('aimScore').textContent = Number(e.score).toLocaleString('en-US'); $('aimMode').textContent = MODES[e.input] || '';
-    $('aimLabel').textContent = e.rank === 1 ? 'GALGAIM · מקום ראשון חדש!' : 'GALGAIM · שיא חדש בטופ 10';
-    $('aim').classList.toggle('gold', e.rank === 1);
-  }
-  function aimNext() {
-    if (aimBusy || !aimQ.length || demo) return;
-    var e = aimQ.shift(); aimBusy = true;
-    aimFill(e); $('aim').classList.add('on'); flash($('aim'));
-    setTimeout(function () { $('aim').classList.remove('on'); setTimeout(function () { aimBusy = false; aimNext(); }, 700); }, 7000);
-  }
-  function aimPoll() {
-    fetch(BASE + '/aim/events' + (aimLast === null ? '' : '?after=' + aimLast), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
-      if (!j || !j.ok) return;
-      (j.events || []).forEach(function (e) { aimQ.push(e); });
-      aimLast = j.last; aimNext();
-    }).catch(function () {}).then(function () { setTimeout(aimPoll, 4000); });
-  }
-
-  // מתחילים (בסוף, אחרי שכל המשתנים מוכנים)
-  if (ONLY_DUEL) { L('1v1 only'); status(); }
-  else { waitKey(0); status(); aimPoll(); }
-})();
-</script>
+<script src="gm-font3d.js?v=1"></script>
+<script src="wheel.js?v=2"></script>
+<script src="wheel-overlay.js?v=2"></script>
+<script src="duel-shared.js?v=7"></script>
+<script src="duel-sound.js?v=3"></script>
+<script src="duel-wheel.js?v=2"></script>
+<script src="duel-aim.js?v=1"></script>
+<script src="duel-games.js?v=9"></script>
+<script src="duel-games2.js?v=15"></script>
+<script src="duel-gfx.js?v=1"></script>
+<script src="duel-arena.js?v=1"></script>
+<script src="duel-bot.js?v=1"></script>
+<script src="duel-hockey.js?v=1"></script>
+<script src="duel-pong.js?v=1"></script>
+<script src="duel-cycles.js?v=1"></script>
+<script src="duel-blocks.js?v=1"></script>
+<script src="duel-c4.js?v=1"></script>
+<script src="duel-race-car.js?v=1"></script>
+<script src="duel-race-world.js?v=1"></script>
+<script src="duel-race-city.js?v=1"></script>
+<script src="duel-race-nature.js?v=1"></script>
+<script src="duel-race-snow.js?v=1"></script>
+<script src="duel-race.js?v=1"></script>
+<script src="duel-sniper-kit.js?v=1"></script>
+<script src="duel-sniper-world.js?v=1"></script>
+<script src="duel-sniper-maps.js?v=1"></script>
+<script src="duel-sniper-sky.js?v=1"></script>
+<script src="duel-sniper-lava.js?v=1"></script>
+<script src="duel-sniper-maze.js?v=1"></script>
+<script src="duel-sniper.js?v=1"></script>
+<script src="overlay-cards.js?v=1"></script>
+<script src="overlay-vs.js?v=1"></script>
+<script src="overlay.js?v=1"></script>
 </body>
 </html>

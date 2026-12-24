@@ -11,6 +11,7 @@
   if (window.GMFX || !document.body) return;
 
   var doc = document, root = doc.documentElement;
+  if (root.classList.contains('is-app') || root.classList.contains('is-direct')) return;      // חלונית המשחק במחשב: בלי רקע חי
   // ב-Windows מתעלמים מ"הפחתת תנועה" של המערכת (שם מכבים אותה בעיקר בשביל מהירות);
   // במערכות אחרות (iOS, macOS, Android) מכבדים אותה.
   // בכל מקרה, "עצירת אנימציות" בתפריט הנגישות עוצרת הכול.
@@ -30,7 +31,7 @@
     orange: { lo: [210, 80, 20],  mid: [255, 244, 232], hi: [255, 170, 70],  spark: '255, 154, 60' },
     yellow: { lo: [200, 120, 20], mid: [252, 248, 230], hi: [255, 214, 70],  spark: '255, 210, 63' },
     blue:   { lo: [40, 80, 220],  mid: [234, 242, 255], hi: [80, 190, 255],  spark: '90, 169, 255' },
-    lime:   { lo: [112, 84, 238], mid: [236, 236, 246], hi: [198, 255, 61],  spark: '198, 255, 61' }
+    lime:   { lo: [214, 164, 24], mid: [248, 250, 228], hi: [198, 255, 61],  spark: '198, 255, 61' }
   };
   var DEFAULT_THEME = 'purple';
   var ACC = THEMES[DEFAULT_THEME].spark;
@@ -114,7 +115,7 @@
   }
 
   function isStill() {
-    return root.classList.contains('reduce-motion') || doc.body.classList.contains('access-no-animation');
+    return root.classList.contains('reduce-motion') || root.classList.contains('still') || doc.body.classList.contains('access-no-animation');
   }
 
   /* "עצירת אנימציות" מתפריט הנגישות נשמרת בין דפים וביקורים */
@@ -343,8 +344,10 @@
   }
 
   /* ───────────── לולאה ראשית ───────────── */
-  var last = performance.now();
+  var last = performance.now(), paused = false;
   function frame(now) {
+    if (paused) return;
+    if (calm && now - last < 14) { requestAnimationFrame(frame); return; }      // רקע שקט: 60 תמונות בשנייה מספיקות, גם במסך מהיר
     var dt = Math.min(50, now - last);
     last = now;
     var still = isStill();
@@ -406,6 +409,8 @@
     ripple: ripple,
     pulse: pulse,
     burst: burst,
+    // בזמן קרב 1v1 הרקע נעצר ונעלם, כדי שכל הכוח ילך למשחק
+    pause: function (v) { v = !!v; if (v === paused) return; paused = v; bg.style.display = fg.style.display = v ? 'none' : ''; if (!v) { dirty = true; last = performance.now(); requestAnimationFrame(frame); } },
     isStill: isStill,
     themes: Object.keys(THEMES)
   };

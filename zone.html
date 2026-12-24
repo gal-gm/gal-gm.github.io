@@ -1,30 +1,31 @@
 <!DOCTYPE html>
-<html lang="he" dir="rtl">
+<html lang="he" dir="rtl" data-fx="calm">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PHD684PK80X5XYVN+7drPpyPS1TSyb+pSzC6l+u2BxI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://galgm-leaderboards.gal-m1521.workers.dev; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5wVzQUMMb+mu/NPLxxg2jc+6qxe+jiSKWqqH0ZPFF+U='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://galgm-leaderboards.gal-m1521.workers.dev; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>LIVE ZONE | GalGM</title>
 <meta name="description" content="אזור הצופים של GalGM: בוחרים שיר לסטרים, משחקים ב-GALGAIM, ועוד בדרך.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="GalGM">
+<meta property="og:title" content="LIVE ZONE | GalGM">
+<meta property="og:description" content="אזור הצופים של GalGM: בוחרים שיר לסטרים, משחקים ב-GALGAIM, ועוד בדרך.">
+<meta property="og:url" content="https://galgm.com/zone.html">
+<meta property="og:image" content="https://galgm.com/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#060607">
-<script>
-/* ערכת הצבע שנבחרה בדף הבית – נקבעת לפני הציור הראשון */
-(function () {
-  var t = 'purple';
-  try { var s = localStorage.getItem('gmTheme2'); if (/^(purple|pink|red|orange|yellow|lime|blue)$/.test(s)) t = s; } catch (e) {}
-  document.documentElement.setAttribute('data-theme', t);
-})();
-</script>
-<link rel="icon" type="image/png" sizes="64x64" href="data:image/png;base64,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">
-<link rel="apple-touch-icon" href="data:image/png;base64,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">
+<script>(function(){var d=document.documentElement,T=/^(purple|pink|red|orange|yellow|lime|blue)$/,t='purple';try{var s=localStorage.getItem('gmTheme2');if(T.test(s))t=s;if(localStorage.getItem('gmNoAnim')==='1')d.classList.add('still')}catch(e){}var q=/[?&]theme=(\w+)/.exec(location.search);if(q&&T.test(q[1]))t=q[1];d.setAttribute('data-theme',t);if(matchMedia('(prefers-reduced-motion: reduce)').matches&&!/Windows/.test(navigator.userAgent))d.classList.add('still');if(location.pathname.indexOf('/duel')>=0){var a=/[?&]app=1/.test(location.search);try{a=a||sessionStorage.getItem('gm_app')==='1'}catch(e){}if(a)d.classList.add('is-app');if(/play=\d/.test(location.hash))d.classList.add('is-direct')}})();</script>
+<link rel="icon" type="image/png" sizes="64x64" href="img/icon-64.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&family=Unbounded:wght@200..900&display=swap">
-<link rel="stylesheet" href="requests.css?v=10">
+<link rel="stylesheet" href="requests.css?v=15">
+<link rel="stylesheet" href="zone.css?v=1">
 </head>
-<body>
-
 <body>
 
 <header class="rq-bar">
@@ -53,18 +54,26 @@
     </div>
   </div>
 
-  <!-- מה אפשר לעשות. דבר חדש לצופים = עוד כרטיס כאן -->
+  <!-- מה אפשר לעשות. דבר חדש לצופים = עוד כרטיס כאן. לכל כרטיס יש ציור משלו (zs) שמתעורר כשהעכבר עליו: zone.css + zone.js -->
   <div class="zgrid" id="zgrid">
-    <a class="zt zt-big" href="songs.html" style="--d:0">
-      <span class="zt-flood" aria-hidden="true"></span>
-      <svg class="zt-ghost" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v10.56A4 4 0 1 0 11 17V8h8v5.56A4 4 0 1 0 21 17V3z"/></svg>
+    <a class="zt zt-big" href="songs.html" style="--d:0" data-z="song">
+      <span class="zs zs-song" aria-hidden="true">
+        <span class="zv-eq"></span>
+        <span class="zv">
+          <span class="zv-disc"></span>
+          <span class="zv-label"><svg viewBox="0 0 100 100"><path id="zvArc" d="M50 50m-37 0a37 37 0 1 1 74 0a37 37 0 1 1-74 0" fill="none"/><text><textPath href="#zvArc">LIVE ZONE · SONG REQUEST · </textPath></text><path d="M41.500 33v23.300a7.700 7.700 0 1 0 3.900 6.700V42.600h13.700v9.700a7.700 7.700 0 1 0 3.900 6.700V33z" transform="translate(-1.500 -1)"/></svg></span>
+          <span class="zv-shine"></span>
+          <span class="zv-hole"></span>
+        </span>
+        <svg class="zv-arm" viewBox="0 0 120 260"><path class="a1" d="M92 26v118c0 14-6 22-16 32l-22 24"/><path class="a2" d="M60 190l-24 27a6 6 0 0 0 .5 8.500l8 7a6 6 0 0 0 8.500-.6l24-27z"/><path class="a3" d="M40 226l9 8"/><circle class="a4" cx="92" cy="28" r="23"/><circle class="a5" cx="92" cy="28" r="10"/></svg>
+        <span class="zv-notes"><i><svg viewBox="0 0 24 24"><path d="M9 3v10.56A4 4 0 1 0 11 17V8h8v5.56A4 4 0 1 0 21 17V3z"/></svg></i><i><svg viewBox="0 0 24 24"><path d="M12 3v10.56A4 4 0 1 0 14 17V7h4V3z"/></svg></i><i><svg viewBox="0 0 24 24"><path d="M9 3v10.56A4 4 0 1 0 11 17V8h8v5.56A4 4 0 1 0 21 17V3z"/></svg></i><i><svg viewBox="0 0 24 24"><path d="M12 3v10.56A4 4 0 1 0 14 17V7h4V3z"/></svg></i><i><svg viewBox="0 0 24 24"><path d="M9 3v10.56A4 4 0 1 0 11 17V8h8v5.56A4 4 0 1 0 21 17V3z"/></svg></i></span>
+      </span>
       <span class="zt-top">
         <span class="zt-idx">01</span>
         <span class="zt-state" id="songState"></span>
         <span class="zt-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
       </span>
       <span class="zt-body">
-        <span class="zt-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 3v10.56A4 4 0 1 0 11 17V8h8v5.56A4 4 0 1 0 21 17V3z"/></svg></span>
         <span class="zt-txt">
           <span class="zt-name">לבחור שיר</span>
           <span class="zt-sub">קונים "לבחור שיר" בחנות הנקודות בקיק, והשיר מתנגן בסטרים.</span>
@@ -72,16 +81,18 @@
         </span>
       </span>
     </a>
-    <a class="zt" href="aim.html" style="--d:90">
-      <span class="zt-flood" aria-hidden="true"></span>
-      <svg class="zt-ghost" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M11 1h2v3.07A8 8 0 0 1 19.93 11H23v2h-3.07A8 8 0 0 1 13 19.93V23h-2v-3.07A8 8 0 0 1 4.07 13H1v-2h3.07A8 8 0 0 1 11 4.07zm0 5.09A6 6 0 0 0 6.09 11H9v2H6.09A6 6 0 0 0 11 17.91V15h2v2.91A6 6 0 0 0 17.91 13H15v-2h2.91A6 6 0 0 0 13 6.09V9h-2zM12 10.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/></svg>
+    <a class="zt" href="aim.html" style="--d:90" data-z="aim">
+      <span class="zs zs-aim" aria-hidden="true">
+        <svg class="za-room" viewBox="0 0 200 200" preserveAspectRatio="none"><path d="M0 0L62 58M0 200L62 142M200 12L138 58M200 188L138 142M62 58H138V142H62zM0 100H62M31 29V171"/></svg>
+        <i class="tg"></i><i class="tg"></i><i class="tg"></i>
+        <svg class="xh" viewBox="0 0 100 100"><circle cx="50" cy="50" r="31"/><path d="M50 4v24M50 72v24M4 50h24M72 50h24"/><circle class="dot" cx="50" cy="50" r="3.600"/></svg>
+      </span>
       <span class="zt-top">
         <span class="zt-idx">02</span>
         <span class="zt-state" id="aimState"></span>
         <span class="zt-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
       </span>
       <span class="zt-body">
-        <span class="zt-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M11 1h2v3.07A8 8 0 0 1 19.93 11H23v2h-3.07A8 8 0 0 1 13 19.93V23h-2v-3.07A8 8 0 0 1 4.07 13H1v-2h3.07A8 8 0 0 1 11 4.07zm0 5.09A6 6 0 0 0 6.09 11H9v2H6.09A6 6 0 0 0 11 17.91V15h2v2.91A6 6 0 0 0 17.91 13H15v-2h2.91A6 6 0 0 0 13 6.09V9h-2zM12 10.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/></svg></span>
         <span class="zt-txt">
           <span class="zt-name">GALGAIM</span>
           <span class="zt-sub">אימון כיוון. עקיפה בטופ 10 קופצת בסטרים.</span>
@@ -89,16 +100,29 @@
         </span>
       </span>
     </a>
-    <a class="zt" href="voice.html" style="--d:180">
-      <span class="zt-flood" aria-hidden="true"></span>
-      <svg class="zt-ghost" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3.5 3.5 0 0 0-3.5 3.5v6a3.5 3.5 0 0 0 7 0v-6A3.5 3.5 0 0 0 12 2zM5.5 11h2a4.5 4.5 0 0 0 9 0h2a6.5 6.5 0 0 1-5.5 6.42V21h-2v-3.58A6.5 6.5 0 0 1 5.5 11z"/></svg>
+    <a class="zt" href="voice.html" style="--d:180" data-z="tts">
+      <span class="zs zs-tts" aria-hidden="true">
+        <svg class="zm" viewBox="0 0 200 220">
+          <defs>
+            <linearGradient id="zmA" x1="0" x2="1"><stop offset="0" class="g-deep"/><stop offset=".3" class="g-acc"/><stop offset=".46" class="g-lite"/><stop offset=".62" class="g-acc"/><stop offset="1" class="g-deep"/></linearGradient>
+            <linearGradient id="zmB" x1="0" x2="1"><stop offset="0" stop-color="#8f8a9c"/><stop offset=".4" stop-color="#ffffff"/><stop offset="1" stop-color="#77728a"/></linearGradient>
+            <clipPath id="zmC"><rect x="66" y="22" width="68" height="112" rx="34"/></clipPath>
+          </defs>
+          <g class="zm-w"><path d="M152.600 45.100A62 62 0 0 1 152.600 110.900M47.400 45.100A62 62 0 0 0 47.400 110.900"/><path d="M167.800 35.600A80 80 0 0 1 167.800 120.400M32.200 35.600A80 80 0 0 0 32.200 120.400"/><path d="M183.100 26.100A98 98 0 0 1 183.100 129.900M16.900 26.100A98 98 0 0 0 16.900 129.900"/></g>
+          <g class="zm-m">
+            <path class="zm-u" d="M50 84v16a50 50 0 0 0 100 0V84"/><path class="zm-u" d="M100 150v42"/><rect x="64" y="188" width="72" height="13" rx="6.500" fill="url(#zmB)"/>
+            <rect x="66" y="22" width="68" height="112" rx="34" fill="url(#zmA)"/>
+            <g clip-path="url(#zmC)"><path class="zm-g" d="M60 34h80M60 43h80M60 52h80M60 61h80M60 70h80M60 100h80M60 109h80M60 118h80M60 127h80"/><path class="zm-g v" d="M83 20v116M100 20v116M117 20v116"/><rect x="60" y="77" width="80" height="16" fill="url(#zmB)"/><path class="zm-h" d="M80 30c-6 8-7 18-7 34"/></g>
+          </g>
+        </svg>
+        <span class="zm-say"><b>.מה קורה גל?</b><b>.מה קורה גל?</b></span>
+      </span>
       <span class="zt-top">
         <span class="zt-idx">03</span>
         <span class="zt-state" id="ttsState"></span>
         <span class="zt-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
       </span>
       <span class="zt-body">
-        <span class="zt-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2a3.5 3.5 0 0 0-3.5 3.5v6a3.5 3.5 0 0 0 7 0v-6A3.5 3.5 0 0 0 12 2zM5.5 11h2a4.5 4.5 0 0 0 9 0h2a6.5 6.5 0 0 1-5.5 6.42V21h-2v-3.58A6.5 6.5 0 0 1 5.5 11z"/></svg></span>
         <span class="zt-txt">
           <span class="zt-name">TTS</span>
           <span class="zt-sub">הודעה בצ'אט שמתחילה בנקודה מוקראת בסטרים, בקול שבחרתם.</span>
@@ -106,41 +130,61 @@
         </span>
       </span>
     </a>
-    <a class="zt" href="jumpscare.html" style="--d:260">
-      <span class="zt-flood" aria-hidden="true"></span>
-      <svg class="zt-ghost" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C7 2 4 5.6 4 10v9.5c0 .9 1 1.4 1.7.8L8 18.5l2.3 1.8c.4.3 1 .3 1.4 0L14 18.5l2.3 1.8c.4.3 1 .3 1.4 0l2.3-1.8V10c0-4.4-3-8-8-8zm-3 7a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm6 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/></svg>
+    <a class="zt" href="jumpscare.html" style="--d:260" data-z="boo">
+      <span class="zs zs-boo" aria-hidden="true">
+        <span class="gh-f"><span class="gh-g"><svg class="gh" viewBox="0 0 200 220">
+          <defs>
+            <linearGradient id="ghA" gradientUnits="userSpaceOnUse" x1="0" y1="18" x2="0" y2="212"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#f3f0fb"/><stop offset="1" class="g-acc"/></linearGradient>
+            <linearGradient id="ghB" x1="0" x2="1"><stop offset="0" class="g-deep" stop-opacity="0"/><stop offset=".55" class="g-deep" stop-opacity=".07"/><stop offset="1" class="g-deep" stop-opacity=".42"/></linearGradient>
+            <clipPath id="ghC"><path d="M38 230V92C38 48 64 18 100 18S162 48 162 92V230z"/></clipPath>
+          </defs>
+          <path class="gh-arm l" d="M50 104C34 100 17 108 13 122c-3 10 9 15 17 8 6-5 13-6 21-3z"/><path class="gh-arm r" d="M150 104c16-4 33 4 37 18 3 10-9 15-17 8-6-5-13-6-21-3z"/>
+          <g clip-path="url(#ghC)"><path class="gh-hem" fill="url(#ghA)" d="M-4 196V18H248V196q-10.500 17-21 0t-21 0-21 0-21 0-21 0-21 0-21 0-21 0-21 0-21 0-21 0-21 0z"/><path fill="url(#ghB)" d="M38 18H162V230H38z"/></g>
+          <g class="gh-eyes"><ellipse cx="80" cy="84" rx="10" ry="14"/><ellipse cx="122" cy="84" rx="10" ry="14"/><circle class="s" cx="77" cy="78" r="3.400"/><circle class="s" cx="119" cy="78" r="3.400"/></g>
+          <g class="gh-mouth"><ellipse cx="101" cy="118" rx="7" ry="8"/><path d="M96 122.500q5-4 10 0a5.500 4 0 0 1-10 0z"/></g>
+        </svg></span></span>
+        <span class="gh-boo"><b>ב</b><b>ו</b><b>ו</b><b>ו</b><b>!</b></span>
+      </span>
       <span class="zt-top">
         <span class="zt-idx">04</span>
         <span class="zt-state"></span>
         <span class="zt-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
       </span>
       <span class="zt-body">
-        <span class="zt-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2C7 2 4 5.6 4 10v9.5c0 .9 1 1.4 1.7.8L8 18.5l2.3 1.8c.4.3 1 .3 1.4 0L14 18.5l2.3 1.8c.4.3 1 .3 1.4 0l2.3-1.8V10c0-4.4-3-8-8-8zm-3 7a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm6 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/></svg></span>
         <span class="zt-txt">
           <span class="zt-name">JUMPSCARE</span>
           <span class="zt-sub">בוחרים סאונד, קונים "Jumpscare" בחנות הנקודות בקיק, וזה מפחיד את גל בסטרים מיד.</span>
         </span>
       </span>
     </a>
-    <a class="zt" href="chat.html" style="--d:340">
-      <span class="zt-flood" aria-hidden="true"></span>
-      <svg class="zt-ghost" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm3 5v2h10V8zm0 4v2h7v-2z"/></svg>
+    <a class="zt" href="chat.html" style="--d:340" data-z="chat">
+      <span class="zs zs-chat" aria-hidden="true">
+        <svg class="zp" viewBox="0 0 210 220">
+          <defs><clipPath id="zpC"><rect x="0" y="0" width="210" height="206"/></clipPath></defs>
+          <g class="zp-up"><g><rect x="14" y="96" width="46" height="18" rx="9"/><path d="M24 105h26"/></g><g><rect x="150" y="116" width="42" height="18" rx="9"/><path d="M160 125h22"/></g><g><rect x="22" y="96" width="36" height="18" rx="9"/><path d="M32 105h16"/></g><g><rect x="152" y="116" width="50" height="18" rx="9"/><path d="M162 125h30"/></g></g>
+          <g clip-path="url(#zpC)">
+            <g class="zp-b b2"><path class="t" d="M12 142l12-12h58l-12 12z"/><path class="f" d="M12 142h58v70H12z"/><text x="41" y="184">2</text></g>
+            <g class="zp-b b1"><path class="t" d="M70 112l12-12h60l-12 12z"/><path class="d" d="M130 112l12-12v112h-12z"/><path class="f" d="M70 112h60v100H70z"/><text x="100" y="162">1</text></g>
+            <g class="zp-b b3"><path class="t" d="M130 158l12-12h58l-12 12z"/><path class="d" d="M188 158l12-12v66h-12z"/><path class="f" d="M130 158h58v54h-58z"/><text x="159" y="195">3</text></g>
+          </g>
+          <g class="zp-say"><path d="M68 22h80a14 14 0 0 1 14 14v24a14 14 0 0 1-14 14h-30l-14 15v-15H68a14 14 0 0 1-14-14V36a14 14 0 0 1 14-14z"/><circle cx="88" cy="48" r="6"/><circle cx="108" cy="48" r="6"/><circle cx="128" cy="48" r="6"/></g>
+        </svg>
+      </span>
       <span class="zt-top">
         <span class="zt-idx">05</span>
         <span class="zt-state"></span>
         <span class="zt-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
       </span>
       <span class="zt-body">
-        <span class="zt-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm3 5v2h10V8zm0 4v2h7v-2z"/></svg></span>
         <span class="zt-txt">
           <span class="zt-name">TOP CHAT</span>
           <span class="zt-sub">הצופים שכתבו הכי הרבה בצ'אט בזמן הלייבים.</span>
+          <span class="zt-live" id="chatLive"></span>
         </span>
       </span>
     </a>
-    <a class="zt" href="duel.html" style="--d:400">
-      <span class="zt-flood" aria-hidden="true"></span>
-      <svg class="zt-ghost" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 3H21v6.5l-9.8 9.8 1.4 1.4-1.4 1.4-2.5-2.5-3.2 3.2-2.1-2.1 3.2-3.2-2.5-2.5 1.4-1.4 1.4 1.4L14.5 3z"/></svg>
+    <a class="zt zt-wide" href="duel.html" style="--d:400" data-z="duel">
+      <span class="zs zs-duel" aria-hidden="true"><i data-n="מירוץ" style="background-image:url(img/g-race.webp)"></i><i data-n="סנייפר" style="background-image:url(img/g-sniper.webp)"></i><i data-n="הוקי אוויר" style="background-image:url(img/g-hockey.webp)"></i><i data-n="אופנועי אור" style="background-image:url(img/g-cycles.webp)"></i><i data-n="בלוקים נופלים" style="background-image:url(img/g-blocks.webp)"></i><i data-n="ארבע בשורה" style="background-image:url(img/g-c4.webp)"></i><i data-n="פונג" style="background-image:url(img/g-pong.webp)"></i><i data-n="GALGAIM" style="background-image:url(img/g-aim.webp)"></i></span>
       <span class="zt-top">
         <span class="zt-idx">06</span>
         <span class="zt-state"></span>
@@ -151,13 +195,16 @@
         <span class="zt-txt">
           <span class="zt-name">1V1 · ARCADE</span>
           <span class="zt-sub">קונים 1v1 בחנות של קיק ומשחקים נגד GalGM בלייב. הגלגל מגריל משחק, והתוצאות נשמרות בארקייד.</span>
+          <span class="zt-live" id="duelLive"></span>
         </span>
       </span>
     </a>
   </div>
 </main>
 
-<script src="auth.js?v=2"></script>
-<script src="zone.js?v=5"></script>
+<script src="auth.js?v=3"></script>
+<script src="zone.js?v=6"></script>
+<script src="fx.js?v=6"></script>
+<script src="dock.js?v=1"></script>
 </body>
 </html>

@@ -18,7 +18,7 @@
   --text: 'Heebo', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --spring: cubic-bezier(.3, 1.5, .4, 1);
 }
-html[data-theme="lime"] { --acc: #c6ff3d; --acc-rgb: 198, 255, 61; --acc-fill: #c6ff3d; --on-acc: #060607; --acc2: #ffd23f; --glow-rgb: 139, 92, 246; }
+html[data-theme="lime"] { --acc: #c6ff3d; --acc-rgb: 198, 255, 61; --acc-fill: #c6ff3d; --on-acc: #060607; --acc2: #ffd23f; --acc2-rgb: 255, 210, 63; --glow-rgb: 238, 208, 26; }
 html[data-theme="pink"]   { --acc: #ff7ac8; --acc-rgb: 255, 122, 200; --acc-fill: #db2777; --on-acc: #ffffff; --acc2: #c084fc; --glow-rgb: 219, 39, 119; }
 html[data-theme="red"]    { --acc: #ff6b6b; --acc-rgb: 255, 107, 107; --acc-fill: #e11d48; --on-acc: #ffffff; --acc2: #fb923c; --glow-rgb: 225, 29, 72; }
 html[data-theme="orange"] { --acc: #ff9a3c; --acc-rgb: 255, 154, 60; --acc-fill: #ff8a1f; --on-acc: #060607; --acc2: #ffd23f; --glow-rgb: 249, 115, 22; }
@@ -153,7 +153,8 @@ button { font: inherit; }
   background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(var(--acc-rgb), 0.45); color: var(--ink);
   font-family: var(--text); font-weight: 700; font-size: 1.1rem; text-align: center; direction: ltr;
 }
-.aim-name-row input::placeholder { color: var(--mute); font-weight: 500; direction: rtl; }
+.aim-name-row input::placeholder { color: var(--mute); font-weight: 500; }
+.aim-name-row input:placeholder-shown { direction: rtl; }      /* "3 עד 16 תווים" בסדר הנכון. השם עצמו נכתב משמאל לימין */
 .aim-name-row .aim-btn { margin-top: 0; padding: 0 26px; }
 .aim-btn:disabled { opacity: 0.55; cursor: default; transform: none; }
 .aim-msg { margin: 0; min-height: 1.4em; font-weight: 700; color: #ffb3bd; }
@@ -175,7 +176,7 @@ button { font: inherit; }
 .aim-top-list li.is-me { background: rgba(var(--acc-rgb), 0.2); box-shadow: inset 0 0 0 1px rgba(var(--acc-rgb), 0.6); }
 .aim-top-list li.is-empty { justify-content: center; direction: rtl; color: var(--mute); }
 .aim-top-list b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: plaintext; text-align: left; }
-.top-rank { font-family: var(--display); font-weight: 700; font-size: 0.8rem; color: var(--mute); }
+.top-rank { flex: none; width: 24px; font-family: var(--display); font-weight: 700; font-size: 0.8rem; color: var(--mute); } .top-rank svg { display: block; width: 24px; height: auto; margin: -3px 0; } .md-r { fill: var(--acc); } .md-r.is-2 { fill-opacity: 0.62; }
 .top-score { font-family: var(--display); font-weight: 800; color: var(--acc); font-variant-numeric: tabular-nums; }
 
 /* ───── כפתור "התחל מחדש" (מעל אזור המשחק, מוצג רק בזמן ספירה או סיבוב) ───── */
@@ -216,6 +217,7 @@ button { font: inherit; }
 .arena.is-fps { background: #07070b; }
 .arena.is-fps.is-play { cursor: none; }
 .scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.rp-canvas.rp-gl { position: absolute; z-index: 0; } .rp-stage .rp-canvas:not(.rp-gl) { position: relative; z-index: 1; }
 .crosshair { position: absolute; left: 50%; top: 50%; z-index: 3; width: 26px; height: 26px; margin: -13px 0 0 -13px; pointer-events: none; }
 .crosshair::before, .crosshair::after { content: ''; position: absolute; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
 .crosshair::before { left: 0; right: 0; top: 12px; height: 2px; -webkit-mask: linear-gradient(90deg, #000 0 8px, transparent 8px 18px, #000 18px); mask: linear-gradient(90deg, #000 0 8px, transparent 8px 18px, #000 18px); }
@@ -314,3 +316,20 @@ html.rp-open { overflow: hidden; }
   .rp-ctrl { flex-wrap: wrap; }
   .rp-seek { order: 3; flex-basis: 100%; }
 }
+.aim-home svg { display: none; }
+/* הסרגל העליון: שורה אחת בטלפון. אותו גובה, כדי שהמגרש יישאר בדיוק באותו מקום */
+@media (max-width: 480px) {
+  .aim-bar { padding-left: 12px; padding-right: 12px; gap: 8px; }
+  .aim-brand { flex: none; width: 44px; }
+  .aim-brand svg { width: 28px; }
+  .aim-bar-side { gap: clamp(4px, 1.6vw, 8px); min-width: 0; }
+  .aim-chip { padding: 0 clamp(8px, 2.7vw, 12px); font-size: clamp(0.7rem, 3.2vw, 0.82rem); letter-spacing: -0.01em; white-space: nowrap; flex: none; }
+  .aim-chip.is-kick, #nameBtn:not([hidden]) { display: block; flex: 0 1 auto; min-width: 0; line-height: 36px; overflow: hidden; text-overflow: ellipsis; }
+  .aim-chip[hidden] { display: none; }
+  .aim-home { width: 38px; padding: 0; justify-content: center; }
+  .aim-home svg { display: block; width: 17px; height: 17px; fill: currentColor; }
+  .aim-home span { display: none; }
+}
+@media (max-width: 345px) { .aim-bar-side .aim-chip { white-space: normal; line-height: 1.1; } }
+.aim-tab, .aim-top-head h2 { white-space: nowrap; }
+@media (max-width: 400px) { .aim-top-head { gap: 8px; } .aim-top-head h2 { font-size: 1.05rem; } .aim-tabs { gap: 4px; } .aim-tab { height: 36px; padding: 0 11px; font-size: 0.84rem; } .aim-top-list li { gap: 10px; padding: 9px 11px; } }

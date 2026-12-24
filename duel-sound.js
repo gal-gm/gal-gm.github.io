@@ -80,6 +80,20 @@
       if (!sad) for (i = 0; i < 9; i++) { var w = rnd(850, 1500); osc(c, { t: t + rnd(0.15, d * 0.6), f: w, f1: w * rnd(1.15, 1.5), d: rnd(0.18, 0.5), a: 0.05, g: g * 0.12, w: 'triangle', vib: [7, 22], r: 1 }); }
     }
     function pop(c, t, g) { nz(c, { t: t, type: 'lowpass', f: 1600, f1: 200, d: 0.35, g: g, r: 1 }); for (var i = 0; i < 7; i++) nz(c, { t: t + 0.12 + rnd(0, 0.5), type: 'highpass', f: 4200, d: 0.03, g: g * 0.3, r: 1 }); }
+    // מתכת על מתכת: ארבעה צלילים שלא "מתאימים" אחד לשני, קצרים מאוד
+    function metal(c, t, f, g, d) { [1, 1.47, 2.09, 2.76].forEach(function (k, i) { osc(c, { t: t, f: f * k, d: (d || 0.045) * (1 - i * 0.16), a: 0.001, g: g * (0.5 - i * 0.09), w: i ? 'sine' : 'triangle' }); }); nz(c, { t: t, type: 'bandpass', f: f * 1.3, q: 2.2, a: 0.001, d: 0.016, g: g * 0.9 }); }
+    // הד של ירייה לפי המפה: ים פתוח, שמיים, קניון של לבה, או מסדרון מתכת
+    function tail(c, e) {
+      var i;
+      if (e === 'maze') {
+        for (i = 0; i < 8; i++) nz(c, { t: 0.016 + i * 0.019 + rnd(0, 0.007), type: 'bandpass', f: rnd(900, 2400), q: 2.4, a: 0.001, d: 0.06 + i * 0.012, g: 0.55 * Math.pow(0.76, i), r: i > 2 ? 1 : 0 });
+        [196, 311, 467].forEach(function (f, k) { osc(c, { t: 0.02, f: f, d: 0.75 - k * 0.15, a: 0.01, g: 0.09 - k * 0.02, r: 1 }); }); nz(c, { t: 0.06, type: 'bandpass', f: 620, f1: 260, q: 0.7, a: 0.02, d: 1.0, g: 0.26, r: 1 }); return;
+      }
+      if (e === 'lava') { [[0.17, 0.42], [0.37, 0.27], [0.62, 0.16], [0.95, 0.08]].forEach(function (q) { nz(c, { t: q[0], type: 'lowpass', f: 1500, f1: 260, a: 0.008, d: 0.36, g: q[1], r: 1 }); osc(c, { t: q[0], f: 96, f1: 46, d: 0.22, g: q[1] * 0.8 }); }); nz(c, { t: 0.05, type: 'bandpass', f: 420, f1: 170, q: 0.6, a: 0.03, d: 1.7, g: 0.26, r: 1 }); return; }
+      if (e === 'sky') { nz(c, { t: 0.05, type: 'bandpass', f: 760, f1: 240, q: 0.5, a: 0.05, d: 1.9, g: 0.26, r: 1 }); nz(c, { t: 0.5, type: 'lowpass', f: 800, f1: 240, a: 0.05, d: 0.8, g: 0.10, r: 1 }); return; }
+      if (e === 'sun') { [[0.22, 0.24], [0.5, 0.12]].forEach(function (q) { nz(c, { t: q[0], type: 'lowpass', f: 1000, f1: 280, a: 0.02, d: 0.55, g: q[1], r: 1 }); }); nz(c, { t: 0.05, type: 'bandpass', f: 500, f1: 220, q: 0.6, a: 0.03, d: 1.3, g: 0.24, r: 1 }); return; }
+      nz(c, { t: 0.05, type: 'bandpass', f: 520, f1: 240, q: 0.6, a: 0.02, d: 1.5, g: 0.3, r: 1 });
+    }
     function click(c, t, f, g) { nz(c, { t: t, type: 'bandpass', f: f, q: 4, d: 0.022, g: g }); osc(c, { t: t, f: f * 0.6, d: 0.014, g: g * 0.3, w: 'square' }); }
 
     var S = {
@@ -112,6 +126,9 @@
       },
       /* ── ארבע בשורה ── */
       drop: function (c, o) { var t = o.fall == null ? 0.3 : o.fall; nz(c, { type: 'bandpass', f: 900, f1: 2200, q: 2, a: 0.02, d: t, g: 0.05 }); [[t, 1], [t + 0.13, 0.45], [t + 0.21, 0.2]].forEach(function (q) { osc(c, { t: q[0], f: 320, f1: 190, d: 0.07, g: 0.5 * q[1], w: 'triangle', r: 1 }); click(c, q[0], 1900, 0.4 * q[1]); }); },
+      // ארבע בשורה: הלוח עולה על הבוכנות, ואז כל הדיסקיות נשפכות על השולחן
+      lift: function (c) { osc(c, { f: 70, f1: 190, d: 0.55, a: 0.05, g: 0.22, w: 'sawtooth', lp: 500, lp1: 1500 }); nz(c, { type: 'bandpass', f: 500, f1: 2600, q: 1.2, a: 0.08, d: 0.5, g: 0.09 }); [0, 0.56].forEach(function (t) { click(c, t, 900, 0.35); osc(c, { t: t, f: 210, f1: 120, d: 0.09, g: 0.3, w: 'triangle' }); }); },
+      pour: function (c) { for (var i = 0; i < 30; i++) { var t = 0.14 + Math.pow(i / 30, 0.8) * 1.25 + rnd(0, 0.06), k = 1 - i / 42, f = rnd(280, 520); osc(c, { t: t, f: f, f1: f * 0.62, d: 0.05, g: 0.2 * k, w: 'triangle', r: i % 3 ? 0 : 1 }); click(c, t, rnd(1500, 3400), 0.24 * k); } },
       line: function (c) { [72, 76, 79, 84].forEach(function (n, i) { bell(c, i * 0.12, hz(n), 0.6, 0.28, 1); }); },
       /* ── GALGAIM ── */
       hit: function (c, o) { var f = 520 * Math.pow(2, Math.min(14, o.n || 0) / 12); osc(c, { f: f, f1: f * 1.7, d: 0.06, g: 0.34, w: 'triangle' }); nz(c, { type: 'bandpass', f: 2600, q: 1.2, d: 0.03, g: 0.3 }); bell(c, 0.012, f * 2, 0.16, 0.12, 1); },
@@ -119,14 +136,26 @@
       buzzer: function (c) { [196, 247, 294].forEach(function (f) { osc(c, { f: f, d: 0.55, a: 0.01, g: 0.16, w: 'sawtooth', lp: 2200, r: 1 }); }); },
       /* ── סנייפר ── */
       shot: function (c, o) {
-        nz(c, { type: 'highpass', f: 1100, a: 0.001, d: 0.07, g: 1.1 }); nz(c, { type: 'lowpass', f: 3800, f1: 260, d: 0.36, g: 1.1, r: 1 }); osc(c, { f: 150, f1: 36, d: 0.34, g: 1.1 }); osc(c, { f: 1500, f1: 90, d: 0.035, g: 0.5, w: 'sawtooth' });
-        nz(c, { t: 0.05, type: 'bandpass', f: 520, f1: 240, q: 0.6, a: 0.02, d: 1.5, g: 0.3, r: 1 });
-        if (o.bolt !== false) { click(c, 0.42, 2600, 0.34); nz(c, { t: 0.46, type: 'bandpass', f: 1500, f1: 2600, q: 3, a: 0.02, d: 0.09, g: 0.14 }); click(c, 0.6, 1900, 0.4); click(c, 0.86, 2300, 0.3); nz(c, { t: 0.88, type: 'bandpass', f: 2600, f1: 1400, q: 3, a: 0.02, d: 0.08, g: 0.14 }); click(c, 1.02, 1600, 0.5); osc(c, { t: 0.72, f: 3100, d: 0.16, g: 0.05, fm: [1.7, 0.6], r: 1 }); }
+        // סדק חד, פיצוץ, "מכה" נמוכה בחזה, ואז ההד של המקום
+        nz(c, { type: 'highpass', f: 2600, a: 0.0006, d: 0.022, g: 1.5 }); osc(c, { f: 2400, f1: 140, d: 0.02, a: 0.0006, g: 0.75, w: 'sawtooth' });
+        nz(c, { type: 'highpass', f: 1000, a: 0.001, d: 0.075, g: 0.85 }); nz(c, { type: 'lowpass', f: 5200, f1: 240, fd: 0.26, a: 0.001, d: 0.38, g: 1.25, r: 1 }); nz(c, { t: 0.004, type: 'bandpass', f: 760, f1: 300, q: 0.9, a: 0.002, d: 0.12, g: 0.8 });
+        osc(c, { f: 172, f1: 40, d: 0.32, a: 0.002, g: 1.25 }); osc(c, { t: 0.01, f: 74, f1: 33, d: 0.46, a: 0.006, g: 0.6, w: 'triangle' }); tail(c, o.env);
+        if (o.bolt === false) return;
+        // הבריח, בדיוק עם התנועה שרואים: ידית למעלה, אחורה, תרמיל, קדימה, ידית למטה (BOLT = 1.3 שניות)
+        metal(c, 0.27, 1500, 0.30, 0.03); nz(c, { t: 0.40, type: 'bandpass', f: 1300, f1: 2700, q: 2.6, a: 0.03, d: 0.13, g: 0.2 }); metal(c, 0.565, 1080, 0.46, 0.05);
+        nz(c, { t: 0.66, type: 'bandpass', f: 2700, f1: 1250, q: 2.6, a: 0.03, d: 0.13, g: 0.2 }); metal(c, 0.825, 1240, 0.42, 0.045); metal(c, 0.98, 880, 0.52, 0.055); osc(c, { t: 0.98, f: 210, f1: 120, d: 0.05, g: 0.3 });
+        if (o.env === 'sun' || o.env === 'sky') nz(c, { t: 1.12, type: 'lowpass', f: 1200, d: 0.05, g: 0.14 }); else [[1.08, 1], [1.21, 0.55], [1.29, 0.3], [1.34, 0.16]].forEach(function (q) { bell(c, q[0], rnd(3900, 4500), 0.12, 0.10 * q[1], 1); });
       },
+      whiz: function (c) { nz(c, { type: 'highpass', f: 3200, a: 0.0006, d: 0.014, g: 0.9 }); nz(c, { t: 0.004, type: 'bandpass', f: 5200, f1: 900, q: 1.8, a: 0.006, d: 0.2, g: 0.8, r: 1 }); osc(c, { t: 0.004, f: 2900, f1: 620, d: 0.16, a: 0.006, g: 0.10, w: 'triangle' }); },
       hitmark: function (c) { nz(c, { type: 'bandpass', f: 1700, q: 2, d: 0.05, g: 0.75 }); osc(c, { f: 230, f1: 80, d: 0.14, g: 0.6 }); bell(c, 0.005, 2350, 0.3, 0.26, 1); bell(c, 0.11, hz(88), 0.4, 0.2, 1); bell(c, 0.2, hz(95), 0.6, 0.22, 1); },
       hurt: function (c) { nz(c, { type: 'lowpass', f: 1300, f1: 180, d: 0.3, g: 1.1 }); osc(c, { f: 190, f1: 38, d: 0.5, g: 1 }); osc(c, { t: 0.06, f: 3600, d: 1.7, a: 0.05, g: 0.05 }); [0.55, 0.74, 1.35, 1.54].forEach(function (t, i) { osc(c, { t: t, f: 72, f1: 42, d: 0.16, g: i % 2 ? 0.5 : 0.75 }); }); osc(c, { t: 0.1, f: hz(53), f1: hz(43), d: 1.1, a: 0.06, g: 0.2, w: 'sawtooth', lp: 700, lp1: 160, r: 1 }); },
       ricochet: function (c) { var f = rnd(2300, 3400); osc(c, { f: f, f1: f * 0.35, d: 0.3, g: 0.16, vib: [38, 120], r: 1 }); nz(c, { type: 'bandpass', f: 2400, q: 2, d: 0.05, g: 0.4, r: 1 }); },
-      step: function (c, o) { var k = rnd(0.88, 1.14), s = o.s || 'stone'; osc(c, { f: 120 * k, f1: 62 * k, d: 0.06, g: 0.5 }); nz(c, { type: 'lowpass', f: 480 * k, d: 0.07, g: 0.55 }); nz(c, { t: 0.028, type: 'bandpass', f: (s === 'sand' ? 2600 : s === 'metal' ? 1500 : 1900) * k, q: s === 'metal' ? 5 : 1, d: s === 'sand' ? 0.085 : 0.04, g: s === 'sand' ? 0.22 : 0.3 }); },
+      // צעדים: אותה עוצמה על כל רצפה (זה מידע למשחק), רק הצליל אחר
+      step: function (c, o) {
+        var k = rnd(0.88, 1.14), s = o.s || 'stone', soft = s === 'sand' || s === 'grass'; osc(c, { f: (s === 'wood' ? 165 : 120) * k, f1: (s === 'wood' ? 88 : 62) * k, d: s === 'wood' ? 0.075 : 0.06, g: 0.5 }); nz(c, { type: 'lowpass', f: 480 * k, d: 0.07, g: 0.55 });
+        nz(c, { t: 0.028, type: 'bandpass', f: (s === 'sand' ? 2600 : s === 'grass' ? 3300 : s === 'metal' ? 1500 : s === 'wood' ? 1150 : 1900) * k, q: s === 'metal' ? 5 : s === 'wood' ? 2.2 : 1, d: soft ? 0.085 : 0.04, g: soft ? 0.22 : 0.3 });
+        if (s === 'metal') [620, 1010, 1490].forEach(function (f, i) { osc(c, { t: 0.004, f: f * k, d: 0.12 - i * 0.02, a: 0.002, g: 0.06 - i * 0.012 }); });
+      },
       jump: function (c) { nz(c, { type: 'bandpass', f: 420, f1: 1100, d: 0.13, g: 0.34 }); osc(c, { f: 150, f1: 250, d: 0.09, g: 0.16, w: 'triangle' }); },
       land: function (c) { osc(c, { f: 130, f1: 48, d: 0.12, g: 0.75 }); nz(c, { type: 'lowpass', f: 700, f1: 160, d: 0.12, g: 0.6 }); },
       scope: function (c, o) { click(c, 0, o.out ? 2200 : 3100, 0.2); osc(c, { f: o.out ? 1900 : 1100, f1: o.out ? 1000 : 2100, d: 0.07, g: 0.05, w: 'triangle' }); click(c, 0.06, o.out ? 1700 : 3800, 0.14); },
@@ -167,7 +196,7 @@
     };
     S.crash = S.boom;
     // איזון: צלילים שיצאו חלשים מדי ליד האחרים
-    var VOL = { step: 2.3, jump: 2.6, land: 1.5, hop: 2, hit: 2.6, scope: 2.4, ricochet: 2.4, rail: 1.9, wall: 2.1, charge: 2.2, warn: 1.5, tap: 1.6, wheel: 2, turn: 2, miss: 1.4, whiff: 1.5 };
+    var VOL = { whiz: 1.5, step: 2.3, jump: 2.6, land: 1.5, hop: 2, hit: 2.6, scope: 2.4, ricochet: 2.4, rail: 1.9, wall: 2.1, charge: 2.2, warn: 1.5, tap: 1.6, wheel: 2, turn: 2, miss: 1.4, whiff: 1.5 };
     function play(kind, o) { var f = S[kind], q = {}, k; if (!f) return; for (k in o || {}) q[k] = o[k]; if (VOL[kind]) q.v = (q.v == null ? 1 : q.v) * VOL[kind]; f(chan(q), q); }
 
     /* ── צלילים שנמשכים ── */
@@ -181,16 +210,21 @@
       engine: function (o) {                                    // מנוע אמיתי יותר: פיצוצים קטנים בצילינדרים (מוקלטים פעם אחת לבאפר) + תיבת הילוכים. r = מהירות 0..1.5, load = גז 0..1
         if (!EB) EB = engineBuf();
         var s1 = src(EB), s2 = src(EB), g2 = gn(0.32), lp = bq('lowpass', 900, 0.6), hp = bq('highpass', 30, 0.7), out = gn(0.8), st = { rpm: 0.3, gear: 0 };
-        s2.playbackRate.value = 0.5; s1.connect(lp); s2.connect(g2); g2.connect(lp); lp.connect(hp); hp.connect(out); out.connect(o.out);
+        // בגז המנוע "צורח" (רוויה), ובעזיבת הגז יש פיצפוצים באגזוז
+        var dr = gn(1), ws = ac.createWaveShaper(), wm = os('sine', 5200), wg = gn(0), lastL = 0, popAt = 0, ov = 0; ws.curve = shaper; ws.oversample = '2x';
+        s2.playbackRate.value = 0.5; s1.connect(lp); s2.connect(g2); g2.connect(lp); lp.connect(hp); hp.connect(dr); dr.connect(ws); ws.connect(out); out.connect(o.out); wm.connect(wg); wg.connect(o.out);
+        function pops(n, g) { for (var i = 0; i < n; i++) { var s = ac.createBufferSource(), b = bq('bandpass', rnd(260, 900), 1.1), q = gn(0), t = ac.currentTime + 0.02 + i * 0.05 + rnd(0, 0.05); s.buffer = NB; s.connect(b); b.connect(q); q.connect(o.out); env(q.gain, t, 0.001, rnd(0.02, 0.05), g * rnd(0.5, 1)); s.start(t, Math.random() * 1.5); s.stop(t + 0.1); } }
         var GR = [0, 0.3, 0.6, 0.92, 1.6];                     // איפה מחליפים הילוך (לפי מהירות)
-        return { src: [s1, s2], set: function (q) {
+        return { src: [s1, s2, wm], set: function (q) {
           var r = Math.max(0, Math.min(1.55, q.r || 0)), ld = q.load || 0, g = 0;
           while (g < 3 && r > GR[g + 1]) g++;
           var w = (r - GR[g]) / (GR[g + 1] - GR[g]), rpm = q.rev ? r : 0.28 + w * 0.6 + g * 0.05;   // בתוך הילוך הסיבובים עולים, בהחלפה יורדים
-          var k = g !== st.gear ? 0.09 : 0.14; st.gear = g; st.rpm = rpm;
-          var rate = 0.8 + rpm * 1.9;
+          var k = g !== st.gear ? 0.05 : 0.14, up = g > st.gear && ld > 0.5; st.gear = g; st.rpm = rpm; ov = q.off ? 0 : ov;
+          var rate = 0.8 + rpm * 1.9, now = ac.currentTime;
+          if (!q.far) { if (up && now - popAt > 0.25) { popAt = now; pops(2, 1.5); } if (lastL > 0.6 && ld < 0.4 && rpm > 0.62 && now - popAt > 0.5) { popAt = now; pops(4 + Math.floor(rnd(0, 3)), 1.1); } } lastL = ld;
           to(s1.playbackRate, rate, k); to(s2.playbackRate, rate * 0.5, k);
-          to(lp.frequency, 420 + ld * 650 + rpm * 900, 0.12); to(out.gain, 0.55 + ld * 0.35, 0.12);
+          to(lp.frequency, 420 + ld * 900 + rpm * 1100, 0.10); to(dr.gain, 0.8 + ld * 0.9, 0.08); to(out.gain, 0.32 + ld * 0.07, 0.10);
+          to(wm.frequency, 3300 + rpm * 3600, 0.16); to(wg.gain, q.far ? 0 : ld * rpm * 0.018, 0.2);      // שריקת טורבו עדינה
         } };
       },
       tires: function (o) {                                     // חריקה: שתי רצועות רעש צרות שרועדות
@@ -209,10 +243,11 @@
       sea: function (o) { var n = src(NB), b = bq('lowpass', 620, 0.4), g = gn(0.6), l = os('sine', 0.13), lg = gn(0.4); n.connect(b); b.connect(g); l.connect(lg); lg.connect(g.gain); g.connect(o.out); return { src: [n, l], set: function (q) { if (q.f) to(b.frequency, q.f, 0.2); } }; },
     };
     function loop(name) {
-      var g = gn(0), p = ac.createStereoPanner ? ac.createStereoPanner() : gn(1), lp = bq('lowpass', 18000, 0.5), x = L[name]({ out: g }), dead = false;
+      var g = gn(0), p = ac.createStereoPanner ? ac.createStereoPanner() : gn(1), lp = bq('lowpass', 18000, 0.5), x = L[name]({ out: g }), dead = false, at = -1, mute = null;
       g.connect(lp); lp.connect(p); p.connect(master);
       var h = {
-        set: function (q) { if (dead) return; if (q.v != null) to(g.gain, Math.max(0, q.v), q.k || 0.06); if (q.pan != null && p.pan) to(p.pan, Math.max(-1, Math.min(1, q.pan)), 0.06); if (q.lp) to(lp.frequency, q.lp, 0.08); x.set(q); },
+        // המשחק קורא לזה בכל פריים (360 בשנייה). לאוזן מספיק 70 בשנייה, וזה חוסך עבודה
+        set: function (q) { if (dead) return; var n = ac.currentTime; if (at >= 0 && n - at < 0.014 && (q.v === 0) === mute) return; at = n; mute = q.v === 0; if (q.v != null) to(g.gain, Math.max(0, q.v), q.k || 0.06); if (q.pan != null && p.pan) to(p.pan, Math.max(-1, Math.min(1, q.pan)), 0.06); if (q.lp) to(lp.frequency, q.lp, 0.08); x.set(q); },
         stop: function () { if (dead) return; dead = true; to(g.gain, 0, 0.12); var i = loops.indexOf(h); if (i >= 0) loops.splice(i, 1); setTimeout(function () { x.src.forEach(function (s) { try { s.stop(); } catch (e) {} }); p.disconnect(); }, 900); },
       };
       loops.push(h); return h;
@@ -254,6 +289,7 @@
     },
     loop: function (name) { try { if (!wake()) return NONE; return K.loop(name); } catch (e) { return NONE; } },
     stopLoops: function () { try { if (K) K.stopLoops(); } catch (e) {} },
+    wake: function () { wake(); },                               // מכין את הצלילים מראש, כדי שהצליל הראשון לא יעצור את התמונה
     volume: setVolume,                                           // volume() = מה עכשיו, volume(0.5) / volume(null, true) = לשנות
     Kit: Kit,
   };
