@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&family=Unbounded:wght@200..900&display=swap">
-<link rel="stylesheet" href="requests.css?v=15">
+<link rel="stylesheet" href="requests.css?v=16">
 </head>
 <body>
 
@@ -75,6 +75,12 @@
     </section>
 
     <section class="card is-accent" id="nowCard"></section>
+
+    <!-- מונה הכניסות לאתר. רק GalGM עצמו רואה -->
+    <details class="card" id="visitCard" style="margin-top:16px" open hidden>
+      <summary>כניסות לאתר</summary>
+      <div id="visitBody"></div>
+    </details>
 
     <!-- מקרים חשודים: שיאים וקרבות שהשרת סימן. רק GalGM עצמו רואה ומחליט -->
     <details class="card" id="fairCard" style="margin-top:16px" hidden>
@@ -195,6 +201,7 @@
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="auth.js?v=3"></script>
 <script src="mods.js?v=8"></script>
+<script src="mods-visits.js?v=1"></script>
 <script src="mods-fair.js?v=1"></script>
 <script src="mods-tts.js?v=7"></script>
 <script src="mods-layout.js?v=4"></script>

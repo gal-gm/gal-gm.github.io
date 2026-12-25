@@ -691,3 +691,20 @@ a.zt:hover .zt-icon { transform: scale(1.16) rotate(-9deg); }
 .still *, .still *::before, .still *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
 .still::view-transition-old(root), .still::view-transition-new(root) { animation: none; }
 .still .eq i { height: 8px; }
+
+/* ───── מונה הכניסות (דף המודים, רק GalGM) ───── */
+.vis-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.vis-tile { display: grid; gap: 2px; justify-items: center; padding: 14px 8px 12px; border-radius: 18px; background: rgba(var(--acc-rgb), 0.09); border: 1px solid rgba(var(--acc-rgb), 0.24); text-align: center; }
+.vis-tile span { font-weight: 800; font-size: 0.95rem; }
+.vis-tile b { font-family: var(--display); font-weight: 900; font-size: clamp(1.5rem, 4.4vw, 2.3rem); line-height: 1.15; color: var(--acc); font-variant-numeric: tabular-nums; }
+.vis-tile small { color: var(--mute); font-size: 0.8rem; }
+.vis-table { width: 100%; margin-top: 16px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.vis-table th, .vis-table td { padding: 9px 6px; border-top: 1px solid var(--line); text-align: center; font-weight: 700; }
+.vis-table thead th { border-top: 0; color: var(--mute); font-size: 0.84rem; }
+.vis-table th:first-child { text-align: start; }
+.vis-table .vis-sum > * { color: var(--mute); }
+@media (max-width: 560px) {
+  .vis-tiles { grid-template-columns: 1fr 1fr; }
+  .vis-table th, .vis-table td { padding: 9px 3px; font-size: 0.86rem; }
+  .vis-table thead th { font-size: 0.76rem; }
+}
