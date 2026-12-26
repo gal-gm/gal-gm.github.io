@@ -703,7 +703,29 @@ a.zt:hover .zt-icon { transform: scale(1.16) rotate(-9deg); }
 .vis-table thead th { border-top: 0; color: var(--mute); font-size: 0.84rem; }
 .vis-table th:first-child { text-align: start; }
 .vis-table .vis-sum > * { color: var(--mute); }
+.vis-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 20px 0 10px; }
+.vis-head h3 { margin: 0; font-size: 1.15rem; }
+.vis-days { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); }
+.vis-days button { min-height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: var(--mute); font: inherit; font-weight: 700; font-size: 0.92rem; cursor: pointer; }
+.vis-days button:hover { color: var(--ink); }
+.vis-days button[aria-pressed="true"] { background: rgba(var(--acc-rgb), 0.24); color: var(--ink); }
+.vis-days button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.vis-people { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow-y: auto; }
+.vis-people li { display: flex; align-items: center; gap: 12px; padding: 9px 4px; border-top: 1px solid var(--line); }
+.vis-people li:first-child { border-top: 0; }
+.vis-pic { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; flex: none; display: grid; place-items: center; background: rgba(var(--acc-rgb), 0.25); font-weight: 800; }
+.vis-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vis-who { display: grid; min-width: 0; line-height: 1.3; }
+.vis-who b { direction: ltr; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vis-who small { color: var(--mute); font-size: 0.8rem; }
+.vis-in { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-inline-start: auto; }
+.vis-people time { color: var(--mute); font-weight: 700; font-variant-numeric: tabular-nums; flex: none; }
+.vis-left { margin: 10px 0 0; color: var(--mute); font-weight: 700; }
 @media (max-width: 560px) {
+  .vis-people li { flex-wrap: wrap; gap: 6px 10px; }
+  .vis-who { flex: 1; }
+  .vis-in { order: 1; flex: 0 0 100%; justify-content: flex-start; margin: 0; padding-inline-start: 46px; }
+  .vis-in:empty { display: none; }
   .vis-tiles { grid-template-columns: 1fr 1fr; }
   .vis-table th, .vis-table td { padding: 9px 3px; font-size: 0.86rem; }
   .vis-table thead th { font-size: 0.76rem; }
