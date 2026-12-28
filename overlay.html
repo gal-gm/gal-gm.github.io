@@ -2,7 +2,7 @@
 <html lang="he" dir="ltr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.youtube.com https://s.ytimg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://i.ytimg.com; connect-src 'self' https://galgm-leaderboards.gal-m1521.workers.dev wss://galgm-arena.gal-m1521.workers.dev http://127.0.0.1:8795; frame-src https://www.youtube.com https://www.youtube-nocookie.com; media-src 'self' blob: https://galgm-leaderboards.gal-m1521.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.youtube.com https://s.ytimg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://i.ytimg.com; connect-src 'self' https://galgm-leaderboards.gal-m1521.workers.dev wss://galgm-arena.gal-m1521.workers.dev http://127.0.0.1:8795 ws://127.0.0.1:47833; frame-src https://www.youtube.com https://www.youtube-nocookie.com; media-src 'self' blob: https://galgm-leaderboards.gal-m1521.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>GalGM – שכבת OBS</title>
@@ -12,6 +12,7 @@
      בכל הסצנות, בלי "Shutdown source when not visible". ב-Custom CSS מדביקים את השורה מדף המודים ("חיבור הנגן ב-OBS").
      המיקום של כל דבר על המסך נקבע בדף המודים ("מיקום על המסך"), ומתעדכן כאן לבד תוך כמה שניות.
      הקולות "מהמחשב" מגיעים מ-Voice Lab על אותו מחשב (http://127.0.0.1:8795).
+     הכפתורים של השירים ב-Stream Deck מתחברים מאותו מחשב (ws://127.0.0.1:47833).
      קבצים: overlay.css (עיצוב), overlay-cards.js (הכרטיסים), overlay-vs.js (מסך "מול"), overlay.js (מה קורה ומתי).
      בדיקה מחוץ ל-OBS: overlay.html#key=KEY&api=http://127.0.0.1:8791 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -122,6 +123,6 @@
 <script src="duel-sniper.js?v=1"></script>
 <script src="overlay-cards.js?v=1"></script>
 <script src="overlay-vs.js?v=1"></script>
-<script src="overlay.js?v=1"></script>
+<script src="overlay.js?v=2"></script>
 </body>
 </html>

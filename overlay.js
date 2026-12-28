@@ -176,6 +176,7 @@
       body.pos = P.getCurrentTime(); body.dur = P.getDuration();
       if (Date.now() - lastPosSent > 10000) { body.ev = 'pos'; lastPosSent = Date.now(); }
     }
+    var dq = deckQ; if (dq) body.deck = dq;
     var sent = pendingEv;
     if (sent) { body.ev = sent.ev; body.id = sent.id; body.pos = sent.pos; body.why = sent.why; body.err = sent.err; }
     inflight = true;
@@ -184,14 +185,15 @@
       .then(function (j) {
         if (!j.ok) { L('songs: ' + j.error); return j.error === 'key' ? 30000 : 5000; }
         if (sent && pendingEv === sent) pendingEv = null;
-        fresh = false; liveC = j.live || null; songHandle(j);
+        if (dq && deckQ === dq) deckQ = null;
+        fresh = false; liveC = j.live || null; songHandle(j); deckStart();
         return j.poll || 2000;
       }, function () { return 4000; })
       .then(function (wait) { inflight = false; if (again) { again = false; wait = 0; } pollTimer = setTimeout(songPoll, wait); });
   }
   function songHandle(j) {
     if (j.max_sec) maxSec = j.max_sec;
-    if (typeof j.vol === 'number' && j.vol !== vol) { vol = j.vol; applyVols(); }
+    if (typeof j.vol === 'number' && j.vol !== vol && !(deckQ && deckQ.vol != null)) { vol = j.vol; applyVols(); }      // נלחץ כפתור והשרת עוד לא יודע: מה שכאן קובע
     if (!!j.intro !== introHold) { introHold = !!j.intro; L(introHold ? 'intro song playing: songs wait' : 'intro song ended: songs continue'); }
     djHandle(j.dj);
     var n = j.now;
@@ -285,7 +287,7 @@
   }
   function djHandle(d) {
     if (!d) return;
-    xf = d.xf || 0; af = d.af == null ? 5 : d.af; djPause = d.pause || 0;
+    xf = d.xf || 0; af = d.af == null ? 5 : d.af; if (!(deckQ && deckQ.pause)) djPause = d.pause || 0;
     djRate = d.rate || 1; djRateId = d.rate_id || 0;
     if (!(djn >= 0)) djn = d.seq || 0;                              // תשובה ראשונה: לא מבצעים פקודות ישנות
     else (d.cmds || []).forEach(function (c) { if (c.n > djn) { djn = c.n; djDo(c); } });
@@ -332,6 +334,39 @@
     } else if (b.on !== bCur.on) {
       bCur.on = b.on;
       if (b.on) P2.playVideo(); else P2.pauseVideo();
+    }
+  }
+
+  // ═════ Stream Deck: הכפתורים של GalGM (עצור/המשך, שיר הבא, עוצמה) ═════
+  // התוסף ל-Stream Deck מאזין רק במחשב הזה. הלחיצה פועלת כאן מיד, והשרת מתעדכן בפנייה הבאה (deck), כדי שגם דף ה-DJ והלוגים יהיו נכונים.
+  // מתחברים רק מתוך OBS, ורק אחרי שהשרת קיבל את המפתח של הנגן. בלי התוסף: מנסים שוב מדי פעם, ושום דבר אחר לא משתנה.
+  var DECK = 'ws://127.0.0.1:47833', deckWs = null, deckOn = false, deckWait = 3000, deckLast = '', deckN = 0, deckQ = null, deckT = 0;
+  function deckStart() {
+    if (deckOn || !window.obsstudio || !window.WebSocket) return;
+    deckOn = true; deckOpen(); setInterval(deckTell, 500);
+  }
+  function deckOpen() {
+    try { deckWs = new WebSocket(DECK); } catch (e) { return; }
+    deckWs.onopen = function () { deckWait = 3000; deckLast = ''; deckN = 0; L('stream deck connected'); deckTell(); };
+    deckWs.onmessage = function (e) { var m = null; try { m = JSON.parse(e.data); } catch (x) {} if (m) { deckDo(m); deckN = m.n || 0; deckTell(); } };
+    deckWs.onclose = function () { setTimeout(deckOpen, deckWait); deckWait = Math.min(30000, deckWait * 1.6); };
+  }
+  function deckTell() {                                               // מה מתנגן עכשיו, רק כשמשהו השתנה
+    if (!deckWs || deckWs.readyState !== 1) return;
+    var st = cur ? cur.start || 0 : 0, len = 0, t = 0;
+    if (cur && started && P && P.getCurrentTime) { t = P.getCurrentTime() - st; len = Math.min(P.getDuration() || 0, maxSec + st) - st; }
+    var s = JSON.stringify({ t: 'song', n: deckN, id: cur ? cur.id : 0, on: started, paused: !!cur && cur.id === djPause, busy: !!(deckQ && deckQ.skip), vol: vol, p: len > 0 ? Math.round(Math.max(0, Math.min(1, t / len)) * 100) : 0 });
+    if (s !== deckLast) { deckLast = s; deckWs.send(s); }
+  }
+  function deckPut(k, v) { var q = {}, i; for (i in deckQ || {}) q[i] = deckQ[i]; q[k] = v; deckQ = q; }
+  function deckDo(m) {
+    if (m.c === 'vol') {
+      vol = Math.max(0, Math.min(100, Math.round(+m.v || 0))); applyVols(); deckPut('vol', vol);
+      clearTimeout(deckT); deckT = setTimeout(songPoll, 250);        // מחזיקים את הכפתור: השרת מקבל רק את המספר האחרון
+    } else if (m.c === 'pause' && cur && cur.id === m.id) {
+      L('deck ' + (m.on ? 'pause' : 'resume')); djPause = m.on ? cur.id : 0; applyPause(); deckPut('pause', { id: cur.id, on: !!m.on }); songPoll();
+    } else if (m.c === 'next' && cur && cur.id === m.id) {
+      L('deck next #' + cur.id); deckPut('skip', cur.id); doneIds[cur.id] = 1; cur = null; started = false; fadeOut(300, stopVideo); songPoll();
     }
   }
 
