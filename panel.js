@@ -34,7 +34,8 @@
   };
   ICON.log = 'M5 3h14v18H5zm3 4v2h8V7zm0 4v2h8v-2zm0 4v2h5v-2z'; ICON.back = 'M9 4v4h5a6 6 0 0 1 0 12H7v-3h7a3 3 0 0 0 0-6H9v4L3 9.500z'; ICON.gift = ICON.sub_gifter; ICON.founder = ICON.og; ICON.member = ICON.sub; ICON.money = ICON.kicks;
   var SRC = { kick: 'קיק', youtube: 'יוטיוב', tiktok: 'טיקטוק' };
-  var BADGE = { broadcaster: 'השדר', moderator: 'מוד', vip: 'VIP', og: 'OG', founder: 'מהמנויים הראשונים', sub_gifter: 'נתן מנויים במתנה', member: 'חבר בערוץ', verified: 'מאומת' };
+  var BADGE = { broadcaster: 'השדר', moderator: 'מוד', vip: 'VIP', og: 'OG', founder: 'מהמנויים הראשונים', sub_gifter: 'נתן מנויים במתנה', member: 'חבר בערוץ', verified: 'מאומת', staff: 'צוות קיק', sidekick: 'Sidekick', bot: 'בוט' };
+  var ART = { broadcaster: 'svg', moderator: 'svg', vip: 'svg', og: 'svg', founder: 'png', verified: 'svg', staff: 'svg', sidekick: 'svg', bot: 'svg' };                 // הבאדג'ים של קיק, כמו אצלם (img/badge)
   var SUB = [[24, 8], [18, 7], [12, 6], [9, 5], [6, 4], [3, 3], [2, 2], [0, 1]];                    // סמלי המנויים של הערוץ לפי חודשים
   var BOTS = ['botrix', 'kickbot', 'kicklet', 'streamelements', 'nightbot', 'fossabot', 'moobot', 'sery_bot', 'wizebot', 'botisimo'];
 
@@ -80,9 +81,12 @@
 
   /* צבע השם מקיק, בהיר מספיק לרקע כהה */
   function nameColor(c) { var m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c || ''); if (!m) return ''; var r = [1, 2, 3].map(function (i) { return parseInt(m[i], 16); }), y = 0.299 * r[0] + 0.587 * r[1] + 0.114 * r[2], f = y < 120 ? (120 - y) / (255 - y) : 0; return 'rgb(' + r.map(function (v) { return Math.round(v + (255 - v) * f); }).join(',') + ')'; }
-  function badge(type, count) {
+  function giftArt(n) { return 'gift' + (n >= 1000 ? Math.min(5, Math.floor(n / 1000)) * 1000 : n >= 50 ? Math.floor(n / 50) * 50 : n >= 25 ? 25 : n >= 10 ? 10 : n >= 5 ? 5 : 1) + '.svg'; }      // אצל קיק המתנה מחליפה צבע לפי כמה מנויים נתנו
+  function badge(type, count, src) {
     if (type === 'subscriber') { var n = SUB.filter(function (s) { return count >= s[0]; })[0][1], i = el('img', 'bdg'); i.src = 'Subscriber%20badges/M' + n + '.png?v=2'; i.alt = 'מנוי'; i.title = count > 1 ? 'מנוי, ' + count + ' חודשים' : 'מנוי'; return i; }
     if (!BADGE[type]) return null;
+    if (src === 'kick' && (ART[type] || type === 'sub_gifter')) { var r = el('img', 'bdg is-real'); r.src = 'img/badge/' + (type === 'sub_gifter' ? giftArt(count) : type + '.' + ART[type]); r.alt = r.title = type === 'sub_gifter' && count > 1 ? 'נתן ' + num(count) + ' מנויים במתנה' : BADGE[type]; return r; }
+    if (!ICON[type]) return null;
     var b = el('span', 'bdg is-' + type); b.title = BADGE[type]; b.setAttribute('role', 'img'); b.setAttribute('aria-label', BADGE[type]); b.appendChild(svg(ICON[type])); return b;
   }
   var people = {};                                                                                 // צבע וסמלים של מי שכתב בצ'אט, כדי שגם הקנייה שלו תיראה כמוהו
@@ -101,7 +105,7 @@
     if (/^\s*!/.test(x.d.t || '')) li.classList.add('is-cmd');
     if (x.d.re) { var re = el('div', 're'); re.appendChild(el('bdi', '', '@' + x.d.re[0])); re.appendChild(document.createTextNode(' ')); var q = way(el('span'), x.d.re[1]); rich(q, x.d.re[1]); q.classList.remove('is-big'); re.appendChild(q); li.appendChild(re); }
     li.appendChild(el('time', '', hour(x.at))); li.appendChild(srcIcon(x.src));
-    (x.d.b || []).forEach(function (b) { var n = badge(b[0], b[1]); if (n) li.appendChild(n); }); if (x.d.v) li.appendChild(badge('verified'));
+    var has = {}; (x.d.b || []).concat(x.d.v ? [['verified', 0]] : []).forEach(function (b) { var n = !has[b[0]] && badge(b[0], b[1], x.src); has[b[0]] = 1; if (n) li.appendChild(n); });
     li.appendChild(who(x)); way(t, x.d.t); rich(t, x.d.t);
     (x.d.em || []).forEach(function (u) { t.appendChild(pic(u, 'emote', 'emote')); });
     li.appendChild(t); return li;
@@ -126,7 +130,7 @@
   function noteRow(x) {
     var li = el('li', 'nt is-' + x.kind), w = eventText(x), tag = state(x), p = x.uid && people[x.uid];
     li.appendChild(el('time', '', hour(x.at))); li.appendChild(tile(x)); if (x.src !== 'kick') li.appendChild(srcIcon(x.src));
-    ((p && p.b) || x.d.b || []).forEach(function (b) { var n = badge(b[0], b[1]); if (n) li.appendChild(n); }); li.appendChild(who(x));
+    ((p && p.b) || x.d.b || []).forEach(function (b) { var n = badge(b[0], b[1], x.src); if (n) li.appendChild(n); }); li.appendChild(who(x));
     if (x.kind === 'buy') li.appendChild(el('span', 'nt-k', 'קנייה: ')); way(li.appendChild(el('b', 'ev-w', w[0])), w[0]); if (w[1]) { li.appendChild(document.createTextNode(' ')); way(li.appendChild(el('span', 'ev-s', w[1])), w[1]); }
     if (tag) li.appendChild(tag);
     if (x.d.t) { var t = way(el('div', 'nt-t'), x.d.t); rich(t, x.d.t); t.classList.remove('is-big'); li.appendChild(t); }
@@ -280,14 +284,14 @@
   function clock() { $('#liveT').textContent = info.live ? (info.start ? dur(Date.now() + skew - info.start) : 'בלייב') : 'לא בלייב'; }
   function paintInfo() {
     document.body.classList.toggle('is-live', !!info.live); clock();
-    $('#nView').textContent = info.live ? num(info.viewers) : '–'; $('#nSubs').textContent = info.subs == null ? '–' : num(info.subs);
+    $('#nView').textContent = info.live && info.viewers != null ? num(info.viewers) : '–'; $('#nSubs').textContent = info.subs == null ? '' : num(info.subs); $('#nSubs').parentNode.hidden = info.subs == null;
     var c = (info.cat && info.cat.name) || ''; $('#catNow').textContent = c || 'השידור'; $('#catIs').textContent = c || 'אין'; $('#titleNow').textContent = info.title || (can.read ? '' : 'כותרת וקטגוריה'); if (document.activeElement !== titleIn && info.title) titleIn.value = info.title;
     var s = info.start || info.was || 0; if (view === 'feed' && (s !== since || !!info.live !== liveWas)) { since = s; liveWas = !!info.live; paintFeed(); }      // לייב חדש: סופרים מחדש
   }
   var YT = { nokey: ['לא מחובר', 'צריך מפתח חינמי של גוגל. נחבר את זה ביחד.'], off: ['כבוי', ''], wait: ['ממתין ללייב', 'כשתעלה לייב ביוטיוב, הצ\'אט יופיע כאן לבד תוך דקה בערך.'], live: ['מחובר', ''], quota: ['נגמרה המכסה להיום', 'גוגל נותנים מכסה חינמית ליום. היא מתאפסת בבוקר.'], key: ['המפתח לא עובד', ''], net: ['אין תשובה מיוטיוב', 'מנסים שוב לבד.'] };
   function pill(id, text, ok) { var p = $(id); p.textContent = text; p.className = 'tag ' + (ok === true ? 'is-ok' : ok === false ? 'is-no' : ''); }
   function paintLinks(j) {
-    var miss = [[can.chat, 'לכתוב בצ\'אט'], [can.ban, 'לתת באן וטיימאאוט'], [can.del, 'למחוק הודעות'], [can.edit && can.read, 'לראות ולהחליף כותרת וקטגוריה']].filter(function (m) { return !m[0]; }).map(function (m) { return m[1]; }), all = !miss.length, y = YT[j.yt.state === 'err' ? j.yt.err : j.yt.state] || YT.net;
+    var miss = [[can.chat, 'לכתוב בצ\'אט'], [can.ban, 'לתת באן וטיימאאוט'], [can.del, 'למחוק הודעות'], [can.edit, 'להחליף כותרת וקטגוריה']].filter(function (m) { return !m[0]; }).map(function (m) { return m[1]; }), all = !miss.length, y = YT[j.yt.state === 'err' ? j.yt.err : j.yt.state] || YT.net;
     $('#ask').hidden = all; $('#askOk').hidden = !all; $('#needDot').hidden = all; $('#stmNo').hidden = !!can.edit; $('#askWhy').textContent = 'חסר אישור: ' + miss.join(', ') + '.'; pill('#kickPill', all ? 'מחובר' : info.err === 'connect' ? 'לא מחובר' : 'חסרות הרשאות', !!all);
     pill('#ytPill', y[0], j.yt.state === 'live' ? true : j.yt.state === 'err' ? false : undefined); $('#ytNote').textContent = j.yt.state === 'live' ? j.yt.title : y[1];
     $('#ytForm').hidden = j.yt.state === 'nokey'; input.placeholder = can.chat ? 'כתיבה בצ\'אט' : 'צריך אישור בהגדרות';

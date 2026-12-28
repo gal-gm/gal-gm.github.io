@@ -34,7 +34,7 @@ body { min-height: 0; overflow: hidden; background: #0b0b0e; }
 .gear:hover { background: rgba(255, 255, 255, 0.1); color: var(--ink); }
 .gear svg { width: 20px; height: 20px; fill: currentColor; }
 .gear .need { position: absolute; top: 1px; right: 3px; width: 11px; height: 11px; border-radius: 50%; background: #ffd23f; border: 2px solid #0b0b0e; }
-.pn-nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0; }
+.pn-nums { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin: 0; }
 .pn-nums div { padding: 3px 4px 4px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); text-align: center; min-width: 0; }
 .pn-nums dt { color: var(--mute); font-size: 0.74rem; line-height: 1.3; font-weight: 700; white-space: nowrap; }
 .pn-nums dd { margin: 0; font-weight: 900; font-size: 1.22rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
@@ -54,7 +54,7 @@ body { min-height: 0; overflow: hidden; background: #0b0b0e; }
 .src svg { width: 0.9em; height: 0.9em; }
 .src.is-kick { color: #53fc18; } .src.is-youtube { color: #ff4e45; } .src.is-tiktok { color: #25f4ee; }
 .src svg, .bdg svg, .ev-i svg { fill: currentColor; }
-img.bdg { object-fit: contain; }
+img.bdg { object-fit: contain; width: 1.2em; height: 1.2em; margin-inline-end: 4px; border-radius: 0; }
 .bdg svg { width: 0.78em; height: 0.78em; }
 .bdg.is-broadcaster { background: #e11d48; } .bdg.is-moderator { background: #0ea5e9; } .bdg.is-vip { background: #b45309; } .bdg.is-og, .bdg.is-founder { background: #7c3aed; } .bdg.is-sub_gifter { background: #a21caf; } .bdg.is-member { background: #15803d; } .bdg.is-verified { color: #53fc18; }
 .nm { display: inline; padding: 0; min-height: 0; font-size: inherit; line-height: inherit; vertical-align: baseline; border: 0; background: none; font-weight: 800; cursor: pointer; color: var(--acc); margin-inline-end: 7px; }
