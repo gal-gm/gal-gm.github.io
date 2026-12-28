@@ -337,7 +337,7 @@
     }
   }
 
-  // ═════ Stream Deck: הכפתורים של GalGM (עצור/המשך, שיר הבא, עוצמה) ═════
+  // ═════ Stream Deck: הכפתורים של GalGM (עצור/המשך, שיר הבא, עוצמה, דילוג על TTS) ═════
   // התוסף ל-Stream Deck מאזין רק במחשב הזה. הלחיצה פועלת כאן מיד, והשרת מתעדכן בפנייה הבאה (deck), כדי שגם דף ה-DJ והלוגים יהיו נכונים.
   // מתחברים רק מתוך OBS, ורק אחרי שהשרת קיבל את המפתח של הנגן. בלי התוסף: מנסים שוב מדי פעם, ושום דבר אחר לא משתנה.
   var DECK = 'ws://127.0.0.1:47833', deckWs = null, deckOn = false, deckWait = 3000, deckLast = '', deckN = 0, deckQ = null, deckT = 0;
@@ -355,7 +355,7 @@
     if (!deckWs || deckWs.readyState !== 1) return;
     var st = cur ? cur.start || 0 : 0, len = 0, t = 0;
     if (cur && started && P && P.getCurrentTime) { t = P.getCurrentTime() - st; len = Math.min(P.getDuration() || 0, maxSec + st) - st; }
-    var s = JSON.stringify({ t: 'song', n: deckN, id: cur ? cur.id : 0, on: started, paused: !!cur && cur.id === djPause, busy: !!(deckQ && deckQ.skip), vol: vol, p: len > 0 ? Math.round(Math.max(0, Math.min(1, t / len)) * 100) : 0 });
+    var s = JSON.stringify({ t: 'song', n: deckN, id: cur ? cur.id : 0, on: started, paused: !!cur && cur.id === djPause, busy: !!(deckQ && deckQ.skip), tts: ttsCur ? ttsCur.id : 0, vol: vol, p: len > 0 ? Math.round(Math.max(0, Math.min(1, t / len)) * 100) : 0 });
     if (s !== deckLast) { deckLast = s; deckWs.send(s); }
   }
   function deckPut(k, v) { var q = {}, i; for (i in deckQ || {}) q[i] = deckQ[i]; q[k] = v; deckQ = q; }
@@ -367,17 +367,19 @@
       L('deck ' + (m.on ? 'pause' : 'resume')); djPause = m.on ? cur.id : 0; applyPause(); deckPut('pause', { id: cur.id, on: !!m.on }); songPoll();
     } else if (m.c === 'next' && cur && cur.id === m.id) {
       L('deck next #' + cur.id); deckPut('skip', cur.id); doneIds[cur.id] = 1; cur = null; started = false; fadeOut(300, stopVideo); songPoll();
+    } else if (m.c === 'tts' && ttsCur && ttsCur.id === m.id) {
+      ttsFinish('skip');                                             // הקול נעצר מיד, והשרת רושם דילוג של GalGM
     }
   }
 
   // ═════ TTS (כמו tts.html) ═════
-  var ttsCur = null, ttsAudio = null, ttsVol = 0.8, ttsTimer = 0, ttsBusy = false;
+  var ttsCur = null, ttsAudio = null, ttsVol = 0.8, ttsTimer = 0, ttsBusy = false, ttsEnds = {};       // ttsEnds: הודעות שכבר נגמרו כאן, ואיך. אם השרת לא שמע (אינטרנט נפל), לא מקריאים אותן שוב
   function ttsShow(m) { C.tts(m); C.on('tts'); }
   function ttsHide() { if (!demo) C.off('tts'); }
   function ttsStop() { if (ttsAudio) { ttsAudio.onended = ttsAudio.onerror = null; ttsAudio.pause(); ttsAudio.src = ''; ttsAudio = null; } }
   function ttsFinish(ev) {
     if (!ttsCur) return;
-    var id = ttsCur.id; L('tts ' + ev + ' #' + id);
+    var id = ttsCur.id; L('tts ' + ev + ' #' + id); ttsEnds[id] = ev;
     ttsStop(); ttsHide(); ttsCur = null; clearTimeout(ttsTimer);
     setTimeout(function () { ttsAsk(ev, id); }, 700);
   }
@@ -409,6 +411,8 @@
         if (!j.ok) { L('tts: ' + j.error); ttsTimer = setTimeout(function () { ttsAsk('poll'); }, j.error === 'key' ? 30000 : 5000); return; }
         ttsVol = Math.max(0, Math.min(1, (j.vol || 0) / 100)); if (ttsAudio) ttsAudio.volume = ttsVol;
         if (j.skip && ttsCur && ttsCur.id === sent) { L('tts skipped #' + ttsCur.id); ttsStop(); ttsHide(); ttsCur = null; }
+        var end = j.now && !ttsCur && ttsEnds[j.now.id];
+        if (end) { ttsTimer = setTimeout(function () { ttsAsk(end, j.now.id); }, 1000); return; }
         if (j.now && !ttsCur) ttsStart(j.now);
         ttsTimer = setTimeout(function () { ttsAsk('poll'); }, j.poll || 2000);
       }).catch(function () { ttsBusy = false; ttsTimer = setTimeout(function () { ttsAsk('poll'); }, 5000); });
