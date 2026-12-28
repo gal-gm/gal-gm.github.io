@@ -300,12 +300,30 @@
   /* ───── לולאת הנתונים ───── */
   var timer = 0, busy = false, again = false, firstLoad = true, fails = 0;
   function soon() { again = true; if (!busy) { clearTimeout(timer); tick(); } }
+  /* ───── הכפתור "1v1" ב-Stream Deck ─────
+     התוסף שלו מאזין רק במחשב הזה. חלון הצ'אט ב-OBS אומר לו אם 1v1 נמכר עכשיו, ובלחיצה סוגר או פותח אותו, בדיוק כמו "לכבות" בדף ה-1v1 */
+  var deckWs = null, deckWait = 3000, deckLast = '', duel = null, duelN = 0, duelGo = false;
+  function deckUp() { return !!deckWs && deckWs.readyState === 1; }
+  function deckStart() {                                                                            // נקרא בכל בדיקה: מתחבר, וגם חוזר אחרי שהתוסף נסגר
+    if (deckWs || view !== 'chat' || !/\bOBS\//.test(navigator.userAgent) || !window.WebSocket) return;
+    try { deckWs = new WebSocket('ws://127.0.0.1:47833'); } catch (e) { return; }
+    deckWs.onopen = function () { deckWait = 3000; deckLast = ''; soon(); };
+    deckWs.onmessage = function (e) { var m = null; try { m = JSON.parse(e.data); } catch (x) {} if (m && m.c === 'duel' && typeof m.on === 'boolean' && !duelGo) duelSet(m.on, +m.n || 0); };
+    deckWs.onclose = function () { setTimeout(function () { deckWs = null; }, deckWait); deckWait = Math.min(30000, deckWait * 1.6); };
+  }
+  function deckTell(n, err) { if (!deckUp()) return; var s = JSON.stringify({ t: 'duel', on: duel }); if (!n && s === deckLast) return; deckLast = s; deckWs.send(n ? JSON.stringify({ t: 'duel', on: duel, n: n, err: err ? 1 : 0 }) : s); }
+  function duelSet(on, n) {
+    duelGo = true; duelN++;
+    Promise.race([post('/owner/duel/update', on ? { enabled: true, paused: false } : { enabled: false }).then(function (j) { return !!(j && j.ok); }, function () { return false; }), new Promise(function (r) { setTimeout(function () { r(false); }, 10000); })])
+      .then(function (ok) { duelGo = false; duelN++; if (ok) duel = on; deckTell(n, !ok); });
+  }
+
   function tick() {
-    if (busy) return; if (readSet()) { applySet(); tt(); } if (!GMAuth.session()) { gate('login'); return next(3000); } busy = true; again = false;      // אחרי כניסה בחלון אחד, גם האחרים נכנסים לבד
-    post('/staff/panel', { after: lastId, view: view }).then(function (j) {
+    if (busy) return; if (readSet()) { applySet(); tt(); } if (!GMAuth.session()) { if (deckUp()) deckWs.close(); gate('login'); return next(3000); } busy = true; again = false;      // אחרי כניסה בחלון אחד, גם האחרים נכנסים לבד
+    var dn = duelN; post('/staff/panel', { after: lastId, view: view, deck: deckUp() ? 1 : undefined }).then(function (j) {
       busy = false;
-      if (!j || !j.ok) { if (j && j.error === 'owner-only') { gate('owner'); return next(15000); } if (j && j.error === 'login') { GMAuth.me(true); gate('login'); return next(5000); } return next(5000, true); }
-      gate(''); fails = 0; $('#off').hidden = true; skew = j.now - Date.now(); info = j.info; can = j.can;
+      if (!j || !j.ok) { if (deckUp() && j && /^(owner-only|login)$/.test(j.error)) deckWs.close(); if (j && j.error === 'owner-only') { gate('owner'); return next(15000); } if (j && j.error === 'login') { GMAuth.me(true); gate('login'); return next(5000); } return next(5000, true); }
+      gate(''); fails = 0; $('#off').hidden = true; skew = j.now - Date.now(); info = j.info; can = j.can; deckStart(); if (j.duel !== undefined && dn === duelN && !duelGo) { duel = j.duel; deckTell(0); }      // לחיצה באמצע הבדיקה: מה שנלחץ קובע
       if (firstLoad) { if (view === 'feed') j.items.sort(function (a, b) { return a.at - b.at; }); j.items.forEach(function (x) { if (x.kind === 'chat') know(x); }); }      // קנייה שהתעדכנה מקבלת שורה חדשה בשרת, ובפעילות היא נשארת בזמן שבו קנו
       lastId = Math.max(lastId, j.last || 0); j.items.forEach(function (x) { add(x, firstLoad); });
       if (firstLoad) { firstLoad = false; near = true; if (view === 'feed') { since = info.start || info.was || 0; liveWas = !!info.live; paintFeed(); } } empty(); stick();
