@@ -1,11 +1,15 @@
 /* ============================================================
-   לוח השידור (panel.html): חלון אחד ב-OBS עם הצ'אט של קיק, יוטיוב וטיקטוק, קניות, תרומות, באנים, קטגוריה ומספרים.
+   לוח השידור: שלושה חלונות ב-OBS מאותו דף.
+     panel.html          הצ'אט של קיק, יוטיוב וטיקטוק, ובתוכו גם קניות מהחנות, מנויים ותרומות. למעלה המספרים.
+     panel.html?v=feed   פעילות: עוקבים, מנויים, מתנות, Kicks וקניות, עם סינון. וגם שינוי הכותרת והקטגוריה.
+     panel.html?v=logs   לוגים: כל מה שמודים עשו.
+   כל חלון מבקש מהשרת רק את מה שהוא מראה. ההגדרות בגלגל השיניים של הצ'אט, ומשפיעות על כל החלונות.
    רק GalGM עצמו נכנס. קיק ויוטיוב מגיעים מהשרת (‎/songs/staff/panel‎), וטיקטוק מתוכנת TikFinity שרצה על אותו מחשב.
    כל טקסט מצופים נכנס לדף רק כ-textContent, אף פעם לא כ-HTML.
    ============================================================ */
 (function () {
   'use strict';
-  var API = GMAuth.base + '/songs', $ = function (s) { return document.querySelector(s); }, $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  var ME = (document.currentScript || {}).src || '', API = GMAuth.base + '/songs', $ = function (s) { return document.querySelector(s); }, $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; }
   var SVGNS = 'http://www.w3.org/2000/svg';
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -34,16 +38,28 @@
   var SUB = [[24, 8], [18, 7], [12, 6], [9, 5], [6, 4], [3, 3], [2, 2], [0, 1]];                    // סמלי המנויים של הערוץ לפי חודשים
   var BOTS = ['botrix', 'kickbot', 'kicklet', 'streamelements', 'nightbot', 'fossabot', 'moobot', 'sery_bot', 'wizebot', 'botisimo'];
 
-  /* ───── הגדרות תצוגה ───── */
-  var set = { size: 17, time: true, bots: false, cmds: false, strip: true, tt: false };
-  try { var saved = JSON.parse(store('gmPanel') || '{}'); Object.keys(set).forEach(function (k) { if (typeof saved[k] === typeof set[k]) set[k] = saved[k]; }); } catch (e) {}
-  set.size = Math.min(30, Math.max(12, set.size));
-  function applySet() {
-    var r = document.documentElement; r.style.setProperty('--fs', set.size + 'px');
-    r.classList.toggle('no-time', !set.time); r.classList.toggle('no-bots', set.bots); r.classList.toggle('no-cmds', set.cmds); r.classList.toggle('no-strip', !set.strip); $('#setStrip').checked = set.strip;
-    $('#sizeOut').textContent = set.size; $('#setTime').checked = set.time; $('#setBots').checked = set.bots; $('#setCmds').checked = set.cmds; $('#setTt').checked = set.tt;
-    store('gmPanel', JSON.stringify(set));
+  /* ───── איזה חלון זה ─────
+     קיק מחזיר מהכניסה לכתובת בלי הסוף שלה, לכן לפני הכניסה זוכרים באיזה חלון היינו (רק בחלון הזה) */
+  function tabStore(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} return null; }
+  var VIEWS = ['chat', 'feed', 'logs'], view = (/[?&]v=(\w+)/.exec(location.search) || [])[1], back = tabStore('gmPanelBack');
+  if (back) { tabStore('gmPanelBack', null); if (!view && VIEWS.indexOf(back) > 0) { view = back; try { history.replaceState(null, '', location.pathname + '?v=' + back); } catch (e) {} } }
+  if (VIEWS.indexOf(view) < 0) view = 'chat';
+  document.body.dataset.view = view; document.title = { chat: 'צ\'אט', feed: 'פעילות', logs: 'לוגים' }[view] + ' | GalGM';
+  var KINDS = { chat: function (k) { return k !== 'log' && k !== 'follow'; }, feed: function (k) { return k !== 'chat' && k !== 'log' && k !== 'ban'; }, logs: function (k) { return k === 'log' || k === 'ban' || k === 'buy'; } }[view];
+
+  /* ───── הגדרות תצוגה: משותפות לכל החלונות ───── */
+  var set = { size: 17, fsize: 15, lsize: 14, time: true, bots: false, cmds: false, tt: false }, setRaw = '';
+  function readSet() {
+    var raw = store('gmPanel') || ''; if (raw === setRaw) return false; setRaw = raw;
+    try { var saved = JSON.parse(raw || '{}'); Object.keys(set).forEach(function (k) { if (typeof saved[k] === typeof set[k]) set[k] = saved[k]; }); } catch (e) {}
+    return true;
   }
+  function applySet() {
+    var r = document.documentElement; ['size', 'fsize', 'lsize'].forEach(function (k) { set[k] = Math.min(30, Math.max(11, Math.round(set[k]) || 15)); $('[data-size=' + k + '] output').textContent = set[k]; });
+    r.style.setProperty('--fs', set[{ chat: 'size', feed: 'fsize', logs: 'lsize' }[view]] + 'px'); r.classList.toggle('no-time', !set.time); r.classList.toggle('no-bots', set.bots); r.classList.toggle('no-cmds', set.cmds);
+    $('#setTime').checked = set.time; $('#setBots').checked = set.bots; $('#setCmds').checked = set.cmds; $('#setTt').checked = set.tt;
+  }
+  function saveSet() { applySet(); setRaw = JSON.stringify(set); store('gmPanel', setRaw); stick(); }
 
   /* ───── טקסט עם אמוג'ים ─────
      אימוטים של קיק מגיעים כ-[emote:מספר:שם], ודגלים ב-Windows מוצגים כאותיות, לכן מציירים את דגל ישראל בעצמנו */
@@ -52,6 +68,8 @@
   function pic(url, alt, cls) { var i = el('img', cls); i.alt = alt; i.title = alt; i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; i.src = url; i.addEventListener('error', function () { if (i.parentNode) i.parentNode.replaceChild(document.createTextNode(alt), i); }); i.addEventListener('load', stick); return i; }
   function flagIL() { var s = document.createElementNS(SVGNS, 'svg'); s.setAttribute('viewBox', '0 0 22 16'); s.setAttribute('class', 'flag'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', 'דגל ישראל');
     [['rect', { width: 22, height: 16, rx: 1.5, fill: '#fff' }], ['rect', { y: 1.8, width: 22, height: 2.3, fill: '#0038b8' }], ['rect', { y: 11.9, width: 22, height: 2.3, fill: '#0038b8' }], ['path', { d: 'M11 5 13.600 9.500H8.400zM11 11 8.400 6.500h5.200z', fill: 'none', stroke: '#0038b8', 'stroke-width': 0.75 }]].forEach(function (x) { var n = document.createElementNS(SVGNS, x[0]); Object.keys(x[1]).forEach(function (k) { n.setAttribute(k, x[1][k]); }); s.appendChild(n); }); return s; }
+  /* כיוון הטקסט: אם יש בו עברית הוא מימין לשמאל, גם כשהוא מתחיל באנגלית או במספר ("1v1 נגד GalGM") */
+  function way(n, t) { n.dir = /[\u0590-\u05ff]/.test(String(t || '').replace(EMOTE, '')) ? 'rtl' : 'auto'; return n; }
   function plain(box, t) { t.split(FLAG).forEach(function (p) { if (!p) return; if (p === '\u{1F1EE}\u{1F1F1}') box.appendChild(flagIL()); else box.appendChild(document.createTextNode(p)); }); }
   function rich(box, t) {
     t = String(t || ''); var at = 0, m, words = false; EMOTE.lastIndex = 0;
@@ -67,80 +85,117 @@
     if (!BADGE[type]) return null;
     var b = el('span', 'bdg is-' + type); b.title = BADGE[type]; b.setAttribute('role', 'img'); b.setAttribute('aria-label', BADGE[type]); b.appendChild(svg(ICON[type])); return b;
   }
+  var people = {};                                                                                 // צבע וסמלים של מי שכתב בצ'אט, כדי שגם הקנייה שלו תיראה כמוהו
+  function know(x) { if (!x.uid) return; var p = people[x.uid] || (people[x.uid] = {}); if (x.d.c || !p.b) { p.c = x.d.c; p.b = x.d.b; } }
   function who(x) {
-    var b = el('button', 'nm'), n = el('bdi', '', x.name || 'אנונימי'); b.type = 'button'; b.appendChild(n); if (x.d.c) b.style.color = nameColor(x.d.c);
+    var b = el('button', 'nm'), n = el('bdi', '', x.name || 'אנונימי'), c = x.d.c || (x.uid && people[x.uid] ? people[x.uid].c : ''); b.type = 'button'; b.appendChild(n); if (c) b.style.color = nameColor(c);
     b.addEventListener('click', function () { openUser(x); }); return b;
   }
   function srcIcon(src) { var s = el('span', 'src is-' + src); s.title = SRC[src] || ''; s.appendChild(svg(ICON[src])); return s; }
 
   /* ───── שורות ───── */
-  var chat = $('#chat'), feed = $('#feed'), logs = $('#logs'), strip = $('#strip'), backs = {}, rows = new Map(), lastId = 0, MAXROWS = 400;
+  var chat = $('#chat'), feed = $('#feed'), logs = $('#logs'), backs = {}, rows = new Map(), lastId = 0, MAXROWS = 400;
   function chatRow(x) {
     var li = el('li', 'm'), t = el('span', 'txt'); li.dataset.uid = x.uid || ''; li.dataset.src = x.src;
     if (BOTS.indexOf(String(x.name).toLowerCase()) >= 0) li.classList.add('is-bot');
     if (/^\s*!/.test(x.d.t || '')) li.classList.add('is-cmd');
-    if (x.d.re) { var re = el('div', 're'); re.appendChild(el('bdi', '', '@' + x.d.re[0])); re.appendChild(document.createTextNode(' ')); var q = el('span'); q.dir = 'auto'; rich(q, x.d.re[1]); q.classList.remove('is-big'); re.appendChild(q); li.appendChild(re); }
+    if (x.d.re) { var re = el('div', 're'); re.appendChild(el('bdi', '', '@' + x.d.re[0])); re.appendChild(document.createTextNode(' ')); var q = way(el('span'), x.d.re[1]); rich(q, x.d.re[1]); q.classList.remove('is-big'); re.appendChild(q); li.appendChild(re); }
     li.appendChild(el('time', '', hour(x.at))); li.appendChild(srcIcon(x.src));
     (x.d.b || []).forEach(function (b) { var n = badge(b[0], b[1]); if (n) li.appendChild(n); }); if (x.d.v) li.appendChild(badge('verified'));
-    li.appendChild(who(x)); t.dir = 'auto'; rich(t, x.d.t);
+    li.appendChild(who(x)); way(t, x.d.t); rich(t, x.d.t);
     (x.d.em || []).forEach(function (u) { t.appendChild(pic(u, 'emote', 'emote')); });
     li.appendChild(t); return li;
   }
-  var ST = { pending: ['ממתין', 'is-wait'], accepted: ['אושר', 'is-ok'], rejected: ['נדחה', 'is-no'] };
-  function eventText(x) {
-    var d = x.d;
-    if (x.kind === 'buy') return ['קנייה בחנות', d.title, d.cost ? num(d.cost) + ' נקודות' : ''];
-    if (x.kind === 'follow') return ['עוקב חדש', '', ''];
-    if (x.kind === 'sub') return [d.again ? 'חידוש מנוי' : 'מנוי חדש', d.m > 1 ? d.m + ' חודשים' : '', ''];
-    if (x.kind === 'gift') return ['מנויים במתנה', num(d.n), (d.to || []).join(', ')];
-    if (x.kind === 'kicks') return ['תרומת Kicks', num(d.n), d.title];
-    if (x.kind === 'money') return [d.gift ? 'מתנה' : 'סופר צ\'אט', d.sum, ''];
-    if (x.kind === 'ban') return [d.min ? 'טיימאאוט' : 'באן', d.min ? minutes(d.min) : '', d.by ? 'על ידי ' + d.by : ''];
-    return ['', '', ''];
-  }
+  function brief(n) { n = Math.floor(+n || 0); return n < 10000 ? num(n) : n < 1e6 ? (n / 1000).toFixed(n < 1e5 ? 1 : 0).replace(/\.0$/, '') + 'K' : (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M'; }
   function minutes(m) { return m % 1440 === 0 ? (m === 1440 ? 'יום' : m / 1440 + ' ימים') : m % 60 === 0 ? (m === 60 ? 'שעה' : m / 60 + ' שעות') : m === 1 ? 'דקה' : m + ' דקות'; }
-  function eventRow(x) {
-    var li = el('li', 'ev is-' + x.kind), w = eventText(x), box = el('div', 'ev-b'), top = el('div', 'ev-t'), ic = el('span', 'ev-i'); ic.appendChild(svg(ICON[x.kind] || ICON.sub)); li.appendChild(ic);
-    top.appendChild(who(x)); if (x.src !== 'kick') top.appendChild(srcIcon(x.src)); top.appendChild(el('time', '', hour(x.at))); box.appendChild(top);
-    var line = el('div', 'ev-l'); line.appendChild(el('span', 'ev-k', w[0])); if (w[1]) line.appendChild(el('b', '', w[1])).dir = 'auto'; if (w[2]) line.appendChild(el('span', 'ev-s', w[2])).dir = 'auto';
-    if (x.kind === 'buy' && ST[x.d.st]) line.appendChild(el('span', 'tag ' + ST[x.d.st][1], ST[x.d.st][0])); box.appendChild(line);
-    if (x.d.t) { var t = el('div', 'ev-m'); t.dir = 'auto'; rich(t, x.d.t); t.classList.remove('is-big'); box.appendChild(t); }
-    li.appendChild(box); return li;
+  /* מה קרה: [העיקר (בולט, בצבע של הסוג), פרט קטן] */
+  function eventText(x) {
+    var d = x.d, L = d.to || [];
+    if (x.kind === 'buy') return [d.title || 'קנייה', ''];
+    if (x.kind === 'follow') return ['מעקב חדש', ''];
+    if (x.kind === 'sub') return [d.again ? 'חידוש מנוי' : 'מנוי חדש', d.m > 1 ? d.m + ' חודשים' : ''];
+    if (x.kind === 'gift') return [+d.n === 1 ? 'מנוי במתנה' : num(d.n) + ' מנויים במתנה', L.length ? 'ל-' + L.slice(0, 5).join(', ') + (d.n > 5 ? ' ועוד ' + (d.n - 5) : '') : ''];
+    if (x.kind === 'kicks') return [num(d.n) + ' Kicks', d.title || ''];
+    if (x.kind === 'money') return [d.sum || '', d.gift ? 'מתנה' : 'סופר צ\'אט'];
+    return ['', ''];
   }
-  /* לוג: מי עשה, מה, ועל מי. קנייה שנדחתה בלי שורה מהאתר = הנקודות הוחזרו בקיק עצמו, וקיק לא אומרים מי עשה את זה */
+  function state(x) { var st = x.kind === 'buy' && { pending: ['ממתין', 'is-wait'], rejected: ['הוחזר', 'is-no'] }[x.d.st]; return st ? el('span', 'tag ' + st[1], st[0]) : null; }
+  function price(d) { return d.cost ? num(d.cost) + '\u00a0נק׳' : ''; }
+  function tile(x) { var i = el('span', 'ev-i'); i.appendChild(svg(ICON[x.kind] || ICON.sub)); if (x.kind === 'buy') i.title = 'קנייה בחנות של קיק, ' + price(x.d); return i; }
+  /* בתוך הצ'אט: שורה אחת צבועה, עם הצבע והסמלים של מי שקנה או תרם, כמו הודעה רגילה */
+  function noteRow(x) {
+    var li = el('li', 'nt is-' + x.kind), w = eventText(x), tag = state(x), p = x.uid && people[x.uid];
+    li.appendChild(el('time', '', hour(x.at))); li.appendChild(tile(x)); if (x.src !== 'kick') li.appendChild(srcIcon(x.src));
+    ((p && p.b) || x.d.b || []).forEach(function (b) { var n = badge(b[0], b[1]); if (n) li.appendChild(n); }); li.appendChild(who(x));
+    if (x.kind === 'buy') li.appendChild(el('span', 'nt-k', 'קנייה: ')); way(li.appendChild(el('b', 'ev-w', w[0])), w[0]); if (w[1]) { li.appendChild(document.createTextNode(' ')); way(li.appendChild(el('span', 'ev-s', w[1])), w[1]); }
+    if (tag) li.appendChild(tag);
+    if (x.d.t) { var t = way(el('div', 'nt-t'), x.d.t); rich(t, x.d.t); t.classList.remove('is-big'); li.appendChild(t); }
+    return li;
+  }
+
+  /* ───── הפעילות: רשימה אחת, החדש למעלה ─────
+     acts = כל האירועים שנטענו. המספרים למעלה סופרים רק את הלייב הזה (או את האחרון, כשאין לייב), ולחיצה עליהם מסננת */
+  var acts = [], pick = '', since = 0, FILTER = { follow: ['follow'], sub: ['sub'], gift: ['gift'], kicks: ['kicks', 'money'], buy: ['buy'] };
+  function ago(at) { var m = Math.floor((Date.now() + skew - at) / 60000), d = new Date(at); return m < 1 ? 'עכשיו' : m < 60 ? m + ' דק׳' : new Date(Date.now() + skew).toDateString() === d.toDateString() ? hour(at) : d.getDate() + '.' + (d.getMonth() + 1) + ' ' + hour(at); }
+  function eventRow(x) {
+    var li = el('li', 'ev is-' + x.kind), w = eventText(x), tag = state(x), box = el('div', 'ev-b'), end = el('div', 'ev-e'), t = el('time', '', ago(x.at)); li.appendChild(tile(x));
+    box.appendChild(who(x)); if (x.src !== 'kick') box.appendChild(srcIcon(x.src)); way(box.appendChild(el('b', 'ev-w', w[0])), w[0]); if (w[1]) way(box.appendChild(el('span', 'ev-s', w[1])), w[1]);
+    if (x.d.t) { var q = way(el('div', 'ev-m'), x.d.t); rich(q, x.d.t); q.classList.remove('is-big'); box.appendChild(q); }
+    t.dataset.at = x.at; t.title = hour(x.at); if (tag) end.appendChild(tag); end.appendChild(t); li.appendChild(box); li.appendChild(end); return li;
+  }
+  function shown(x) { return !pick || FILTER[pick].indexOf(x.kind) >= 0; }
+  function counts() {
+    var n = { follow: 0, sub: 0, gift: 0, kicks: 0, buy: 0 };
+    acts.forEach(function (x) { if (x.at < since) return; if (x.kind === 'gift') n.gift += +x.d.n || 0; else if (x.kind === 'kicks') n.kicks += +x.d.n || 0; else if (x.kind === 'buy') n.buy += x.d.st === 'rejected' ? 0 : 1; else if (x.kind in n) n[x.kind]++; });
+    $$('#fl button').forEach(function (b) { var v = n[b.dataset.f]; b.firstElementChild.textContent = brief(v); b.classList.toggle('is-zero', !v); });
+  }
+  function paintFeed() {                                                                           // מציירים מחדש רק בטעינה, בסינון ובתחילת לייב
+    feed.textContent = ''; var L = acts.filter(shown), old = false;
+    L.forEach(function (x) { if (!old && since && x.at < since) { old = true; feed.appendChild(el('li', 'sep', info.live ? 'לפני הלייב הזה' : 'לפני הלייב האחרון')); } var e = eventRow(x); feed.appendChild(e); rows.set(x.k, [e]); });
+    counts(); var e = $('#feedEmpty'); e.hidden = !!L.length; e.textContent = pick && acts.length ? 'עוד אין כאן כלום.' : 'כאן יופיעו עוקבים, מנויים, מתנות, Kicks וקניות מהחנות.';
+  }
+  function addAct(x, first) {
+    var i = acts.findIndex(function (y) { return y.k === x.k; });
+    if (i >= 0) { acts[i] = x; if (first) return; (rows.get(x.k) || []).forEach(function (n) { if (n.parentNode) { var y = eventRow(x); n.parentNode.replaceChild(y, n); rows.set(x.k, [y]); } }); return counts(); }
+    acts.unshift(x); if (acts.length > MAXROWS) acts.pop(); if (first) return;
+    if (shown(x)) { var e = eventRow(x); e.classList.add('is-new'); feed.insertBefore(e, feed.firstChild); rows.set(x.k, [e]); $('#feedEmpty').hidden = true; while (feed.children.length > MAXROWS) feed.removeChild(feed.lastChild); }
+    counts();
+  }
+  $$('#fl button').forEach(function (b) { b.addEventListener('click', function () { pick = pick === b.dataset.f ? '' : b.dataset.f; $$('#fl button').forEach(function (y) { y.setAttribute('aria-pressed', y.dataset.f === pick ? 'true' : 'false'); }); $('#fl').classList.toggle('is-on', !!pick); paintFeed(); $('#feedWrap').scrollTop = 0; }); });
+  setInterval(function () { $$('#feed time').forEach(function (t) { var s = ago(+t.dataset.at); if (t.textContent !== s) t.textContent = s; }); }, 15000);
+
+  /* ───── לוגים: מי עשה, מה, ועל מי ─────
+     קנייה שחזרה בלי שורה מהאתר = הנקודות הוחזרו במסך של קיק עצמו, וקיק לא אומרים מי לחץ */
+  var OUT = { duel: 'ה-1v1 בוטל', song: 'השיר בוטל' };
   function logRow(x) {
-    var li = el('li', 'lg is-' + x.kind), d = x.d, line = el('span', 'lg-l'), by = x.kind === 'ban' ? d.by : x.kind === 'buy' ? '' : x.name;
-    var what = x.kind === 'ban' ? (d.min ? 'טיימאאוט ל-' + minutes(d.min) : 'באן') : x.kind === 'buy' ? 'החזרת נקודות' : d.a, on = x.kind === 'log' ? d.on : x.name, t = x.kind === 'buy' ? d.title + (d.cost ? ', ' + num(d.cost) + ' נקודות' : '') : d.t;
-    var ic = el('span', 'lg-i'); ic.appendChild(svg(ICON[x.kind === 'ban' ? 'ban' : x.kind === 'buy' || d.rid ? 'back' : 'log'])); li.appendChild(ic);
-    line.appendChild(el('b', 'lg-by', by || (x.kind === 'buy' ? 'בקיק או אוטומטית' : 'מוד'))).dir = 'auto'; line.appendChild(el('span', 'lg-a', what)); if (on) line.appendChild(el('b', 'lg-on', on)).dir = 'auto'; if (d.rid) line.appendChild(el('span', 'tag is-ok', 'הנקודות חוזרות')); if (t) line.appendChild(el('span', 'lg-t', t)).dir = 'auto';
+    var li = el('li', 'lg is-' + x.kind), d = x.d, buy = x.kind === 'buy', line = el('span', 'lg-l'), by = x.kind === 'ban' ? d.by || 'מוד' : buy ? (d.out ? 'מישהו בקיק' : 'בקיק או אוטומטית') : x.name || 'מוד';
+    var what = x.kind === 'ban' ? (d.min ? 'טיימאאוט ל-' + minutes(d.min) : 'באן') : buy ? 'החזרת נקודות' : d.a, on = x.kind === 'log' ? d.on : x.name, t = buy ? [d.title, price(d), OUT[d.out]].filter(Boolean).join(' · ') : d.t;
+    var ic = el('span', 'lg-i'); ic.appendChild(svg(ICON[x.kind === 'ban' ? 'ban' : buy || d.rid ? 'back' : 'log'])); li.appendChild(ic); if (d.rid) li.classList.add('is-back'); if (x.kind === 'log' && String(x.name).toLowerCase() === 'galgm') li.classList.add('is-me');
+    way(line.appendChild(el('b', 'lg-by', by)), by); line.appendChild(el('span', 'lg-a', what)); if (on) way(line.appendChild(el('b', 'lg-on', on)), on); if (d.rid) line.appendChild(el('span', 'lg-r', 'הנקודות הוחזרו')); if (t) way(line.appendChild(el('span', 'lg-t', t)), t);
     li.appendChild(line); li.appendChild(el('time', '', hour(x.at))); return li;
   }
-  function addLog(x) {
-    var mine = [], refund = x.kind === 'buy';
-    if (refund && (x.d.st !== 'rejected' || backs[x.k])) return mine;
-    if (x.d.rid) { backs['r:' + x.d.rid] = 1; (rows.get('r:' + x.d.rid) || []).forEach(function (n) { if (n.classList.contains('lg') && n.parentNode) n.parentNode.removeChild(n); }); }
-    [logs, strip].forEach(function (ul, i) { var n = logRow(x); ul.insertBefore(n, ul.firstChild); mine.push(n); while (ul.children.length > (i ? 30 : 250)) ul.removeChild(ul.lastChild); });
-    return mine;
+  function addLog(x, first) {
+    var old = rows.get(x.k); if (old) { old.forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); }); rows.delete(x.k); }
+    if (x.kind === 'buy' && (x.d.st !== 'rejected' || backs[x.k])) return;
+    if (x.d.rid) { backs['r:' + x.d.rid] = 1; (rows.get('r:' + x.d.rid) || []).forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); }); }
+    var n = logRow(x); if (!first) n.classList.add('is-new'); logs.insertBefore(n, logs.firstChild); rows.set(x.k, [n]); while (logs.children.length > MAXROWS) logs.removeChild(logs.lastChild);
   }
-  function empty() { $('#logsEmpty').hidden = !!logs.children.length; $('#stripEmpty').hidden = !!strip.children.length; $('#chatEmpty').hidden = !!chat.children.length; $('#feedEmpty').hidden = !!feed.children.length; }
-  function add(x, first) {
-    var old = rows.get(x.k), mine = [];
-    if (old) { old.forEach(function (n) { if (n.classList.contains('lg')) { if (n.parentNode) n.parentNode.removeChild(n); return; } var y = x.kind === 'chat' ? chatRow(x) : eventRow(x); if (n.classList.contains('in-chat')) y.classList.add('in-chat'); if (n.parentNode) n.parentNode.replaceChild(y, n); mine.push(y); }); if (x.kind !== 'chat') mine = mine.concat(addLog(x)); rows.set(x.k, mine); return; }
+
+  function addChat(x, first) {
     if (x.src !== 'kick') document.documentElement.classList.remove('one-src');                      // סמל הפלטפורמה מופיע רק כשיש יותר מאחת
-    if (x.kind === 'log') mine = addLog(x);
-    else if (x.kind === 'chat') { var r = chatRow(x); chat.appendChild(r); mine.push(r); if (!first && !near) more(1); }
-    else {
-      var e = eventRow(x); feed.insertBefore(e, feed.firstChild); mine.push(e);
-      if (x.kind !== 'follow' && x.kind !== 'ban') { var c = eventRow(x); c.classList.add('in-chat'); chat.appendChild(c); mine.push(c); }
-      if (x.kind === 'ban' || x.kind === 'buy') mine = mine.concat(addLog(x));
-      if (x.kind === 'ban' && x.uid) $$('#chat .m[data-uid="' + x.uid + '"]').forEach(function (n) { n.classList.add('is-gone'); });
-      if (!first && x.kind !== 'ban' && !feedShown()) { fresh++; paintFresh(); }
-    }
-    rows.set(x.k, mine);
+    if (x.kind === 'ban') { if (x.uid) gone(x.uid); return; }
+    var old = rows.get(x.k), n = x.kind === 'chat' ? chatRow(x) : noteRow(x);
+    if (old) { old.forEach(function (o) { if (o.classList.contains('is-gone')) n.classList.add('is-gone'); if (o.parentNode) o.parentNode.replaceChild(n, o); }); rows.set(x.k, [n]); return; }
+    chat.appendChild(n); rows.set(x.k, [n]); if (!first && !near) more(1);
     while (chat.children.length > MAXROWS) chat.removeChild(chat.firstChild);
-    while (feed.children.length > 200) feed.removeChild(feed.lastChild);
+  }
+  function add(x, first) {
+    if (!KINDS(x.kind)) return;
+    if (x.kind === 'chat') know(x);
+    (view === 'chat' ? addChat : view === 'feed' ? addAct : addLog)(x, first);
     if (rows.size > 1500) rows.forEach(function (v, k) { if (!v.some(function (n) { return n.parentNode; })) rows.delete(k); });
   }
+  function empty() { $('#logsEmpty').hidden = !!logs.children.length; $('#chatEmpty').hidden = !!chat.children.length; }
 
   /* ───── גלילה: נשארים למטה, אלא אם גללו למעלה לקרוא ───── */
   var wrap = $('#chatWrap'), near = true, unread = 0;
@@ -150,21 +205,15 @@
   $('#toEnd').addEventListener('click', function () { near = true; stick(); more(0); });
   if (window.ResizeObserver) new ResizeObserver(stick).observe(wrap);
 
-  /* ───── לשוניות ───── */
-  var tab = 'chat', fresh = 0, wide = matchMedia('(min-width: 760px)');
-  function feedShown() { return tab === 'feed' || (wide.matches && tab === 'chat'); }
-  function paintFresh() { var b = $('#feedNew'); b.hidden = !fresh; b.textContent = fresh > 99 ? '99+' : fresh; }
-  function show(t) {
-    tab = t; document.body.dataset.tab = t; $$('[role=tab]').forEach(function (b) { var on = b.dataset.tab === t; b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; });
-    if (feedShown()) { fresh = 0; paintFresh(); } closeUser(); stick();
-  }
-  $$('[role=tab]').forEach(function (b, i, L) {
-    b.addEventListener('click', function () { show(b.dataset.tab); });
-    b.addEventListener('keydown', function (e) { var d = e.key === 'ArrowLeft' ? 1 : e.key === 'ArrowRight' ? -1 : 0; if (!d) return; var n = L[(i + d + L.length) % L.length]; show(n.dataset.tab); n.focus(); });
-  });
+  /* ───── מסך שנפתח מעל החלון: הגדרות (בצ'אט) והשידור (בפעילות) ───── */
+  var sheet = null;
+  function openSheet(id) { sheet = id; ['#p-set', '#p-stream'].forEach(function (s) { $(s).hidden = s !== id; }); $('#stmBtn').setAttribute('aria-expanded', id === '#p-stream' ? 'true' : 'false'); closeUser(); if (id) $(id).scrollTop = 0; }
+  $('#setBtn').addEventListener('click', function () { openSheet('#p-set'); });
+  $('#stmBtn').addEventListener('click', function () { openSheet('#p-stream'); });
+  $$('[data-shut]').forEach(function (b) { b.addEventListener('click', function () { openSheet(null); stick(); }); });
 
   /* ───── הודעה קצרה ───── */
-  var toastT = 0, ERR = { scope: 'קיק עוד לא נתנו ללוח הרשאה לזה. מאשרים בלשונית "הגדרות".', busy: 'קיק עמוסים. נסה שוב עוד רגע.', long: 'ארוך מדי.', empty: 'אין מה לשלוח.', 'slow-down': 'יותר מדי פעולות. חכה רגע.', kick: 'קיק לא קיבלו את זה.', invalid: 'משהו לא תקין.', login: 'צריך להתחבר שוב.' };
+  var toastT = 0, ERR = { scope: view === 'chat' ? 'קיק עוד לא נתנו ללוח הרשאה לזה. מאשרים בגלגל השיניים למעלה.' : 'קיק עוד לא נתנו ללוח הרשאה לזה. מאשרים בחלון הצ\'אט, בגלגל השיניים.', busy: 'קיק עמוסים. נסה שוב עוד רגע.', long: 'ארוך מדי.', empty: 'אין מה לשלוח.', 'slow-down': 'יותר מדי פעולות. חכה רגע.', kick: 'קיק לא קיבלו את זה.', invalid: 'משהו לא תקין.', login: 'צריך להתחבר שוב.' };
   function toast(t, bad) { var b = $('#toast'); b.textContent = t; b.classList.toggle('is-bad', !!bad); b.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { b.hidden = true; }, bad ? 6000 : 2600); }
   function act(body, ok) { return post('/staff/panel/do', body).then(function (j) { if (j && j.ok) { if (ok) toast(ok); return j; } toast(ERR[j && j.error] || 'זה לא הצליח. נסה שוב.', true); return null; }).catch(function () { toast('אין חיבור לשרת. נסה שוב.', true); return null; }); }
 
@@ -189,7 +238,7 @@
     EMOJI.forEach(function (x) { var b = el('button', 'pk'); b.type = 'button'; b.setAttribute('aria-label', x); plain(b, x); b.addEventListener('click', function () { insert(x); }); p.appendChild(b); });
   }
   $('#pickBtn').addEventListener('click', function () { pickOpen($('#pick').hidden); });
-  document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (!$('#pick').hidden) pickOpen(false); else if (cur) closeUser(); else if (reply) setReply(null); });
+  document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (!$('#pick').hidden) pickOpen(false); else if (cur) closeUser(); else if (sheet) openSheet(null); else if (reply) setReply(null); });
 
   /* ───── כרטיס צופה: טיימאאוט, באן, תשובה, מחיקה ───── */
   var cur = null, sureT = 0;
@@ -210,13 +259,13 @@
     unsure(); act({ op: 'ban', uid: x.uid, forever: true }, 'באן: ' + x.name).then(function (j) { if (j) { gone(x.uid); closeUser(); } });
   });
   $('#uFree').addEventListener('click', function () { var x = cur; if (x) act({ op: 'unban', uid: x.uid, name: x.name }, 'החסימה בוטלה: ' + x.name).then(function (j) { if (j) closeUser(); }); });
-  $('#uReply').addEventListener('click', function () { var x = cur; closeUser(); show('chat'); setReply(x); });
+  $('#uReply').addEventListener('click', function () { var x = cur; closeUser(); setReply(x); });
   $('#uDel').addEventListener('click', function () { var x = cur; if (x) act({ op: 'del', mid: x.d.mid, name: x.name, text: x.d.t.replace(EMOTE, '$2') }, 'ההודעה נמחקה').then(function (j) { if (j) { (rows.get(x.k) || []).forEach(function (n) { n.classList.add('is-gone'); }); closeUser(); } }); });
   function gone(uid) { $$('#chat .m[data-uid="' + uid + '"]').forEach(function (n) { n.classList.add('is-gone'); }); }
 
   /* ───── השידור: כותרת וקטגוריה ───── */
   var titleIn = $('#titleIn'), catIn = $('#catIn'), catT = 0, catQ = 0;
-  $('#titleForm').addEventListener('submit', function (e) { e.preventDefault(); act({ op: 'set', title: titleIn.value }, 'הכותרת עודכנה בקיק').then(function (j) { if (j) { titleIn.blur(); info.title = titleIn.value.trim(); } }); });
+  $('#titleForm').addEventListener('submit', function (e) { e.preventDefault(); act({ op: 'set', title: titleIn.value }, 'הכותרת עודכנה בקיק').then(function (j) { if (j) { titleIn.blur(); info.title = titleIn.value.trim(); paintInfo(); } }); });
   catIn.addEventListener('input', function () {
     clearTimeout(catT); var q = catIn.value.trim(), box = $('#cats'); if (q.length < 2) { box.textContent = ''; return; }
     catT = setTimeout(function () { var n = ++catQ; act({ op: 'cats', q: q }).then(function (j) {
@@ -226,42 +275,49 @@
   });
 
   /* ───── מספרים ומצב ───── */
-  var info = {}, can = {}, skew = 0;
+  var info = {}, can = {}, skew = 0, liveWas = false;
   function dur(ms) { var s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h + ':' + ('0' + m).slice(-2) + ':' + ('0' + s % 60).slice(-2); }
   function clock() { $('#liveT').textContent = info.live ? (info.start ? dur(Date.now() + skew - info.start) : 'בלייב') : 'לא בלייב'; }
   function paintInfo() {
     document.body.classList.toggle('is-live', !!info.live); clock();
     $('#nView').textContent = info.live ? num(info.viewers) : '–'; $('#nSubs').textContent = info.subs == null ? '–' : num(info.subs);
-    $('#catNow').textContent = (info.cat && info.cat.name) || 'אין'; if (document.activeElement !== titleIn && info.title) titleIn.value = info.title;
+    var c = (info.cat && info.cat.name) || ''; $('#catNow').textContent = c || 'השידור'; $('#catIs').textContent = c || 'אין'; $('#titleNow').textContent = info.title || (can.read ? '' : 'כותרת וקטגוריה'); if (document.activeElement !== titleIn && info.title) titleIn.value = info.title;
+    var s = info.start || info.was || 0; if (view === 'feed' && (s !== since || !!info.live !== liveWas)) { since = s; liveWas = !!info.live; paintFeed(); }      // לייב חדש: סופרים מחדש
   }
   var YT = { nokey: ['לא מחובר', 'צריך מפתח חינמי של גוגל. נחבר את זה ביחד.'], off: ['כבוי', ''], wait: ['ממתין ללייב', 'כשתעלה לייב ביוטיוב, הצ\'אט יופיע כאן לבד תוך דקה בערך.'], live: ['מחובר', ''], quota: ['נגמרה המכסה להיום', 'גוגל נותנים מכסה חינמית ליום. היא מתאפסת בבוקר.'], key: ['המפתח לא עובד', ''], net: ['אין תשובה מיוטיוב', 'מנסים שוב לבד.'] };
   function pill(id, text, ok) { var p = $(id); p.textContent = text; p.className = 'tag ' + (ok === true ? 'is-ok' : ok === false ? 'is-no' : ''); }
   function paintLinks(j) {
-    var all = can.chat && can.ban && can.del && can.edit, y = YT[j.yt.state === 'err' ? j.yt.err : j.yt.state] || YT.net;
-    $('#ask').hidden = !!all; $('#askOk').hidden = !all; pill('#kickPill', all ? 'מחובר' : info.err === 'connect' ? 'לא מחובר' : 'חסרות הרשאות', !!all);
+    var miss = [[can.chat, 'לכתוב בצ\'אט'], [can.ban, 'לתת באן וטיימאאוט'], [can.del, 'למחוק הודעות'], [can.edit && can.read, 'לראות ולהחליף כותרת וקטגוריה']].filter(function (m) { return !m[0]; }).map(function (m) { return m[1]; }), all = !miss.length, y = YT[j.yt.state === 'err' ? j.yt.err : j.yt.state] || YT.net;
+    $('#ask').hidden = all; $('#askOk').hidden = !all; $('#needDot').hidden = all; $('#stmNo').hidden = !!can.edit; $('#askWhy').textContent = 'חסר אישור: ' + miss.join(', ') + '.'; pill('#kickPill', all ? 'מחובר' : info.err === 'connect' ? 'לא מחובר' : 'חסרות הרשאות', !!all);
     pill('#ytPill', y[0], j.yt.state === 'live' ? true : j.yt.state === 'err' ? false : undefined); $('#ytNote').textContent = j.yt.state === 'live' ? j.yt.title : y[1];
-    $('#ytForm').hidden = j.yt.state === 'nokey'; input.placeholder = can.chat ? 'כתיבה בצ\'אט' : 'מאשרים בהגדרות';
+    $('#ytForm').hidden = j.yt.state === 'nokey'; input.placeholder = can.chat ? 'כתיבה בצ\'אט' : 'צריך אישור בהגדרות';
   }
 
   /* ───── לולאת הנתונים ───── */
   var timer = 0, busy = false, again = false, firstLoad = true, fails = 0;
   function soon() { again = true; if (!busy) { clearTimeout(timer); tick(); } }
   function tick() {
-    if (busy) return; if (!GMAuth.session()) return gate('login'); busy = true; again = false;
-    post('/staff/panel', { after: lastId }).then(function (j) {
+    if (busy) return; if (readSet()) { applySet(); tt(); } if (!GMAuth.session()) { gate('login'); return next(3000); } busy = true; again = false;      // אחרי כניסה בחלון אחד, גם האחרים נכנסים לבד
+    post('/staff/panel', { after: lastId, view: view }).then(function (j) {
       busy = false;
-      if (!j || !j.ok) { if (j && j.error === 'owner-only') return gate('owner'); if (j && j.error === 'login') { GMAuth.me(true); return gate('login'); } return next(5000, true); }
+      if (!j || !j.ok) { if (j && j.error === 'owner-only') { gate('owner'); return next(15000); } if (j && j.error === 'login') { GMAuth.me(true); gate('login'); return next(5000); } return next(5000, true); }
       gate(''); fails = 0; $('#off').hidden = true; skew = j.now - Date.now(); info = j.info; can = j.can;
-      j.items.forEach(function (x) { if (x.id > lastId) lastId = x.id; add(x, firstLoad); });
-      if (firstLoad) { firstLoad = false; near = true; } empty(); stick();
+      if (firstLoad) { if (view === 'feed') j.items.sort(function (a, b) { return a.at - b.at; }); j.items.forEach(function (x) { if (x.kind === 'chat') know(x); }); }      // קנייה שהתעדכנה מקבלת שורה חדשה בשרת, ובפעילות היא נשארת בזמן שבו קנו
+      lastId = Math.max(lastId, j.last || 0); j.items.forEach(function (x) { add(x, firstLoad); });
+      if (firstLoad) { firstLoad = false; near = true; if (view === 'feed') { since = info.start || info.was || 0; liveWas = !!info.live; paintFeed(); } } empty(); stick();
       $('#nNow').textContent = info.live ? num(j.active) : '–'; $('#nAll').textContent = num(j.unique); paintInfo(); paintLinks(j);
-      next(again ? 50 : document.hidden ? 5000 : 1000);
+      next(again ? 50 : document.hidden ? 5000 : view === 'chat' ? 1000 : 2000);
     }).catch(function () { busy = false; next(3000, true); });
   }
   function next(ms, bad) { if (bad && ++fails > 1) $('#off').hidden = false; clearTimeout(timer); timer = setTimeout(tick, ms); }
   function gate(g) { document.body.dataset.gate = g || 'ok'; $('#gLogin').hidden = g !== 'login'; $('#gOwner').hidden = g !== 'owner'; $('#app').hidden = !!g; if (g === 'login' && GMAuth.resultText()) { $('#gMsg').textContent = GMAuth.resultText(); $('#gMsg').hidden = false; } }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) soon(); });
   setInterval(clock, 1000);
+  /* החלונות ב-OBS פתוחים ימים: כשעולה גרסה חדשה הם נטענים מחדש לבד, אבל לא באמצע כתיבה או כשמשהו פתוח */
+  setInterval(function () {
+    if (input.value || sheet || cur) return;
+    fetch(location.pathname, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { var a = /panel\.js\?v=(\d+)/.exec(t), b = /\?v=(\d+)/.exec(ME); if (a && b && +a[1] > +b[1] && !input.value && !sheet && !cur) location.reload(); }).catch(function () {});
+  }, 600000);
 
   /* ───── טיקטוק: תוכנת TikFinity על אותו מחשב (אין לטיקטוק דרך רשמית). ההודעות נשארות בחלון הזה ולא נשמרות בשרת ───── */
   var ws = null, wsT = 0, ttN = 0;
@@ -275,7 +331,7 @@
     return null;
   }
   function tt() {
-    clearTimeout(wsT); if (!set.tt) { if (ws) { ws.onclose = null; ws.close(); ws = null; } pill('#ttPill', 'כבוי'); return; }
+    clearTimeout(wsT); if (view === 'logs') return; if (!set.tt) { if (ws) { ws.onclose = null; ws.close(); ws = null; } pill('#ttPill', 'כבוי'); return; }
     if (ws) return; pill('#ttPill', 'מחפש את TikFinity');
     try { ws = new WebSocket('ws://localhost:21213/'); } catch (e) { ws = null; wsT = setTimeout(tt, 10000); return; }
     ws.onopen = function () { pill('#ttPill', 'מחובר', true); };
@@ -284,14 +340,14 @@
   }
 
   /* ───── הגדרות ───── */
-  $('#sizeUp').addEventListener('click', function () { set.size = Math.min(30, set.size + 1); applySet(); stick(); });
-  $('#sizeDown').addEventListener('click', function () { set.size = Math.max(12, set.size - 1); applySet(); stick(); });
-  [['#setTime', 'time'], ['#setBots', 'bots'], ['#setCmds', 'cmds'], ['#setStrip', 'strip'], ['#setTt', 'tt']].forEach(function (x) { $(x[0]).addEventListener('change', function () { set[x[1]] = this.checked; applySet(); stick(); if (x[1] === 'tt') tt(); }); });
+  $$('[data-size]').forEach(function (r) { var k = r.dataset.size; [].forEach.call(r.querySelectorAll('[data-by]'), function (b) { b.addEventListener('click', function () { set[k] += +b.dataset.by; saveSet(); }); }); });
+  [['#setTime', 'time'], ['#setBots', 'bots'], ['#setCmds', 'cmds'], ['#setTt', 'tt']].forEach(function (x) { $(x[0]).addEventListener('change', function () { set[x[1]] = this.checked; saveSet(); if (x[1] === 'tt') tt(); }); });
   $('#ytForm').addEventListener('submit', function (e) { e.preventDefault(); act({ op: 'yt', url: $('#ytUrl').value.trim() }, 'מחפש את הלייב ביוטיוב').then(function (j) { if (j) { $('#ytUrl').value = ''; soon(); } }); });
-  $('#askBtn').addEventListener('click', function () { location.href = GMAuth.startUrl('store=1&full=1&'); });
-  $$('[data-login]').forEach(function (b) { b.addEventListener('click', function () { GMAuth.login(); }); });
+  function leave() { if (view !== 'chat') tabStore('gmPanelBack', view); }
+  $('#askBtn').addEventListener('click', function () { leave(); location.href = GMAuth.startUrl('store=1&full=1&'); });
+  $$('[data-login]').forEach(function (b) { b.addEventListener('click', function () { leave(); GMAuth.login(); }); });
   $$('[data-logout]').forEach(function (b) { b.addEventListener('click', function () { GMAuth.logout().then(function () { location.reload(); }); }); });
-  document.documentElement.classList.add('one-src'); applySet(); show('chat'); empty();
+  document.documentElement.classList.add('one-src'); readSet(); applySet(); empty(); paintFeed();
   if (GMAuth.store === 'ok') toast('ההרשאות אושרו'); else if (GMAuth.store === 'wrong') toast('זה לא החשבון של הערוץ. מתחברים עם GalGM.', true);
   GMAuth.me().then(function () { tick(); tt(); });
 })();

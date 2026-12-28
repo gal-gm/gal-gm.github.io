@@ -15,9 +15,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&family=Unbounded:wght@200..900&display=swap">
 <link rel="stylesheet" href="requests.css?v=17">
-<link rel="stylesheet" href="panel.css?v=1">
+<link rel="stylesheet" href="panel.css?v=2">
 </head>
-<body data-gate="load" data-tab="chat">
+<body data-gate="load" data-view="chat">
 
 <!-- כניסה -->
 <main class="gate" id="gLogin" hidden>
@@ -33,82 +33,93 @@
 </main>
 
 <div class="pn" id="app" hidden>
-  <header class="pn-top">
-    <div class="pn-live"><i></i><span id="liveT">לא בלייב</span></div>
-    <dl class="pn-nums">
-      <div title="כמה צופים עכשיו בקיק"><dt>צופים</dt><dd id="nView">–</dd></div>
-      <div title="כמה אנשים כתבו בצ'אט ב-5 הדקות האחרונות"><dt>כותבים עכשיו</dt><dd id="nNow">–</dd></div>
-      <div title="כמה אנשים שונים כתבו בצ'אט בלייב הזה"><dt>כתבו בלייב</dt><dd id="nAll">–</dd></div>
-      <div title="כמה מנויים פעילים יש לערוץ"><dt>מנויים</dt><dd id="nSubs">–</dd></div>
-    </dl>
-  </header>
-  <div class="pn-tabs" role="tablist" aria-label="לוח שידור">
-    <button type="button" role="tab" data-tab="chat" id="t-chat" aria-controls="p-chat">צ'אט</button>
-    <button type="button" role="tab" data-tab="feed" id="t-feed" aria-controls="p-feed">קניות <span class="count" id="feedNew" hidden>0</span></button>
-    <button type="button" role="tab" data-tab="logs" id="t-logs" aria-controls="p-logs">לוגים</button>
-    <button type="button" role="tab" data-tab="stream" id="t-stream" aria-controls="p-stream">השידור</button>
-    <button type="button" role="tab" data-tab="set" id="t-set" aria-controls="p-set">הגדרות</button>
-  </div>
   <p class="pn-off" id="off" role="status" hidden>אין חיבור לשרת. מנסים שוב.</p>
 
-  <div class="pn-main">
-    <section class="pn-chat" id="p-chat" role="tabpanel" aria-labelledby="t-chat">
-      <div class="pn-view">
+  <!-- חלון הצ'אט: panel.html -->
+  <section class="pn-chat" id="p-chat" aria-label="צ'אט">
+    <header class="pn-top">
+      <div class="pn-live"><i></i><span id="liveT">לא בלייב</span><button class="gear" type="button" id="setBtn" aria-label="הגדרות"><span class="need" id="needDot" hidden></span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10.200 2h3.600l.5 2.700 1.700.7 2.300-1.500 2.500 2.500-1.500 2.300.7 1.700 2.700.5v3.600l-2.700.5-.7 1.700 1.500 2.300-2.500 2.500-2.300-1.500-1.700.7-.5 2.700h-3.600l-.5-2.700-1.700-.7-2.300 1.500-2.500-2.500 1.500-2.300-.7-1.700L1.300 14.500v-3.600l2.700-.5.7-1.700-1.500-2.300 2.500-2.500 2.300 1.500 1.700-.7zM12 8.500a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg></button></div>
+      <dl class="pn-nums">
+        <div title="כמה צופים עכשיו בקיק"><dt>צופים</dt><dd id="nView">–</dd></div>
+        <div title="כמה אנשים כתבו בצ'אט ב-5 הדקות האחרונות"><dt>כותבים עכשיו</dt><dd id="nNow">–</dd></div>
+        <div title="כמה אנשים שונים כתבו בצ'אט בלייב הזה"><dt>כתבו בלייב</dt><dd id="nAll">–</dd></div>
+        <div title="כמה מנויים פעילים יש לערוץ"><dt>מנויים</dt><dd id="nSubs">–</dd></div>
+      </dl>
+    </header>
+    <div class="pn-view">
       <div class="pn-scroll" id="chatWrap">
         <p class="muted pn-empty" id="chatEmpty">עוד אין הודעות. ברגע שמישהו יכתוב בצ'אט, זה יופיע כאן.</p>
         <ul class="chat" id="chat" aria-label="צ'אט"></ul>
       </div>
       <button class="pn-end" id="toEnd" type="button" hidden>לסוף הצ'אט</button>
-      </div>
-      <div class="pn-pick" id="pick" hidden></div>
-      <div class="pn-reply" id="reply" hidden><span>תשובה ל-<bdi id="replyTo"></bdi></span><button type="button" id="replyX">ביטול</button></div>
-      <form class="pn-say" id="sayForm" autocomplete="off">
-        <button class="ic" type="button" id="pickBtn" aria-label="אמוג'ים" aria-expanded="false" aria-controls="pick"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2.500a7.500 7.500 0 1 1 0 15 7.500 7.500 0 0 1 0-15zM8.700 8.200a1.400 1.400 0 1 0 0 2.800 1.400 1.400 0 0 0 0-2.800zm6.600 0a1.400 1.400 0 1 0 0 2.800 1.400 1.400 0 0 0 0-2.800zM7.500 13h9a4.600 4.600 0 0 1-9 0z"/></svg></button>
-        <input class="input" id="say" type="text" dir="auto" maxlength="500" aria-label="הודעה לצ'אט של קיק">
-        <button class="btn is-main" id="sayBtn" type="submit">שליחה</button>
-      </form>
-      <div class="pn-strip" aria-label="הלוגים האחרונים"><p class="muted small" id="stripEmpty">כאן יופיע כל מה שמודים עושים.</p><ul class="logs" id="strip"></ul></div>
-    </section>
+    </div>
+    <div class="pn-pick" id="pick" hidden></div>
+    <div class="pn-reply" id="reply" hidden><span>תשובה ל-<bdi id="replyTo"></bdi></span><button type="button" id="replyX">ביטול</button></div>
+    <form class="pn-say" id="sayForm" autocomplete="off">
+      <button class="ic" type="button" id="pickBtn" aria-label="אמוג'ים" aria-expanded="false" aria-controls="pick"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2.500a7.500 7.500 0 1 1 0 15 7.500 7.500 0 0 1 0-15zM8.700 8.200a1.400 1.400 0 1 0 0 2.800 1.400 1.400 0 0 0 0-2.800zm6.600 0a1.400 1.400 0 1 0 0 2.800 1.400 1.400 0 0 0 0-2.800zM7.500 13h9a4.600 4.600 0 0 1-9 0z"/></svg></button>
+      <input class="input" id="say" type="text" dir="auto" maxlength="500" aria-label="הודעה לצ'אט של קיק">
+      <button class="btn is-main" id="sayBtn" type="submit">שליחה</button>
+    </form>
+  </section>
 
-    <section class="pn-feed" id="p-logs" role="tabpanel" aria-labelledby="t-logs">
-      <p class="muted pn-empty" id="logsEmpty">כאן יופיע כל מה שמודים עושים: באן, טיימאאוט, החזרת נקודות, שירים, TTS ועוד.</p>
-      <ul class="logs" id="logs" aria-label="לוגים"></ul>
-    </section>
+  <!-- חלון הפעילות: panel.html?v=feed -->
+  <section class="pn-act" id="p-feed" aria-label="פעילות">
+    <button class="stm" type="button" id="stmBtn" aria-expanded="false" aria-controls="p-stream"><i></i><span class="stm-t"><b dir="auto" id="catNow">השידור</b><span dir="auto" id="titleNow"></span></span><span class="stm-e">שינוי</span></button>
+    <div class="fl" id="fl" role="group" aria-label="מה להציג">
+      <button type="button" class="is-follow" data-f="follow" aria-pressed="false"><b>0</b><span>עוקבים</span></button>
+      <button type="button" class="is-sub" data-f="sub" aria-pressed="false"><b>0</b><span>מנויים</span></button>
+      <button type="button" class="is-gift" data-f="gift" aria-pressed="false"><b>0</b><span>מתנות</span></button>
+      <button type="button" class="is-kicks" data-f="kicks" aria-pressed="false"><b>0</b><span>Kicks</span></button>
+      <button type="button" class="is-buy" data-f="buy" aria-pressed="false"><b>0</b><span>קניות</span></button>
+    </div>
+    <div class="pn-list" id="feedWrap">
+      <p class="muted pn-empty" id="feedEmpty"></p>
+      <ul class="feed" id="feed" aria-label="פעילות"></ul>
+    </div>
+  </section>
 
-    <section class="pn-feed" id="p-feed" role="tabpanel" aria-labelledby="t-feed">
-      <p class="muted pn-empty" id="feedEmpty">כאן יופיעו קניות מהחנות, מנויים, תרומות, עוקבים ובאנים.</p>
-      <ul class="feed" id="feed" aria-label="קניות ואירועים"></ul>
-    </section>
+  <!-- חלון הלוגים: panel.html?v=logs -->
+  <section class="pn-list" id="p-logs" aria-label="לוגים">
+    <p class="muted pn-empty" id="logsEmpty">כאן יופיע כל מה שמודים עושים: באן, טיימאאוט, החזרת נקודות, שירים, TTS ועוד.</p>
+    <ul class="logs" id="logs" aria-label="לוגים"></ul>
+  </section>
 
-    <section class="pn-page" id="p-stream" role="tabpanel" aria-labelledby="t-stream">
-      <form id="titleForm" novalidate>
-        <label class="field"><span>כותרת הלייב</span><input class="input" id="titleIn" type="text" dir="auto" maxlength="140"></label>
-        <button class="btn is-main" type="submit">שמירת הכותרת</button>
-      </form>
-      <label class="field"><span>קטגוריה עכשיו: <b dir="auto" id="catNow">אין</b></span><input class="input" id="catIn" type="search" dir="auto" maxlength="60" placeholder="חיפוש קטגוריה אחרת"></label>
-      <div class="cats" id="cats"></div>
-      <p class="muted small">מצב איטי, סקרים, הימורים, רייד והצמדת הודעה: קיק מאפשרים את זה רק בדשבורד שלהם.</p>
-    </section>
+  <!-- השידור: נפתח מעל הפעילות -->
+  <section class="pn-page" id="p-stream" aria-label="השידור" hidden>
+    <div class="pg-h"><h2>השידור</h2><button class="ic" type="button" data-shut aria-label="סגירה">×</button></div>
+    <p class="muted small" id="stmNo" hidden>כדי להחליף כותרת וקטגוריה מכאן צריך אישור בקיק. מאשרים בחלון הצ'אט, בגלגל השיניים למעלה.</p>
+    <form id="titleForm" novalidate>
+      <label class="field"><span>כותרת הלייב</span><input class="input" id="titleIn" type="text" dir="auto" maxlength="140"></label>
+      <button class="btn is-main" type="submit">שמירת הכותרת</button>
+    </form>
+    <label class="field"><span>קטגוריה עכשיו: <b dir="auto" id="catIs">אין</b></span><input class="input" id="catIn" type="search" dir="auto" maxlength="60" placeholder="חיפוש קטגוריה אחרת"></label>
+    <div class="cats" id="cats"></div>
+    <p class="muted small">מצב איטי, סקרים, הימורים, רייד והצמדת הודעה: קיק מאפשרים את זה רק בדשבורד שלהם.</p>
+  </section>
 
-    <section class="pn-page" id="p-set" role="tabpanel" aria-labelledby="t-set">
-      <h2>חיבורים</h2>
-      <div class="cn"><div class="cn-h"><b>קיק</b><span class="tag" id="kickPill"></span></div>
-        <div id="ask"><p class="muted small">כדי לכתוב בצ'אט, לתת באן ולהחליף קטגוריה מכאן, קיק צריכים אישור חד-פעמי שלך.</p><button class="btn is-kick" id="askBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2h6v6h2V6h2V4h2V2h6v6h-2v2h-2v4h2v2h2v6h-6v-2h-2v-2h-2v-2H9v6H3z"/></svg>אישור בקיק</button></div>
-        <p class="muted small" id="askOk" hidden>אפשר לכתוב, לתת באן ולהחליף קטגוריה.</p></div>
-      <div class="cn"><div class="cn-h"><b>יוטיוב</b><span class="tag" id="ytPill"></span></div><p class="muted small" id="ytNote" dir="auto"></p>
-        <form class="cn-f" id="ytForm" novalidate><input class="input" id="ytUrl" type="text" dir="ltr" maxlength="300" aria-label="קישור ללייב ביוטיוב" placeholder="קישור ללייב, אם לא נמצא לבד"><button class="btn" type="submit">חיפוש</button></form></div>
-      <div class="cn"><div class="cn-h"><b>טיקטוק</b><span class="tag" id="ttPill"></span></div>
-        <p class="muted small">עובד דרך התוכנה החינמית TikFinity, כשהיא פתוחה על המחשב הזה.</p>
-        <label class="ck"><input type="checkbox" id="setTt"><span>להציג את הצ'אט של טיקטוק</span></label></div>
-      <h2>תצוגה</h2>
-      <div class="sz"><span>גודל הטקסט</span><button class="ic" type="button" id="sizeDown" aria-label="להקטין">−</button><output id="sizeOut">17</output><button class="ic" type="button" id="sizeUp" aria-label="להגדיל">+</button></div>
-      <label class="ck"><input type="checkbox" id="setStrip"><span>להציג את הלוגים האחרונים מתחת לצ'אט</span></label>
-      <label class="ck"><input type="checkbox" id="setTime"><span>להציג שעה ליד כל הודעה</span></label>
-      <label class="ck"><input type="checkbox" id="setBots"><span>להסתיר הודעות של בוטים</span></label>
-      <label class="ck"><input type="checkbox" id="setCmds"><span>להסתיר פקודות (הודעות עם !)</span></label>
-      <button class="btn" type="button" data-logout>יציאה מהחשבון</button>
-    </section>
-  </div>
+  <!-- הגדרות: נפתחות מעל הצ'אט -->
+  <section class="pn-page" id="p-set" aria-label="הגדרות" hidden>
+    <div class="pg-h"><h2>הגדרות</h2><button class="ic" type="button" data-shut aria-label="סגירה">×</button></div>
+    <div class="cn"><div class="cn-h"><b>קיק</b><span class="tag" id="kickPill"></span></div>
+      <div id="ask"><p class="muted small" id="askWhy"></p><button class="btn is-kick" id="askBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2h6v6h2V6h2V4h2V2h6v6h-2v2h-2v4h2v2h2v6h-6v-2h-2v-2h-2v-2H9v6H3z"/></svg>אישור בקיק</button>
+        <div class="muted small"><p>אישרת ועדיין חסר? קיק נותנים רק מה שמסומן באפליקציה של האתר:</p>
+          <ol><li>נכנסים בקיק ל-<bdi dir="ltr">kick.com/settings/developer</bdi></li><li>פותחים את <bdi dir="ltr">GalGMSite</bdi>, מסמנים את כל ה-<bdi dir="ltr">Scopes</bdi> ושומרים</li><li>לוחצים כאן שוב על "אישור בקיק"</li></ol></div></div>
+      <p class="muted small" id="askOk" hidden>אפשר לכתוב, לתת באן ולהחליף קטגוריה.</p></div>
+    <div class="cn"><div class="cn-h"><b>יוטיוב</b><span class="tag" id="ytPill"></span></div><p class="muted small" id="ytNote" dir="auto"></p>
+      <form class="cn-f" id="ytForm" novalidate><input class="input" id="ytUrl" type="text" dir="ltr" maxlength="300" aria-label="קישור ללייב ביוטיוב" placeholder="קישור ללייב, אם לא נמצא לבד"><button class="btn" type="submit">חיפוש</button></form></div>
+    <div class="cn"><div class="cn-h"><b>טיקטוק</b><span class="tag" id="ttPill"></span></div>
+      <p class="muted small">עובד דרך התוכנה החינמית TikFinity, כשהיא פתוחה על המחשב הזה.</p>
+      <label class="ck"><input type="checkbox" id="setTt"><span>להציג את טיקטוק בצ'אט ובפעילות</span></label></div>
+    <h2>גודל הטקסט</h2>
+    <div class="sz" data-size="size"><span>צ'אט</span><button class="ic" type="button" data-by="-1" aria-label="להקטין את הצ'אט">−</button><output></output><button class="ic" type="button" data-by="1" aria-label="להגדיל את הצ'אט">+</button></div>
+    <div class="sz" data-size="fsize"><span>פעילות</span><button class="ic" type="button" data-by="-1" aria-label="להקטין את הפעילות">−</button><output></output><button class="ic" type="button" data-by="1" aria-label="להגדיל את הפעילות">+</button></div>
+    <div class="sz" data-size="lsize"><span>לוגים</span><button class="ic" type="button" data-by="-1" aria-label="להקטין את הלוגים">−</button><output></output><button class="ic" type="button" data-by="1" aria-label="להגדיל את הלוגים">+</button></div>
+    <h2>הצ'אט</h2>
+    <label class="ck"><input type="checkbox" id="setTime"><span>להציג שעה ליד כל הודעה</span></label>
+    <label class="ck"><input type="checkbox" id="setBots"><span>להסתיר הודעות של בוטים</span></label>
+    <label class="ck"><input type="checkbox" id="setCmds"><span>להסתיר פקודות (הודעות עם !)</span></label>
+    <button class="btn" type="button" data-logout>יציאה מהחשבון</button>
+  </section>
 
   <!-- כרטיס צופה -->
   <section class="usr" id="user" aria-label="צופה" hidden>
@@ -124,6 +135,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="auth.js?v=3"></script>
-<script src="panel.js?v=1"></script>
+<script src="panel.js?v=2"></script>
 </body>
 </html>

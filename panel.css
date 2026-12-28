@@ -1,50 +1,53 @@
-/* לוח השידור (panel.html). נבנה קודם כל לחלון צר ב-OBS (300 עד 500 פיקסלים), וברוחב גדול הקניות עוברות לצד הצ'אט */
+/* לוח השידור (panel.html): שלושה חלונות ב-OBS. נבנה לחלונות קטנים: הצ'אט והפעילות בערך 375 רוחב, הלוגים בערך 260 על 280.
+   --c = הצבע של סוג האירוע (עוקב, מנוי, מתנה, Kicks, קנייה), אותו צבע בצ'אט, בפעילות ובמספרים */
 :root { --fs: 17px; }
 html, body { height: 100%; }
 body { min-height: 0; overflow: hidden; background: #0b0b0e; }
-.gate { height: 100%; display: grid; align-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; }
+.is-follow { --c: 255, 122, 200; }
+.is-sub { --c: 168, 139, 255; }
+.is-gift { --c: 255, 146, 76; }
+.is-kicks { --c: 83, 252, 24; }
+.is-money { --c: 255, 210, 63; }
+.is-buy { --c: 74, 196, 255; }
+
+.gate { height: 100%; display: grid; align-content: center; justify-items: center; gap: 14px; padding: 16px; text-align: center; overflow-y: auto; }
 .gate h1 { margin: 0; font-size: 1.6rem; font-weight: 900; }
 .gate p { margin: 0; }
 .muted { color: var(--mute); }
 .small { font-size: 0.86rem; }
 .pn { height: 100%; display: flex; flex-direction: column; position: relative; }
-
-/* למעלה: מצב הלייב והמספרים */
-.pn-top { display: grid; gap: 8px; padding: 10px 12px 8px; }
-.pn-live { display: flex; align-items: center; gap: 8px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--mute); }
-.pn-live i { width: 10px; height: 10px; border-radius: 50%; background: rgba(255, 255, 255, 0.28); }
-.is-live .pn-live { color: var(--ink); }
-.is-live .pn-live i { background: #ff4141; }
-.pn-nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0; }
-.pn-nums div { padding: 6px 4px 7px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); text-align: center; min-width: 0; }
-.pn-nums dt { color: var(--mute); font-size: 0.74rem; font-weight: 700; white-space: nowrap; }
-.pn-nums dd { margin: 0; font-weight: 900; font-size: 1.3rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.pn-nums div:first-child dd { color: var(--acc); }
-
-.pn-tabs { display: flex; gap: 2px; padding: 0 8px; border-bottom: 1px solid var(--line); }
-.pn-tabs button { flex: 1; min-height: 42px; padding: 0 4px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--mute); font-weight: 800; font-size: 0.95rem; cursor: pointer; white-space: nowrap; }
-.pn-tabs button:hover { color: var(--ink); }
-.pn-tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--acc); }
-.pn-tabs button:focus-visible { outline-offset: -3px; }
-.pn-tabs .count { display: inline-block; min-width: 20px; padding: 0 5px; margin-inline-start: 3px; border-radius: 10px; background: var(--acc-fill); color: var(--on-acc); font-size: 0.76rem; line-height: 20px; }
 .pn-off { margin: 0; padding: 7px 12px; background: rgba(255, 107, 122, 0.16); color: #ffb3bb; font-weight: 700; font-size: 0.9rem; }
+.pn-chat, .pn-act, #p-logs { display: none; flex: 1; min-width: 0; min-height: 0; flex-direction: column; }
+[data-view="chat"] .pn-chat, [data-view="feed"] .pn-act, [data-view="logs"] #p-logs { display: flex; }
+.pn-scroll, .pn-list { overflow-y: auto; overscroll-behavior: contain; }
+.pn-scroll, .pn-list, .pn-page, .pn-pick, .cats { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.24) transparent; }
+.pn-empty { margin: 24px 12px; text-align: center; }
+.chat, .feed, .logs { list-style: none; margin: 0; padding: 0; }
 
-.pn-main { flex: 1; min-height: 0; display: flex; }
-.pn-main > section { flex: 1; min-width: 0; display: none; }
-[data-tab="chat"] .pn-chat, [data-tab="feed"] #p-feed, [data-tab="logs"] #p-logs, [data-tab="stream"] #p-stream, [data-tab="set"] #p-set { display: flex; }
-.pn-chat { flex-direction: column; position: relative; }
+/* הצ'אט, למעלה: מצב הלייב והמספרים */
+.pn-top { display: grid; gap: 4px; padding: 4px 10px 7px; border-bottom: 1px solid var(--line); }
+.pn-live { display: flex; align-items: center; gap: 8px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--mute); }
+.pn-live i, .stm i { width: 10px; height: 10px; flex: none; border-radius: 50%; background: rgba(255, 255, 255, 0.28); }
+.is-live .pn-live { color: var(--ink); }
+.is-live .pn-live i, .is-live .stm i { background: #ff4141; }
+.gear { position: relative; margin-inline-start: auto; width: 36px; height: 28px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 9px; background: none; color: var(--mute); cursor: pointer; }
+.gear:hover { background: rgba(255, 255, 255, 0.1); color: var(--ink); }
+.gear svg { width: 20px; height: 20px; fill: currentColor; }
+.gear .need { position: absolute; top: 1px; right: 3px; width: 11px; height: 11px; border-radius: 50%; background: #ffd23f; border: 2px solid #0b0b0e; }
+.pn-nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0; }
+.pn-nums div { padding: 3px 4px 4px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); text-align: center; min-width: 0; }
+.pn-nums dt { color: var(--mute); font-size: 0.74rem; line-height: 1.3; font-weight: 700; white-space: nowrap; }
+.pn-nums dd { margin: 0; font-weight: 900; font-size: 1.22rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.pn-nums div:first-child dd { color: var(--acc); }
 .pn-view { flex: 1; min-height: 0; display: flex; position: relative; }
-.pn-scroll { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 12px; }
-.pn-empty { margin: 24px 8px; text-align: center; }
-.pn-scroll, .pn-feed, .pn-page, .pn-pick, .cats { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.24) transparent; }
+.pn-scroll { flex: 1; min-width: 0; min-height: 0; padding: 6px 10px; }
 
 /* הודעות */
-.chat, .feed { list-style: none; margin: 0; padding: 0; }
-.m { padding: 4px 6px; margin: 0 -6px; border-radius: 8px; font-size: var(--fs); line-height: 1.5; overflow-wrap: anywhere; }
+.m { padding: 3px 6px; margin: 0 -6px; border-radius: 8px; font-size: var(--fs); line-height: 1.45; overflow-wrap: anywhere; }
 .m:hover { background: rgba(255, 255, 255, 0.05); }
-.m > .src, .m > .bdg { vertical-align: -0.16em; }
-.m time { color: rgba(245, 245, 240, 0.5); font-size: 0.72em; margin-inline-end: 6px; font-variant-numeric: tabular-nums; }
-.no-time .m time { display: none; }
+.m > .src, .m > .bdg, .nt > .src, .nt > .bdg { vertical-align: -0.16em; }
+.m time, .nt time { color: rgba(245, 245, 240, 0.5); font-size: 0.72em; margin-inline-end: 6px; font-variant-numeric: tabular-nums; }
+.no-time .m time, .no-time .nt time { display: none; }
 .no-bots .is-bot, .no-cmds .is-cmd { display: none; }
 .one-src .m .src { display: none; }
 .src, .bdg { display: inline-grid; place-items: center; width: 1.05em; height: 1.05em; margin-inline-end: 5px; border-radius: 4px; vertical-align: middle; }
@@ -64,51 +67,82 @@ img.bdg { object-fit: contain; }
 .re { color: var(--mute); font-size: 0.8em; border-inline-start: 2px solid var(--line); padding-inline-start: 8px; margin-bottom: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .is-gone { opacity: 0.45; } .is-gone .txt { text-decoration: line-through; }
 
-/* קניות ואירועים */
-.pn-feed { overflow-y: auto; padding: 8px 12px; flex-direction: column; }
-.ev { display: flex; gap: 10px; padding: 9px 4px; border-top: 1px solid var(--line); }
-.ev:first-child { border-top: 0; }
-.ev-i { width: 34px; height: 34px; flex: none; border-radius: 10px; display: grid; place-items: center; background: rgba(var(--acc-rgb), 0.18); color: var(--acc); }
-.ev-i svg { width: 18px; height: 18px; }
-.ev.is-kicks .ev-i, .ev.is-buy .ev-i { background: rgba(83, 252, 24, 0.14); color: #53fc18; }
-.ev.is-money .ev-i { background: rgba(255, 210, 63, 0.16); color: #ffd23f; }
-.ev.is-follow .ev-i { background: rgba(255, 122, 200, 0.16); color: #ff7ac8; }
-.ev.is-ban .ev-i { background: rgba(255, 107, 122, 0.16); color: #ff6b7a; }
-.ev-b { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.ev-t { display: flex; align-items: center; gap: 4px; }
-.ev-t time { margin-inline-start: auto; color: var(--mute); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
-.ev-l { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 0.93rem; }
-.ev-k, .ev-s { color: var(--mute); }
-.ev-m { margin-top: 3px; padding: 5px 9px; border-radius: 9px; background: rgba(255, 255, 255, 0.05); font-size: 0.93rem; }
-.tag { display: inline-flex; align-items: center; min-height: 23px; padding: 0 9px; border-radius: 12px; font-size: 0.78rem; font-weight: 800; background: rgba(255, 255, 255, 0.08); color: var(--mute); border: 0; }
+/* קנייה, מנוי, מתנה ו-Kicks בתוך הצ'אט */
+.nt { margin: 3px -4px; padding: 4px 8px 5px; border-radius: 9px; border-inline-start: 3px solid rgb(var(--c)); background: rgba(var(--c), 0.1); font-size: var(--fs); line-height: 1.45; overflow-wrap: anywhere; }
+.nt.is-gift, .nt.is-kicks, .nt.is-sub, .nt.is-money { background: rgba(var(--c), 0.17); padding-block: 7px; }
+.nt .ev-i { width: 1.35em; height: 1.35em; border-radius: 0.4em; margin-inline-end: 6px; vertical-align: -0.3em; }
+.nt .ev-i svg { width: 0.85em; height: 0.85em; }
+.nt .ev-w { display: inline-block; max-width: 100%; }
+.nt-k { color: var(--mute); }
+.nt .tag { margin-inline-start: 7px; }
+.nt-t { margin-top: 1px; }
+.ev-i { display: inline-grid; place-items: center; flex: none; background: rgba(var(--c), 0.18); color: rgb(var(--c)); }
+.ev-w { color: rgb(var(--c)); font-weight: 800; }
+.ev-s { color: var(--mute); font-size: 0.86em; }
+.tag { display: inline-flex; align-items: center; min-height: 20px; padding: 0 8px; border-radius: 10px; font-size: 0.74rem; font-weight: 800; line-height: 1.2; background: rgba(255, 255, 255, 0.08); color: var(--mute); border: 0; white-space: nowrap; }
 .tag:empty { display: none; }
 .tag.is-ok { background: rgba(74, 222, 128, 0.16); color: #7cf0a5; } .tag.is-no { background: rgba(255, 107, 122, 0.16); color: #ff9aa5; } .tag.is-wait { background: rgba(255, 210, 63, 0.16); color: #ffd968; }
-.ev.in-chat { margin: 5px 0; padding: 8px 10px; border: 0; border-radius: 12px; background: rgba(var(--acc-rgb), 0.12); }
+
+/* הפעילות: שורת השידור, המספרים שגם מסננים, והרשימה */
+.stm { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: start; cursor: pointer; }
+.stm:hover { background: rgba(255, 255, 255, 0.05); }
+.stm:focus-visible, .fl button:focus-visible { outline-offset: -3px; }
+.stm-t { flex: 1; min-width: 0; display: grid; line-height: 1.3; }
+.stm-t b, .stm-t span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+.stm-t b { font-size: 0.95rem; }
+.stm-t span { color: var(--mute); font-size: 0.82rem; }
+.stm-t span:empty { display: none; }
+.stm-e { flex: none; color: var(--acc); font-weight: 800; font-size: 0.86rem; }
+.fl { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.fl button { min-width: 0; min-height: 48px; display: grid; align-content: center; justify-items: center; padding: 4px 2px; border: 1px solid transparent; border-radius: 12px; background: rgba(var(--c), 0.1); cursor: pointer; line-height: 1.15; }
+.fl button:hover { background: rgba(var(--c), 0.2); }
+.fl b { color: rgb(var(--c)); font-weight: 900; font-size: 1.12rem; font-variant-numeric: tabular-nums; }
+.fl span { color: var(--mute); font-size: 0.74rem; font-weight: 700; }
+.fl .is-zero { background: rgba(255, 255, 255, 0.04); }
+.fl .is-zero b { color: rgba(245, 245, 240, 0.42); }
+.fl.is-on button:not([aria-pressed="true"]) { opacity: 0.5; }
+.fl button[aria-pressed="true"] { border-color: rgb(var(--c)); background: rgba(var(--c), 0.22); }
+.fl button[aria-pressed="true"] span { color: var(--ink); }
+#feedWrap { flex: 1; min-height: 0; padding: 4px 10px 10px; }
+.ev { display: flex; align-items: flex-start; gap: 9px; padding: 6px 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); font-size: var(--fs); line-height: 1.4; }
+.ev .ev-i { width: 1.9em; height: 1.9em; border-radius: 0.6em; }
+.ev .ev-i svg { width: 1.08em; height: 1.08em; }
+.ev-b { flex: 1; min-width: 0; padding-top: 0.24em; overflow-wrap: anywhere; }
+.ev .nm { color: var(--ink); }
+.ev .ev-w { display: inline-block; max-width: 100%; margin-left: 6px; }
+.ev-e { flex: none; display: flex; align-items: baseline; gap: 7px; padding-top: 0.24em; line-height: 1.4em; }
+.ev time { color: var(--mute); font-size: 0.82em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ev-m { margin-top: 3px; padding: 4px 9px; border-radius: 9px; background: rgba(255, 255, 255, 0.06); }
+.ev.is-gift, .ev.is-kicks, .ev.is-money, .ev.is-sub { margin: 4px 0; padding: 8px 7px; border-bottom: 0; border-radius: 12px; background: rgba(var(--c), 0.11); }
+.sep { display: flex; align-items: center; gap: 10px; padding: 12px 4px 6px; color: var(--mute); font-size: 0.8rem; font-weight: 700; }
+.sep::before, .sep::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.is-new { animation: pn-new 2.6s ease-out; border-radius: 10px; }
+@keyframes pn-new { 0%, 25% { box-shadow: inset 0 0 0 1px rgba(var(--c, var(--acc-rgb)), 0.8); background: rgba(var(--c, var(--acc-rgb)), 0.3); } }
 
 /* לוגים */
-.logs { list-style: none; margin: 0; padding: 0; }
-.lg { display: flex; align-items: flex-start; gap: 8px; padding: 7px 2px; border-top: 1px solid var(--line); font-size: 0.93rem; line-height: 1.4; }
-.lg:first-child { border-top: 0; }
-.lg-i { width: 22px; height: 22px; flex: none; display: grid; place-items: center; color: var(--mute); }
-.lg-i svg { width: 16px; height: 16px; fill: currentColor; }
-.lg.is-ban .lg-i { color: #ff6b7a; } .lg.is-buy .lg-i { color: #7cf0a5; }
+#p-logs { padding: 2px 9px 8px; }
+.lg { display: flex; align-items: flex-start; gap: 7px; padding: 5px 2px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); font-size: var(--fs); line-height: 1.35; }
+.lg:last-child { border-bottom: 0; }
+.lg-i { flex: none; display: grid; place-items: center; width: 1.3em; height: 1.35em; color: var(--mute); }
+.lg-i svg { width: 1.05em; height: 1.05em; fill: currentColor; }
+.lg.is-ban { --c: 255, 107, 122; } .lg.is-buy, .lg.is-back { --c: 255, 210, 63; }
+.lg.is-ban .lg-i, .lg.is-buy .lg-i, .lg.is-back .lg-i { color: rgb(var(--c)); }
 .lg-l { flex: 1; min-width: 0; overflow-wrap: anywhere; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; }
 .lg-by { color: var(--acc); }
-.lg-a { color: var(--mute); }
-.lg-t { color: var(--mute); font-size: 0.88em; }
-.lg time { color: var(--mute); font-size: 0.8rem; font-variant-numeric: tabular-nums; flex: none; padding-top: 1px; }
-.pn-strip { flex: none; height: 25%; max-height: 200px; min-height: 92px; overflow-y: auto; padding: 2px 12px 6px; border-top: 1px solid var(--line); background: rgba(255, 255, 255, 0.025); scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.24) transparent; }
-.pn-strip p { margin: 10px 0; }
-.pn-strip .lg { font-size: 0.86rem; padding: 5px 0; }
-.no-strip .pn-strip { display: none; }
-@media (max-height: 480px) { .pn-strip { display: none; } }
+.lg.is-me .lg-by { color: var(--ink); opacity: 0.75; }                     /* מה ש-GalGM עצמו עשה בולט פחות ממה שמודים עשו */
+.lg-a, .lg-t { color: var(--mute); }
+.lg-r { color: rgb(var(--c)); font-weight: 700; }
+.lg-t { font-size: 0.9em; }
+.lg time { color: var(--mute); font-size: 0.86em; font-variant-numeric: tabular-nums; flex: none; padding-top: 0.08em; }
 
 /* כתיבה */
-.pn-say { display: flex; gap: 7px; padding: 8px 10px 10px; border-top: 1px solid var(--line); }
-.pn-say .input { flex: 1; min-width: 0; height: 44px; }
+.pn-say { display: flex; gap: 6px; padding: 6px 8px; border-top: 1px solid var(--line); }
+.pn-say .input { flex: 1; min-width: 0; height: 40px; }
+.pn .pn-say .btn, .pn-say .ic { min-height: 40px; height: 40px; }
 .pn .btn { height: auto; min-height: 44px; padding: 0 16px; font-size: 0.95rem; }
 .pn .btn:not(.is-main):not(.is-kick):not(.is-danger) { background: rgba(255, 255, 255, 0.09); color: var(--ink); }
-.toast { inset: 138px 50% auto auto; z-index: 60; width: max-content; max-width: calc(100% - 24px); text-align: center; }
+.toast { inset: 96px 50% auto auto; z-index: 60; width: max-content; max-width: calc(100% - 24px); text-align: center; }
+[data-view="feed"] .toast { inset: auto 50% 14px auto; }
 .toast.is-bad { border-color: rgba(255, 107, 122, 0.6); color: #ffb3bb; }
 .pn .btn.is-main { background: var(--acc-fill); color: var(--on-acc); }
 .pn .btn:disabled { opacity: 0.5; }
@@ -137,13 +171,14 @@ img.bdg { object-fit: contain; }
 .usr-r .btn { flex: 1 1 auto; padding: 0 10px; justify-content: center; }
 .pn .btn.is-danger { background: #be123c; color: #fff; }
 
-/* השידור וההגדרות */
-.pn-page { flex-direction: column; gap: 14px; overflow-y: auto; padding: 14px 14px 24px; }
+/* השידור וההגדרות: נפתחים מעל החלון */
+.pn-page { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; padding: 0 14px 24px; background: #0e0e12; }
 .pn-page > * { flex: none; }
 .pn-page h2 { margin: 4px 0 0; font-size: 1.1rem; }
 .pn-page p { margin: 0; }
 .pn-page .field { margin: 0; }
 .pn-page form .btn { margin-top: 8px; }
+.pg-h { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin: 0 -14px; padding: 8px 14px; background: #0e0e12; border-bottom: 1px solid var(--line); }
 .cats { display: grid; gap: 4px; }
 .cat { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, 0.04); font-weight: 700; cursor: pointer; text-align: start; }
 .cat:hover { background: rgba(var(--acc-rgb), 0.16); }
@@ -151,6 +186,8 @@ img.bdg { object-fit: contain; }
 .cn { display: grid; gap: 9px; padding: 13px; border-radius: 16px; background: rgba(255, 255, 255, 0.045); }
 .cn-h { display: flex; align-items: center; justify-content: space-between; }
 .cn #ask { display: grid; gap: 10px; justify-items: start; }
+.cn ol { margin: 4px 0 0; padding-inline-start: 20px; display: grid; gap: 3px; }
+.cn bdi { white-space: nowrap; color: var(--ink); }
 .cn-f { display: flex; gap: 7px; }
 .cn-f .input { flex: 1; min-width: 0; height: 44px; }
 .pn-page .cn-f .btn { margin: 0; }
@@ -160,9 +197,10 @@ img.bdg { object-fit: contain; }
 .ck { display: flex; align-items: center; gap: 10px; min-height: 36px; cursor: pointer; }
 .ck input { width: 20px; height: 20px; accent-color: var(--acc-fill); flex: none; }
 
-@media (min-width: 760px) {
-  [data-tab="chat"] #p-feed { display: flex; flex: 0 0 38%; border-inline-start: 1px solid var(--line); }
-  [data-tab="chat"] .in-chat { display: none; }
-  .pn-top { grid-template-columns: auto 1fr; align-items: center; gap: 18px; }
+@media (max-width: 340px) {
+  .pn-nums dt { font-size: 0.7rem; white-space: normal; line-height: 1.1; min-height: 2.2em; display: grid; align-content: center; }
+  .pn-say .btn { padding: 0 11px; }
+  .fl { gap: 4px; padding-inline: 7px; } .fl b { font-size: 1rem; } .fl span { font-size: 0.68rem; }
 }
-@media (max-width: 340px) { .pn-nums dt { font-size: 0.7rem; white-space: normal; line-height: 1.1; min-height: 2.2em; display: grid; align-content: center; } .pn-tabs button { font-size: 0.86rem; } .pn-say .btn { padding: 0 11px; } }
+/* חלון נמוך (כמו הלוגים למטה): מסך הכניסה נכנס בלי גלילה */
+@media (max-height: 340px) { .gate { gap: 8px; padding: 10px; } .gate h1 { font-size: 1.15rem; } .gate p { font-size: 0.9rem; } .gate .btn { min-height: 44px; padding: 8px 18px; font-size: 0.95rem; } }
