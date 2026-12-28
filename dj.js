@@ -33,7 +33,7 @@
   }
   function toast(t) { var el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 2600); }
   var ERR = {
-    gone: 'מישהו אחר כבר טיפל בזה.', 'bad-link': 'זה לא קישור לסרטון ביוטיוב.', full: 'התור מלא.', 'same-song': 'השיר הזה כבר בתור.',
+    gone: 'מישהו אחר כבר טיפל בזה.', 'points-back': 'הנקודות כבר הוחזרו בקיק, אז השיר בוטל.', 'bad-link': 'זה לא קישור לסרטון ביוטיוב.', full: 'התור מלא.', 'same-song': 'השיר הזה כבר בתור.',
     'no-embed': 'יוטיוב לא מרשה לנגן את הסרטון הזה מחוץ לאתר שלו. נסו גרסה אחרת.', 'not-found': 'הסרטון לא נמצא ביוטיוב.',
     'slow-down': 'יותר מדי פעולות. חכו דקה.', 'nothing-playing': 'לא מתנגן שיר עכשיו.',
     'dj-only': 'למודים יש כאן רק אישור, ביטול והוספת שיר.', 'owner-only': 'רק GalGM או סופר מוד יכולים לעשות את זה.',

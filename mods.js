@@ -34,7 +34,7 @@
   }
   function toast(t) { var el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 2600); }
   var ERR = {
-    gone: 'מישהו אחר כבר טיפל בזה.', 'owner-only': 'רק GalGM יכול לעשות את זה.', 'bad-link': 'זה לא קישור לסרטון ביוטיוב.',
+    gone: 'מישהו אחר כבר טיפל בזה.', 'points-back': 'הנקודות כבר הוחזרו בקיק, אז השיר בוטל.', 'owner-only': 'רק GalGM יכול לעשות את זה.', 'bad-link': 'זה לא קישור לסרטון ביוטיוב.',
     'no-embed': 'יוטיוב לא מרשה לנגן את הסרטון הזה מחוץ לאתר שלו. נסו גרסה אחרת.', 'not-found': 'לא נמצא.',
     kick: 'קיק לא ענה או סירב. נסו שוב עוד רגע.', 'store-not-connected': 'החנות לא מחוברת.', 'bad-cost': 'מחיר לא תקין.',
     'bad-name': 'זה לא נראה כמו שם משתמש בקיק.', exists: 'הוא כבר ברשימת המודים.', 'slow-down': 'יותר מדי פעולות. חכו דקה.',

@@ -23,7 +23,7 @@
     return fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); });
   }
   var L = Duel.labels;
-  var me = null, offset = 0, view = null, viewKey = '', timer = 0, seenPending = {}, firstLoad = true;
+  var me = null, offset = 0, view = null, viewKey = '', timer = 0, seenPending = {}, waited = {}, firstLoad = true;
   if (APP) root.classList.add('is-app');
   function appApi() { return APP && window.pywebview && window.pywebview.api ? window.pywebview.api : null; }
   if (APP) {                                                      // לחלונית אין מסגרת של ווינדוס: פס משלה (גוררים ממנו) וכפתור הסתרה
@@ -143,10 +143,11 @@
       return card({ step: 1, ic: 'wait', title: 'הקנייה התקבלה', q: ah > 0 ? (ah === 1 ? 'לפניכם בתור: צופה אחד' : 'לפניכם בתור: ' + ah + ' צופים') : 'אתם הבאים בתור',
         text: (s === 'review' ? 'מחכים שמוד יאשר את הקנייה, ואז GalGM יקבל אותה.' : 'מחכים ש-GalGM יאשר את הקרב.') + ' אפשר להשאיר את הדף פתוח.' });
     }
-    if (s === 'accepted') return card({ step: 2, hot: true, ic: 'sword', title: 'GalGM אישר את הקרב', text: 'לוחצים "אני מוכן" כשאתם מוכנים לשחק. ' + (PHONE ? 'אתם בטלפון, אז יוגרל רק משחק שנוח במגע.' : 'משחקים עם עכבר ומקלדת.'),
+    if (s === 'accepted') return card({ step: 2, hot: true, ic: 'sword', title: m.paid ? 'משחק חדש, בלי לקנות שוב' : 'GalGM אישר את הקרב', text: (m.paid ? 'המשחק הקודם נעצר באמצע. ' : '') + 'לוחצים "אני מוכן" כשאתם מוכנים לשחק. ' + (PHONE ? 'אתם בטלפון, אז יוגרל רק משחק שנוח במגע.' : 'משחקים עם עכבר ומקלדת.'),
       btn: '<button class="du-btn is-big" type="button" data-ready="' + m.id + '">' + ICON.check + 'אני מוכן</button>' });
     if (s === 'ready') return card({ step: 3, ic: 'wait', title: 'אתם מוכנים', text: 'GalGM מסובב עכשיו את הגלגל. אל תסגרו את הדף.' });
-    if (s === 'declined' || s === 'cancelled') return card({ step: -1, ic: 'x', title: 'הקרב בוטל', rec: rec, text: m.forfeit === 'cooldown' ? 'GalGM סירב לקרב לפני פחות מרבע שעה, אז אי אפשר להזמין אותו שוב עכשיו. הנקודות יחזרו אליכם בקיק בעוד רבע שעה.' : 'GalGM לא יכול לשחק עכשיו. הנקודות חזרו אליכם בקיק.' });
+    if (s === 'declined' || s === 'cancelled') return card({ step: -1, ic: 'x', title: 'הקרב בוטל', rec: rec, text: m.forfeit === 'cooldown' ? 'GalGM סירב לקרב לפני פחות מרבע שעה, אז אי אפשר להזמין אותו שוב עכשיו. הנקודות יחזרו אליכם בקיק בעוד רבע שעה.' :
+      m.forfeit === 'back' ? 'הנקודות על הקנייה הזאת הוחזרו אליכם בקיק, אז הקרב בוטל.' : m.paid ? 'GalGM סגר את הקרב אחרי שהמשחק כבר התחיל, אז הנקודות נלקחו.' : 'GalGM לא יכול לשחק עכשיו. הנקודות חזרו אליכם בקיק.' });
     if (s === 'done') return card({ step: -1, title: m.winner === 'guest' ? 'ניצחתם את GalGM' : m.winner === 'draw' ? 'תיקו' : 'GalGM ניצח הפעם', rec: rec, text: esc(L[m.game] || '') + '. התוצאה נשמרה בארקייד.', btn: '<a class="du-btn is-ghost" href="arcade.html">לארקייד</a>' });
     return '';
   }
@@ -171,14 +172,14 @@
     var nm = String(m.name || ''), len = nm.length, size = len <= 9 ? 'is-s' : len <= 15 ? 'is-m' : 'is-l';
     var dev = m.device ? '<span class="ap-chip">' + (m.device === 'phone' ? ICON.phone + 'משחק מהטלפון' : ICON.pc + 'משחק מהמחשב') + '</span>' : '';
     var st = m.state, id = ' data-id="' + m.id + '"';
-    var kick = st === 'pending' ? 'אתגר חדש' : st === 'accepted' ? 'הקרב אושר' : 'מוכן לשחק';
-    var line = st === 'pending' ? 'רוצה לשחק נגדך 1v1' : st === 'accepted' ? 'עוד לא לחץ "אני מוכן" באתר' : 'מוכן. הגלגל מחכה לך';
+    var kick = st === 'pending' ? 'אתגר חדש' : st === 'accepted' ? (m.paid ? 'משחק חוזר' : 'הקרב אושר') : 'מוכן לשחק';
+    var line = st === 'pending' ? 'רוצה לשחק נגדך 1v1' : st === 'accepted' ? (m.paid ? 'יכול לשחק שוב בלי לשלם. עוד לא לחץ "אני מוכן"' : 'עוד לא לחץ "אני מוכן" באתר') : 'מוכן. הגלגל מחכה לך';
     var emblem = st === 'accepted' ? '<span class="dg-spin"></span>' : st === 'ready' ? ICON.wheel : EMBLEM;
     var btns = st === 'pending' ?
         '<button class="ap-go" type="button" data-act="accept"' + id + '>' + ICON.check + '<span>מקבל את הקרב</span></button>' +
         '<button class="ap-no" type="button" data-act="decline"' + id + '>לא עכשיו</button><p class="ap-note">אם לא, הנקודות חוזרות אליו</p>' :
       st === 'accepted' ?
-        '<button class="ap-no" type="button" data-act="decline"' + id + '>ביטול הקרב</button><p class="ap-note">בביטול, הנקודות חוזרות אליו</p>' :
+        '<button class="ap-no" type="button" data-act="decline"' + id + '>ביטול הקרב</button><p class="ap-note">' + (m.paid ? 'הנקודות שלו כבר נלקחו' : 'בביטול, הנקודות חוזרות אליו') + '</p>' :
         '<button class="ap-go" type="button" data-act="spin"' + id + '>' + ICON.wheel + '<span>סובב את הגלגל</span></button>' +
         '<button class="ap-no" type="button" data-act="decline"' + id + '>ביטול הקרב</button>';
     return '<article class="ap-card is-' + st + '"><span class="ap-bg" aria-hidden="true">VS</span>' +
@@ -200,7 +201,7 @@
     var h = '<article class="du-m is-' + m.state + '"><div class="du-m-top"><span class="du-m-name">' + esc(m.name) + (m.test ? ' <i>בדיקה</i>' : '') + '</span>' +
       (m.device ? '<span class="du-dev">' + (m.device === 'phone' ? ICON.phone + 'טלפון' : ICON.pc + 'מחשב') + '</span>' : '') + '</div>';
     if (m.state === 'pending') h += '<p>קנה 1v1. לשחק איתו עכשיו?</p><div class="du-row"><button class="du-btn" type="button" data-act="accept"' + id + '>' + ICON.check + 'מקבל</button>' + no('לא עכשיו') + '</div><p class="du-small">"לא עכשיו" מחזיר לו את הנקודות.</p>';
-    else if (m.state === 'accepted') h += '<p>מחכים שייכנס ל-galgm.com/duel וילחץ "אני מוכן".</p><div class="du-row">' + no('ביטול (הנקודות חוזרות)') + '</div>';
+    else if (m.state === 'accepted') h += '<p>' + (m.paid ? 'המשחק נעצר, ואפשר לשחק שוב בלי תשלום. ' : '') + 'מחכים שייכנס ל-galgm.com/duel וילחץ "אני מוכן".</p><div class="du-row">' + no(m.paid ? 'לסגור (הנקודות כבר נלקחו)' : 'ביטול (הנקודות חוזרות)') + '</div>';
     else h += '<p>מוכן לשחק.</p><div class="du-row"><button class="du-btn" type="button" data-act="spin"' + id + '>' + ICON.wheel + 'סובב את הגלגל</button>' + no('ביטול') + '</div>';
     return h + '</article>';
   }
@@ -210,6 +211,8 @@
       offset = j.now - Date.now();
       var review = (j.active || []).filter(function (m) { return m.state === 'review'; }).length;   // מחכים שמוד יאשר: לא קופצים ל-GalGM
       var act = (j.active || []).filter(function (m) { return m.state !== 'review'; }), fresh = false;
+      (j.recent || []).forEach(function (m) { if (m.forfeit === 'back' && waited[m.id]) toast('הנקודות של ' + m.name + ' הוחזרו בקיק, אז ה-1v1 בוטל.'); });      // קנה, ומישהו החזיר לו את הנקודות
+      waited = {}; act.forEach(function (m) { waited[m.id] = 1; });
       act.forEach(function (m) { if (m.state === 'pending' && !seenPending[m.id]) { seenPending[m.id] = 1; if (!firstLoad) fresh = true; } });
       if (fresh || (firstLoad && act.some(function (m) { return m.state === 'pending'; }))) {
         Duel.sfx('win');
@@ -321,7 +324,12 @@
     var act = b.dataset.act; if (!act) return;
     b.disabled = true;
     var body = act === 'test' ? { device: b.dataset.dev } : { id: +b.dataset.id };
-    call('/owner/duel/' + act, body).then(function (j) { if (j && !j.ok && j.error === 'no-games') toast('אין משחקים פתוחים בגלגל. פותחים אותם בדף המודים.'); $('#panel')._h = null; tick(); });
+    call('/owner/duel/' + act, body).then(function (j) { 
+      if (j && j.error === 'no-games') toast('אין משחקים פתוחים בגלגל. פותחים אותם בדף המודים.');
+      else if (j && j.error === 'points-back') { waited = {}; toast('הנקודות הוחזרו לו בקיק, אז ה-1v1 בוטל.'); }
+      else if (j && j.again) toast('המשחק נעצר. הנקודות כבר נלקחו, אז הוא יכול לשחק שוב בלי לשלם.');
+      $('#panel')._h = null; tick();
+    });
   });
   var toastT = 0;
   function toast(t) { var e = $('#duToast'); if (!e) { e = document.createElement('div'); e.id = 'duToast'; e.className = 'du-toast'; e.setAttribute('role', 'status'); document.body.appendChild(e); } e.textContent = t; e.classList.add('is-on'); clearTimeout(toastT); toastT = setTimeout(function () { e.classList.remove('is-on'); }, 5000); }
