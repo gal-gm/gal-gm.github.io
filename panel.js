@@ -361,6 +361,31 @@
     ws.onclose = function () { ws = null; pill('#ttPill', 'TikFinity לא פתוח', false); wsT = setTimeout(tt, 10000); };
   }
 
+  /* ───── חלון "מולטי סטרים" באותו OBS ─────
+     הוא קובץ במחשב ולא מחובר לקיק. כשמחליפים בו כותרת או קטגוריה, הוא משאיר בקשה אצל התוסף שלו (gm-multi.lua, רק במחשב הזה), והחלון הזה לוקח אותה, עושה ומחזיר תשובה.
+     מותר לבקש רק את שתי הפעולות שכאן. התוסף מחכה עם התשובה כמה שניות, ולכן אין שאלות סתם */
+  function bridge() {
+    if (view !== 'chat' || !/\bOBS\//.test(navigator.userAgent) || !window.AbortSignal || !AbortSignal.timeout) return;
+    var FROM = 47810, TO = 47813, port = FROM, miss = 0, done = null;
+    function mine() { return JSON.stringify({ g: document.body.dataset.gate || '', ok: !!can.edit, live: !!info.live, t: String(info.title || '').slice(0, 200), c: info.cat && info.cat.id ? { id: info.cat.id, name: String(info.cat.name || '').slice(0, 80), pic: String(info.cat.pic || '').slice(0, 300) } : null }); }
+    function send(b) { return post('/staff/panel/do', b).catch(function () { return { ok: false, error: 'busy' }; }); }
+    function run(q) {
+      if (q.op === 'cats' && typeof q.q === 'string') return send({ op: 'cats', q: q.q }).then(function (j) { return j && j.ok ? { ok: true, list: (j.list || []).slice(0, 8) } : j; });
+      if (q.op !== 'set') return Promise.resolve({ ok: false, error: 'invalid' });
+      var cat = Number.isSafeInteger(q.cat) && q.cat > 0 ? { id: q.cat, name: String(q.name || '').slice(0, 80), pic: String(q.pic || '') } : null, title = typeof q.title === 'string' ? q.title.trim() : '';
+      return (cat ? send({ op: 'set', cat: cat.id, name: cat.name }) : Promise.resolve({ ok: true })).then(function (j) { if (!j || !j.ok) return j; if (cat) info.cat = cat; return title ? send({ op: 'set', title: title }) : j; }).then(function (j) { if (j && j.ok && title) info.title = title; paintInfo(); return j && j.ok ? { ok: true } : j; });
+    }
+    function ask() {
+      var b = { i: mine() }; if (done) { b.id = done.id; b.r = done.r; }
+      fetch('http://127.0.0.1:' + port + '/site', { method: 'POST', body: JSON.stringify(b), signal: AbortSignal.timeout(9000) }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
+        miss = 0; done = null; var q = null; try { q = j.job ? JSON.parse(j.job) : null; } catch (e) {}
+        if (!q || typeof q !== 'object') { setTimeout(ask, 60); return; }
+        run(q).then(function (x) { done = { id: j.id, r: JSON.stringify(x && typeof x === 'object' ? x : { ok: false, error: 'kick' }) }; ask(); });
+      }).catch(function () { miss++; port = port < TO ? port + 1 : FROM; setTimeout(ask, port !== FROM ? 200 : miss < 9 ? 4000 : 20000); });      // התוסף לא פתוח: מחפשים שוב מדי פעם
+    }
+    ask();
+  }
+
   /* ───── הגדרות ───── */
   $$('[data-size]').forEach(function (r) { var k = r.dataset.size; [].forEach.call(r.querySelectorAll('[data-by]'), function (b) { b.addEventListener('click', function () { set[k] += +b.dataset.by; saveSet(); }); }); });
   [['#setTime', 'time'], ['#setBots', 'bots'], ['#setCmds', 'cmds'], ['#setTt', 'tt']].forEach(function (x) { $(x[0]).addEventListener('change', function () { set[x[1]] = this.checked; saveSet(); if (x[1] === 'tt') tt(); }); });
@@ -371,5 +396,5 @@
   $$('[data-logout]').forEach(function (b) { b.addEventListener('click', function () { GMAuth.logout().then(function () { location.reload(); }); }); });
   document.documentElement.classList.add('one-src'); readSet(); applySet(); empty(); paintFeed();
   if (GMAuth.store === 'ok') toast('ההרשאות אושרו'); else if (GMAuth.store === 'wrong') toast('זה לא החשבון של הערוץ. מתחברים עם GalGM.', true);
-  GMAuth.me().then(function () { tick(); tt(); });
+  GMAuth.me().then(function () { tick(); tt(); bridge(); });
 })();
